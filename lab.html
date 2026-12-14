@@ -73,7 +73,7 @@ const DRILLS = [
   { id: 'diveon', name: 'Dive: on the line', what: 'The defender stands on his try line. The carrier dives ball first; the defender can only react after the dive, so the ball is down first (E-DIVE-01).', make: s => diveDrill(s, { off: 0 }) },
   { id: 'diveoff', name: 'Dive: off the line', what: 'The defender stands 2 m off his line, so he meets the carrier before the dive is on (Touch Screen: get off the line).', make: s => diveDrill(s, { off: 2 }) },
   ...['hold', 'press', 'wave', 'piston'].map(k => ({ id: 'drive-' + k, name: 'Drive v ' + ({ hold: 'line hold', press: 'press', wave: 'wave', piston: 'piston' })[k], what: 'A three-man drive from our own 7 m line against the ' + k + ' defence. Roles rotate: the dumper comes forward behind the carrier to be the next half; the half passes and wraps round the runner to strike outside him next. The runner times his strike to take it level with the ball and keeps hitting the hole the toucher left. Targets (Pete): the piston gives about 3.5 m a touch for three touches; a good drive beats the wave more than 75% of the time.', make: s => driveSet(s, { system: k }) })),
-  ...['hold', 'piston', 'wave'].map(k => ({ id: 'drive32-' + k, name: '32 Short v ' + ({ hold: 'line hold', piston: 'piston', wave: 'wave' })[k], what: 'Our right middle fixes in the 32 channel and dumps for our link. The link has one option: the opposite middle, who attacks the space behind their touching middle, aiming for the heels of their link. The link wraps round behind him; the dumper splits (B-32-SHORT-01).', make: s => play32(s, { system: k }) })),
+  ...['hold', 'channel', 'press', 'manon'].map(k => ({ id: 'drive32-' + k, name: '32 Short v ' + ({ hold: 'line hold', channel: 'channel', press: 'press', manon: 'man on' })[k], what: 'Line attack about 12 m out against the ' + ({ hold: 'line hold', channel: 'channel', press: 'press', manon: 'man on' })[k] + ' defence. Our right middle fixes in the 32 channel and dumps for our link. The link has one option: the opposite middle, who attacks the space behind their touching middle, aiming for the heels of their link. The link wraps round behind him; the dumper splits (B-32-SHORT-01).', make: s => play32(s, { system: k, y: 12 }) })),
 ];
 const WORDS = {
   bite: e => `${e.who} bites on ${e.on}`, hesitate: e => `${e.who} hesitates`, stepin: e => `${e.who} steps in for ${e.for}`,
@@ -90,7 +90,7 @@ $('drills').innerHTML = DRILLS.map(d => `<button data-id="${d.id}" aria-pressed=
 $('drills').onclick = e => { const b = e.target.closest('button'); if (!b) return; drill = DRILLS.find(d => d.id === b.dataset.id); [...$('drills').children].forEach(x => x.setAttribute('aria-pressed', x === b)); load(); };
 function load() {
   W = runScenario(drill.make, +$('seed').value, drill.id.startsWith('drive') ? 40 : 12, true);
-  const dr = drill.id.startsWith('drive'); Y0 = dr ? -8 : -2; Y1 = dr ? 78 : 34; cv.parentElement.style.aspectRatio = `${X1 - X0}/${Y1 - Y0}`; size();
+  const dr = drill.id.startsWith('drive-'), line = drill.id.startsWith('drive32'); Y0 = dr || line ? -8 : -2; Y1 = dr ? 78 : line ? 30 : 34; cv.parentElement.style.aspectRatio = `${X1 - X0}/${Y1 - Y0}`; size();
   ft = 0; $('dname').textContent = drill.name; $('dwhat').textContent = drill.what;
   const o = W.outcome; $('res').hidden = false;
   $('res').textContent = o.k === 'try' ? `Try at ${o.t.toFixed(1)} s` : o.k === 'touch' ? `Touch at ${o.t.toFixed(1)} s` : o.k === 'intercept' ? 'Intercepted' : o.k;
@@ -101,7 +101,7 @@ function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 
 function draw() {
   if (!W || !W.frames.length) return;
   const w = cv.clientWidth, h = cv.clientHeight, sx = x => (x - X0) / (X1 - X0) * w, sy = y => (y - Y0) / (Y1 - Y0) * h, m = w / (X1 - X0);
-  const f = W.frames[Math.min(ft, W.frames.length - 1)];
+  const f = W.frames[Math.min(Math.floor(ft), W.frames.length - 1)];
   ctx.clearRect(0, 0, w, h);
   // FIT pitch: 70 x 50 m between try lines and sidelines, 7 m in-goals to the dead-ball lines,
   // 7 m lines, halfway, 10 m marks either side of it, interchange areas 1 m outside the sidelines.
@@ -134,8 +134,8 @@ function draw() {
 }
 function tick(now) {
   if (!playing) return;
-  const fps = 30 * +$('spd').value; // frames are stored every 1/30 s
-  ft += Math.max(1, Math.round((now - last) / (1000 / fps))); last = now;
+  const fps = 30 * +$('spd').value; // frames are stored every 1/30 s of game time
+  ft += (now - last) / 1000 * fps; last = now; // real time, whatever the screen's refresh rate
   if (ft >= W.frames.length - 1) { ft = W.frames.length - 1; draw(); setPlay(false); return; }
   draw(); requestAnimationFrame(tick);
 }
