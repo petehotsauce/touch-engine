@@ -1,0 +1,27 @@
+---
+id: E-PASS-02
+tier: engine
+title: Pass types: speed, release time and range
+fit_ref: null
+scope: { phases: [all], roles: [all], defences: [all] }
+settings: { pop: { range_m: [0, 5], ball_ms: 7, release_s: 0.1 }, flat: { range_m: [4, 12], ball_ms: [9, 13], release_s: 0.25 }, long: { range_m: [10, 20], ball_ms: 15, release_s: 0.4 }, lob: { range_m: [5, 15], ball_ms: 8, apex_m: 3.0, release_s: 0.3 }, max_range_m: 20 }
+exceptions: []
+tests: []
+source: Pete asked 14 Dec 2026; values proposed by Claude from research, to agree
+since: null
+status: proposed
+---
+Four kinds of pass, each with its own range, ball speed and time to get it away:
+
+| Pass | Range | Ball speed | Release | Use |
+| --- | --- | --- | --- | --- |
+| Pop | up to 5 m | 7 m/s | 0.1 s | Half to a runner hitting a short line; can be given without turning the hips |
+| Flat | 4–12 m | 9–13 m/s, faster for longer | 0.25 s | Most passes along the line |
+| Long | 10–20 m | 15 m/s | 0.4 s | Skip and wide passes; needs the passer's hips and shoulders turned towards it |
+| Lob | 5–15 m | 8 m/s, rising to 3 m | 0.3 s | Over a defender's reach; slow, so the receiver waits |
+
+Nothing goes further than 20 m.
+
+**Why:** Pass choice is a decision with costs: longer and faster takes longer to set up; a lob beats a defender's hands but gives the defence time.
+
+**In the model:** Replaces E-PASS-01 (every pass 14 m/s + 0.12 s). Research basis: in rugby spin passes, ball speed rises in a straight line with pass distance and accuracy falls (passes of 4, 8 and 12 m, players running at 60–80% of top speed; Worsfold & Page); exact speeds are only given in graphs, so the values here are estimates to agree.

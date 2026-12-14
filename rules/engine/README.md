@@ -23,3 +23,7 @@ One set of physics for everybody; defenders lose through direction and hips, not
 | E-HIPS-01 | Hips turn 360°/s; turning circle limited at speed; a cut keeps 70% of speed |
 | E-FIX-01 | Fixed = hips turned 90°; stepping back inside costs him about 0.5 s |
 | E-REACH-02 | Touch only in front or to the side, within 1.32 m |
+| E-PASS-02 | Pop, flat, long and lob passes with their own speed, range and release time; 20 m maximum |
+| E-PASS-03 | Passing limits: never forward, extra time against the hips or out the back, accuracy falls with distance and speed |
+| E-CATCH-01 | Clean catch within 0.5 m; a stretch costs speed; behind costs more; further is a drop |
+| E-INTERCEPT-01 | Defender within 1 m of the ball's path, below 2.4 m, facing it, after 0.3 s: 70% catch at 0.5 m, 30% at 1 m |

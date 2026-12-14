@@ -9,7 +9,7 @@ exceptions: []
 tests: []
 source: Extracted from playbook v299 (leadPass), 14 Dec 2026
 since: v299
-status: in-engine
+status: in-engine (to be replaced, see E-PASS-02)
 ---
 A pass travels at 14 m/s, plus 0.12 s to release, and is thrown ahead to where the receiver will be.
 
