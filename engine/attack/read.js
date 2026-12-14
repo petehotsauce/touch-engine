@@ -167,7 +167,11 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // Pass first (Pete, 14 Dec 2026): a legal pass to a man with clear room beats a step, unless he is within
     // dive_over_pass_m of the line with nobody square in front of him.
     if (pick && me.p[1] < (RD.dive_over_pass_m ?? 2) && !square) return { vx: 0, vy: -PHY.vmax };
-    if (pick && ttc < (RD.pass_window_s ?? 0.35)) { /* too late even to pass: take the touch */ }
+    // Draw, then pass (Touch Screen: run into the line, an early pass gives the next defender a head start): a man
+    // who only closes on him is drawn until he is pass_decide_s away; the decision to step stays at decide_s.
+    const drawing = pick && why === 'closes on him' && contact(dd, me) > (RD.pass_decide_s ?? 0.6);
+    if (drawing) { /* keep running at him: no pass yet */ }
+    else if (pick && ttc < (RD.pass_window_s ?? 0.35)) { /* too late even to pass: take the touch */ }
     else if (pick) {
       if (!me.mem.read || me.mem.read !== pick.id) { me.mem.read = pick.id; W.log('read', { who: me.id, why: `${did.replace(/^d/, 'their ')} ${why}: to ${pick.id}`, to: pick.id }); }
       pick.mem.from = me.id; pick.mem.fromT = W.t;
@@ -178,7 +182,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // his momentum if he is chasing across, outside his far shoulder if he is square.
     // During a kick out (C-ATT-KICK-01) the kick is his move: no step on top of it.
     const kicking = me.mem.kicked != null && W.t - me.mem.kicked < (((R['C-ATT-KICK-01'] || {}).settings || {}).kick_s ?? 0.7);
-    if (!pick && !me.mem.stepped && !kicking && ttc >= stepWin) {
+    if (!pick && !drawing && !me.mem.stepped && !kicking && ttc >= stepWin) {
       me.mem.stepped = true;
       // Step hard (Pete, 14 Dec 2026): a big lateral plant, mostly across, then on.
       const sd = across ? -Math.sign(dd.v[0]) || 1 : -(Math.sign(dd.p[0] - me.p[0]) || 1), sa = (RD.step_angle_deg ?? 60) * Math.PI / 180;

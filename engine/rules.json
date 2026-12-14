@@ -63,7 +63,11 @@
    "recover_ms": 5,
    "catch_room_m": 0.5,
    "decide_margin_m": 0.6,
-   "step_angle_deg": 60
+   "step_angle_deg": 60,
+   "step_min_odds": 0.5,
+   "step_max_odds": 0.95,
+   "step_wrongfoot_s": 0.3,
+   "dive_over_pass_m": 2
   }
  },
  "C-ATT-SCAN-01": {

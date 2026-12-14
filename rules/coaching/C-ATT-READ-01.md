@@ -4,7 +4,7 @@ tier: coaching
 title: "Read the defenders' actions (core decision making)"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 2.5, chase_m: 6, chase_ms: 2.5, look_deg: 45, look_m: 6, pass_window_s: 0.35, step_back_s: 0.5, step_face_s: 0.8, in_front_m: 0.3, decide_s: 1.0, better_m: 1, min_pace_ms: 5, max_extra_depth_m: 3, recover_ms: 5, catch_room_m: 0.5, decide_margin_m: 0.6, step_angle_deg: 60, step_min_odds: 0.5, step_max_odds: 0.95, step_wrongfoot_s: 0.3, dive_over_pass_m: 2 }
+settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 2.5, chase_m: 6, chase_ms: 2.5, look_deg: 45, look_m: 6, pass_window_s: 0.35, step_back_s: 0.5, step_face_s: 0.8, in_front_m: 0.3, decide_s: 1.0, better_m: 1, min_pace_ms: 5, max_extra_depth_m: 3, recover_ms: 5, catch_room_m: 0.5, decide_margin_m: 0.6, step_angle_deg: 60, step_min_odds: 0.5, step_max_odds: 0.95, step_wrongfoot_s: 0.3, dive_over_pass_m: 2, pass_decide_s: 0.6 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: the decision making in 32 Short should be core to the model"
@@ -40,3 +40,5 @@ Every carrier runs his play's line, its first port of call (for 32 Short: the sp
 **Room where the ball lands (14 Dec 2026):** a pass also needs room where and when it will be caught: every defender, after his reaction time, closes on the landing point at 5 m/s; the receiver must still be 0.5 m clear of his reach. A long pass to a deep man gives defenders time to recover.
 
 **Step odds and pass first (Pete, 14 Dec 2026: the pass is likely the easier option):** a step only sometimes beats the defender: half the time at the minimum window, rising to 95% at twice it; beaten, the defender is wrong-footed for 0.3 s; not beaten, the carrier's plant has cost him speed for nothing. A legal pass to a man with clear room is taken before any step, unless the carrier is within 2 m of the line with nobody square in front of him.
+
+**Draw, then pass (14 Dec 2026, overnight; Touch Screen: run into the line, an early pass gives the next defender a head start):** a defender who only closes on the carrier is drawn: the carrier keeps running at him and passes when he is 0.6 s from touching distance, so he is committed. The decision to step stays at 1.0 s. Before this the Screen's winger passed 0.2 s after catching and their far link simply turned back onto our link.

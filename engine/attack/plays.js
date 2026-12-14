@@ -205,20 +205,23 @@ export function play32Screen(W, me) {
       const tCatch = (me.mem.tPick ?? W.t) + (S.half_step_s ?? 0.3) + (SS.flight_s ?? 0.3);
       return takeOff(W, me, [m[0] + (SS.wait_out_m ?? 2), m[1] + (SS.wait_depth_m ?? 5)], [bx - (SS.catch_inside_m ?? 2.5), by + (SS.catch_behind_m ?? 1.5)], tCatch, [dLM.p[0] + away * (SS.outside_m ?? 2.5), dLM.p[1]]);
     }
-    // The 3 on 2 men take depth for the sweeper (Pete, 14 Dec 2026): from his take-off until he has the ball, LL and
-    // LW sit as deep as a pass from him at his pace needs, measured from where he will collect.
-    if (SS.pre_depth && (id === 'LL' || id === 'LW') && rw.mem.tookOff && W.ball.who !== 'RW') {
-      const bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1], cpt = [bx - (SS.catch_inside_m ?? 2.5), by + (SS.catch_behind_m ?? 1.5)];
-      // 4 m apart outside his line (LL 4 m, LW 8 m), deep enough for his forward pace on a 45 degree arc.
-      const k = id === 'LL' ? 1 : 2, lx = Math.max(((me.lane ?? me.p[0]) + (cpt[0] - (SS.three_two_gap_m ?? 4) * k)) / 2, 2); // halfway between his lane and 4 m apart outside the sweeper's line
-      return to(me, lx, preDepth(me, cpt, SS.collect_fwd_ms ?? 5, lx - cpt[0]), PHY.vmax, 2);
+    // The 3 on 2 men (Pete, 14 Dec 2026): set deep before the play, they hold their width and run up the field at the
+    // sweeper's forward pace, so he comes across to them and they take the ball moving, behind him (a legal pass).
+    if ((SS.pre_depth ?? true) && (id === 'LL' || id === 'LW') && W.ball.who !== 'LL' && W.ball.who !== 'LW' && !(W.ball.state === 'air' && W.ball.flight.to === id)) {
+      const k = id === 'LL' ? 1 : 2, bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
+      const lx = Math.max(((me.lane ?? me.p[0]) + (bx - (SS.catch_inside_m ?? 2.5) - (SS.three_two_gap_m ?? 5) * k)) / 2, 2);
+      if (!rw.mem.tookOff) return to(me, lx, by + (SS.three_two_depth_m ?? 4) * k, PHY.vmax, 2);
+      const fwd = Math.max(SS.three_two_min_ms ?? 3, -rw.v[1]), minY = rw.p[1] + (SS.three_two_behind_m ?? 2) * k;
+      return { vx: clamp((lx - me.p[0]) * 1.5, -3, 3), vy: me.p[1] < minY ? Math.min(1.5, (minY - me.p[1]) * 2) : -fwd };
     }
     // The half passes to RW when he has taken off and is coming across behind him at pace; otherwise to LM.
     if (W.half === id && W.ball.who === id) { const on = rw.mem.tookOff && rw.p[1] >= me.p[1] + 0.3 && len(rw.p[0] - me.p[0], rw.p[1] - me.p[1]) < (SS.reach_m ?? 7) && rw.v[0] < -2; return halfPass(W, me, on ? 'RW' : 'LM'); }
     const c = W.carrier(), carrier = c && !W.D.includes(c.id) ? c : null;
     // The 3 on 2 off the screen: our link attacks the gap inside their winger, our winger his pass.
     if (carrier && carrier.id === 'LL') {
-      if (id === 'LL') return readAndPlay(W, me, { options: ['LW', 'RW'], prefer: () => gapHeels(P.dLL, P.dLW) });
+      // He runs straight up the gap inside their winger (no drift to the touchline): he scores, or their winger
+      // comes in and he gives it to our winger outside him (the 2 on 1).
+      if (id === 'LL') { const gx = (P.dLL.p[0] + P.dLW.p[0]) / 2; return readAndPlay(W, me, { options: ['LW', 'RW'], prefer: () => [gx, -1], arc: (W2, m2) => (m2.p[1] < Math.min(P.dLL.p[1], P.dLW.p[1]) - 0.5 ? null : { vx: clamp((gx - m2.p[0]) * 1.5, -3, 3), vy: -PHY.vmax }) }); }
       return outsideSupport(W, me, carrier, away);
     }
     if (carrier && carrier.id === 'RW') {
