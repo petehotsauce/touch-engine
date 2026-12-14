@@ -38,7 +38,9 @@
    "square_m": 1,
    "used_s": 2.5,
    "chase_m": 6,
-   "chase_ms": 2.5
+   "chase_ms": 2.5,
+   "look_deg": 45,
+   "look_m": 6
   }
  },
  "C-ATT-SUPPORT-01": {
