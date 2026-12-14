@@ -97,7 +97,7 @@ export function step(W) {
     const pl = W.P[id];
     if (pl.team === 'D' && W.t - (W._bchg ?? -9) < PHY.react && pl._last && !pl._last.noReact) wants[id] = pl._last;
     else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.check) { const f = W.ball.flight, me = W.P[id], left = Math.max(0.1, f.t0 + f.T - W.t), dx = f.p1[0] - me.p[0], dy = f.p1[1] - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d / left); wants[id] = { vx: dx / d * sp, vy: dy / d * sp }; } // checks his run to take a pass that can't go forward
-    else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.dir) wants[id] = { vx: W.ball.flight.dir[0] * PHY.vmax, vy: W.ball.flight.dir[1] * PHY.vmax }; // runs onto the pass (E-PASS-04)
+    else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.dir && !pl.mem.kicked) wants[id] = { vx: W.ball.flight.dir[0] * PHY.vmax, vy: W.ball.flight.dir[1] * PHY.vmax }; // runs onto the pass (E-PASS-04); a man kicking out keeps his kick line
     else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
     // An attacker without the ball never runs over the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
     const w = wants[id];

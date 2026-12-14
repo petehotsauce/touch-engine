@@ -164,6 +164,9 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     const ttc = Math.max(0, dist - PHY.reach) / cl;
     const across = Math.abs(dd.v[0]) > Math.abs(dd.v[1]); // chasing across (back of him) or square at him (his face)
     const stepWin = across ? (RD.step_back_s ?? 0.5) : (RD.step_face_s ?? 0.8);
+    // Pass first (Pete, 14 Dec 2026): a legal pass to a man with clear room beats a step, unless he is within
+    // dive_over_pass_m of the line with nobody square in front of him.
+    if (pick && me.p[1] < (RD.dive_over_pass_m ?? 2) && !square) return { vx: 0, vy: -PHY.vmax };
     if (pick && ttc < (RD.pass_window_s ?? 0.35)) { /* too late even to pass: take the touch */ }
     else if (pick) {
       if (!me.mem.read || me.mem.read !== pick.id) { me.mem.read = pick.id; W.log('read', { who: me.id, why: `${did.replace(/^d/, 'their ')} ${why}: to ${pick.id}`, to: pick.id }); }
@@ -179,7 +182,13 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       me.mem.stepped = true;
       // Step hard (Pete, 14 Dec 2026): a big lateral plant, mostly across, then on.
       const sd = across ? -Math.sign(dd.v[0]) || 1 : -(Math.sign(dd.p[0] - me.p[0]) || 1), sa = (RD.step_angle_deg ?? 60) * Math.PI / 180;
-      W.log('step', { who: me.id, on: did, kind: across ? 'behind him' : 'across his face', ttc: +ttc.toFixed(2) });
+      // A step only sometimes beats him (Pete, 14 Dec 2026: the pass is the easier option): half the time at the
+      // minimum window, nearly always at twice it. Beaten, he is wrong-footed for a moment (hesitates); not beaten,
+      // he reads it and the carrier's plant has cost him speed (E-HIPS-01) for nothing.
+      const odds = (RD.step_min_odds ?? 0.5) + ((RD.step_max_odds ?? 0.95) - (RD.step_min_odds ?? 0.5)) * Math.max(0, Math.min(1, ttc / stepWin - 1));
+      const beat = W.rnd() < odds;
+      if (beat) dd.mem.hes = W.t + (RD.step_wrongfoot_s ?? 0.3);
+      W.log('step', { who: me.id, on: did, kind: across ? 'behind him' : 'across his face', ttc: +ttc.toFixed(2), beat, odds: +odds.toFixed(2) });
       return { vx: sd * PHY.vmax * Math.sin(sa), vy: -PHY.vmax * Math.cos(sa), cut: true };
     }
   }
@@ -263,14 +272,26 @@ export function takeOff(W, me, wait, catchPt, tCatch, aimPast) {
  * 32 Long). The burst itself is the E-PHYS-01 acceleration, highest from a standstill; the defender's
  * reaction time (E-REACT-01) does the rest.
  */
-export function kickOut(W, me, target, { swerve = false } = {}) {
+export function kickOut(W, me, target, { swerve = false, rate = null, plant = false } = {}) {
   const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
-  if (!me.mem.kicked) { me.mem.kicked = W.t; W.log('kick', { who: me.id }); }
+  let first = false;
+  if (!me.mem.kicked) { me.mem.kicked = W.t; first = true; W.log('kick', { who: me.id }); }
+  // Off a hard line he plants first (E-HIPS-01: a planted cut turns with full grip), then accelerates away.
+  if (plant && first) { const dx0 = target[0] - me.p[0], dy0 = target[1] - me.p[1], L0 = len(dx0, dy0) || 1; return { vx: dx0 / L0 * PHY.vmax, vy: dy0 / L0 * PHY.vmax, cut: true }; }
   const dx = target[0] - me.p[0], dy = target[1] - me.p[1], L = len(dx, dy) || 1;
   const sp = len(me.v[0], me.v[1]);
   if (!swerve || sp < 2) return { vx: dx / L * PHY.vmax, vy: dy / L * PHY.vmax };
-  const h = Math.atan2(me.v[1], me.v[0]), a = Math.atan2(dy, dx);
+  // His intended heading turns towards the target at the swerve rate (kept between calls, so the swerve isn't
+  // held back by how fast his body has turned so far; the physics then turns him as fast as his grip allows).
+  const h = me.mem.kh ?? Math.atan2(me.v[1], me.v[0]), a = Math.atan2(dy, dx);
   let d = a - h; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-  const step = (KK.swerve_deg_s ?? 220) * Math.PI / 180 * (W.dt || 1 / 60), n = h + Math.max(-step, Math.min(step, d));
+  const step = (rate ?? KK.swerve_deg_s ?? 220) * Math.PI / 180 * (W.dt || 1 / 60), n = h + Math.max(-step, Math.min(step, d));
+  me.mem.kh = n;
   return { vx: Math.cos(n) * PHY.vmax, vy: Math.sin(n) * PHY.vmax };
+}
+
+/** Outside men off a runner who is about to collect at pace (a sweeper, the long ball): they take the depth a pass
+ *  from him at that pace needs (C-ATT-SUPPORT-01), set from where he will catch it, before he has it. */
+export function preDepth(me, catchPt, pace, dx) {
+  return catchPt[1] + Math.max(1.5, passDepth({ v: [0, -pace] }, dx));
 }

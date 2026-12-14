@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, preDepth } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -205,12 +205,25 @@ export function play32Screen(W, me) {
       const tCatch = (me.mem.tPick ?? W.t) + (S.half_step_s ?? 0.3) + (SS.flight_s ?? 0.3);
       return takeOff(W, me, [m[0] + (SS.wait_out_m ?? 2), m[1] + (SS.wait_depth_m ?? 5)], [bx - (SS.catch_inside_m ?? 2.5), by + (SS.catch_behind_m ?? 1.5)], tCatch, [dLM.p[0] + away * (SS.outside_m ?? 2.5), dLM.p[1]]);
     }
+    // The 3 on 2 men take depth for the sweeper (Pete, 14 Dec 2026): from his take-off until he has the ball, LL and
+    // LW sit as deep as a pass from him at his pace needs, measured from where he will collect.
+    if (SS.pre_depth && (id === 'LL' || id === 'LW') && rw.mem.tookOff && W.ball.who !== 'RW') {
+      const bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1], cpt = [bx - (SS.catch_inside_m ?? 2.5), by + (SS.catch_behind_m ?? 1.5)];
+      // 4 m apart outside his line (LL 4 m, LW 8 m), deep enough for his forward pace on a 45 degree arc.
+      const k = id === 'LL' ? 1 : 2, lx = Math.max(((me.lane ?? me.p[0]) + (cpt[0] - (SS.three_two_gap_m ?? 4) * k)) / 2, 2); // halfway between his lane and 4 m apart outside the sweeper's line
+      return to(me, lx, preDepth(me, cpt, SS.collect_fwd_ms ?? 5, lx - cpt[0]), PHY.vmax, 2);
+    }
     // The half passes to RW when he has taken off and is coming across behind him at pace; otherwise to LM.
     if (W.half === id && W.ball.who === id) { const on = rw.mem.tookOff && rw.p[1] >= me.p[1] + 0.3 && len(rw.p[0] - me.p[0], rw.p[1] - me.p[1]) < (SS.reach_m ?? 7) && rw.v[0] < -2; return halfPass(W, me, on ? 'RW' : 'LM'); }
     const c = W.carrier(), carrier = c && !W.D.includes(c.id) ? c : null;
+    // The 3 on 2 off the screen: our link attacks the gap inside their winger, our winger his pass.
+    if (carrier && carrier.id === 'LL') {
+      if (id === 'LL') return readAndPlay(W, me, { options: ['LW', 'RW'], prefer: () => gapHeels(P.dLL, P.dLW) });
+      return outsideSupport(W, me, carrier, away);
+    }
     if (carrier && carrier.id === 'RW') {
       // He keeps his arc to the outside of their non-touching middle, then the 3 on 2 with LL and LW.
-      if (id === 'RW') return readAndPlay(W, me, { options: ['LL', 'LW', 'LM'], prefer: () => gapHeels(dLM, dLL), arc: sweepArc(dLM, away) });
+      if (id === 'RW') return readAndPlay(W, me, { options: ['LL', 'LM'], prefer: () => gapHeels(dLM, dLL), arc: sweepArc(dLM, away) });
       // LM keeps running his short line at the hole: the screen that holds their middles.
       if (id === 'LM') { const [ax, ay] = [dRL.p[0] - (S.heels_inside_m ?? 0.8), dRL.p[1] - (S.heels_behind_m ?? 2.5)], dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1; return me.p[1] <= dRL.p[1] - 0.5 ? { vx: 0, vy: -PHY.vmax } : { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
       return outsideSupport(W, me, carrier, away);
@@ -231,13 +244,22 @@ export function play32Long(W, me) {
   if (W.touches === 1 && W.ruck) {
     const m = W.ruck.mark, half = P.RL;
     // The kick out with a swerve (C-ATT-KICK-01): from the hard short line he bends outward while accelerating, to take their middle on the outside.
-    const bounce = () => kickOut(W, me, gapHeels(dLM, dLL), { swerve: true });
+    // The kick out (Pete, 14 Dec 2026): for the 32 channel on the far side of the pitch from the ruck, between their
+    // middle and far link, level with their line; he swerves hard towards it as the half picks up.
+    const channel = () => [(dLM.p[0] + dLL.p[0]) / 2, Math.max(dLM.p[1], dLL.p[1]) + (SL.channel_front_m ?? 1)];
+    const bounce = () => kickOut(W, me, channel(), { swerve: true, rate: SL.swerve_deg_s ?? 360, plant: true });
+    // Holds that line onto the ball and after the catch until he is into the channel (then he plays).
+    const toChannel = () => { const [cx] = channel(); if (Math.abs(me.p[0] - cx) < 1.5 || me.p[1] < Math.max(dLM.p[1], dLL.p[1]) + 0.5) return null; return kickOut(W, me, channel(), { swerve: true, rate: SL.swerve_deg_s ?? 360 }); };
     // LM: the hard short line until the half has the ball, then the bounce out.
-    if (id === 'LM' && ((W.ball.state === 'hold' && W.ball.who === 'RL') || (W.ball.state === 'air' && W.ball.flight.to === 'LM' && !W.ball.flight.dir))) return bounce();
+    if (id === 'LM' && ((W.ball.state === 'hold' && W.ball.who === 'RL') || (W.ball.state === 'air' && W.ball.flight.to === 'LM'))) return bounce();
+    if (SL.pre_depth && (id === 'LL' || id === 'LW') && (W.ball.who === 'RL' || (W.ball.state === 'air' && W.ball.flight.to === 'LM'))) {
+      const lm = P.LM, k = id === 'LL' ? 1 : 2, lx = Math.max(((me.lane ?? me.p[0]) + (lm.p[0] - (SL.three_two_gap_m ?? 4) * k)) / 2, 2);
+      return to(me, lx, preDepth(me, lm.p, SL.collect_fwd_ms ?? 6, lx - lm.p[0]), PHY.vmax, 2);
+    }
     if (W.half === id && W.ball.who === id) return halfPass(W, me, 'LM');
     const c = W.carrier(), carrier = c && !W.D.includes(c.id) ? c : null;
     if (carrier && carrier.id === 'LM') {
-      if (id === 'LM') return readAndPlay(W, me, { options: ['LL', 'LW', 'RL'], prefer: () => gapHeels(dLM, dLL) });
+      if (id === 'LM') return readAndPlay(W, me, { options: ['LL', 'LW', 'RL'], prefer: () => gapHeels(dLM, dLL), arc: toChannel });
       // The half attacks the gap beside the ruck after passing: a decoy that holds their middle.
       if (id === 'RL') return { vx: clamp((m[0] - (SL.half_gap_m ?? 1.5) - me.p[0]) * 2, -PHY.vmax, PHY.vmax), vy: -PHY.vmax };
       // The dumper bounces out to take the link position on his side.
