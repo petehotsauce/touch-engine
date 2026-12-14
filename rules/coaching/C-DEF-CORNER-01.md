@@ -14,3 +14,5 @@ status: in-new-engine
 The toucher touches with his inside hand, then retires towards the short-side corner (the side with fewer team-mates) with his hips to it and one eye on the ball; sharp (more straight back) so he can recover, hard only against a sweeper at full speed. If the ball goes the other way he flips his hips and protects the gap. Back within about 1.5 m of the half, he calls release and everyone mans up.
 
 **In the model:** retires at 30° off straight back towards the short side, facing that corner; flips to face the ball when it goes away. Release call not yet.
+
+**The corner side (Pete, 14 Dec 2026):** the link and winger on the toucher's corner side corner too: they retire on the same angle, out towards the corner, until they hit the line; only then do they make the call whether to step in.

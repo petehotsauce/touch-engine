@@ -95,6 +95,18 @@ export function setDefence(opt = {}) {
         const w = to(me.p[0] + sd * Math.tan(a) * dy, W.onY - 0.3, C.toucherRetreat ?? C.retreat ?? undefined);
         return { ...w, face: away ? face : Math.atan2(-1, sd * Math.tan(a)) + Math.PI };
       }
+      // The link and wing on the corner side corner too (Pete, 14 Dec 2026): they retire on the toucher's angle,
+      // out towards the corner, until they hit the line; only then do they decide whether to step in.
+      if (W.ruck && W.ruck.toucher && C.corner > 0) {
+        const t0 = W.P[W.ruck.toucher], m0 = W.ruck.mark, R0 = roles(W);
+        const left = W.D.filter(id => id !== t0.id && W.P[id].p[0] < m0[0]).length, right = W.D.length - 1 - left;
+        const short = left < right ? -1 : left > right ? 1 : Math.sign(25 - t0.p[0]) || 1;
+        if ((R0[me.id] === 'L' || R0[me.id] === 'W') && Math.sign(me.p[0] - m0[0]) === short) {
+          const a = C.corner * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3));
+          const w = to(clamp(me.p[0] + short * Math.tan(a) * dy, 1, 49), W.onY - 0.3, C.retreat ?? undefined);
+          return { ...w, face: Math.atan2(-1, short * Math.tan(a)) + Math.PI };
+        }
+      }
       // Everyone else retires towards where he will stand once onside (squeezing in with the system), not straight back.
       let hx = me.p[0];
       if (C.slot) { const sl = C.slot(W, me, { C, bp, face, roles: roles(W), marks: marks(W), retiring: true }); if (sl) hx = sl.x; }
