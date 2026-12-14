@@ -9,7 +9,7 @@ exceptions: []
 tests: []
 source: Pete, 14 Dec 2026
 since: null
-status: not-modelled
+status: in-new-engine
 ---
 Attackers fix their defenders by accelerating into the gaps between them. Before a 32, for example, our middle accelerates round the outside of their middle. If their link thinks the middle is beaten he steps in; if it is in doubt, the link hesitates. Done well, this makes sure our middle wins the 32 ruck (C-DUMP-01).
 

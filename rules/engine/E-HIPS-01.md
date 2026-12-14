@@ -1,7 +1,7 @@
 ---
 id: E-HIPS-01
 tier: engine
-title: Hips: which way a player faces, and how long turning takes
+title: "Hips: which way a player faces, and how long turning takes"
 fit_ref: null
 scope: { phases: [all], roles: [all], defences: [all] }
 settings: { hip_turn_deg_s: 360, plant_cut_speed_factor: 0.7, lateral_grip_ms2: 6.0 }

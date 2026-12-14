@@ -9,7 +9,7 @@ exceptions: []
 tests: []
 source: Pete, 14 Dec 2026
 since: null
-status: not-modelled
+status: in-new-engine
 ---
 Once a touch is imminent the defence may start to retire (as the FIT rules allow), and at the same moment the half moves into position (C-HALF-01).
 

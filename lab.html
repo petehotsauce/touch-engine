@@ -1,0 +1,129 @@
+<title>Touch engine lab</title>
+<meta name="claude:search" content="A test bench for a touch rugby play engine. Pick a drill such as a 3 on 2 or a middle fixing before a 32, press play and watch attackers and defenders move under shared physics and rules, with each read (bite, step in, hesitate, draw and pass) listed as it happens. Looks like a top-down tactics board in matchday broadcast colours.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a coach's test bench
+   IDEA the playbook's broadcast tactics board, stripped to a lab bench: one drill, its reads called like a commentator
+   PICTURE the pitch, drawn large, players with a tick showing which way their hips face
+   COLOUR navy ground for the header, grass pitch, lion orange for us, slate for them, telestrator yellow for the play button
+   TYPE Barlow Condensed heavy italic caps for labels + Barlow
+   LAYOUT laptop: pitch left, drill picker and the read-by-read log right; phone: drills, pitch, controls, log */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0b1626);--ink:light-dark(#0b1626,#fff);--mute:light-dark(#46576e,#a9b8cc);--line:light-dark(#d3dce8,#22344e);--panel:light-dark(#fff,#12223a);--navy:#0b1626;--orange:#ff6a13;--sig:#ffd400;--grass:#2b7a34}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;margin:0;overflow-x:clip}
+.top{background:var(--navy);color:#fff;box-shadow:inset 0 -4px 0 var(--orange);padding-block:14px 16px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{margin:0;font:900 italic clamp(28px,4.5vw,40px)/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.top p{margin:4px 0 0;color:#cfd8e4;font-size:15px;max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding-block:18px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+@media(min-width:860px){.wrap{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:16px}}
+.drills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.drills button,.ctl button{border:0;cursor:pointer;min-height:44px;padding:0 16px;font:800 italic 17px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;transform:skewX(-10deg);background:var(--panel);color:var(--ink)}
+.drills button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:4px 4px 0 var(--orange)}
+.pitch{position:relative;background:var(--grass);aspect-ratio:50/36;width:100%}
+.pitch canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ctl .go{background:var(--sig);color:#0b1626;min-width:96px}
+.ctl label{font-size:15px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.ctl select{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.clock{font:700 16px "Barlow Condensed",sans-serif;color:var(--mute);margin-left:auto;font-variant-numeric:tabular-nums}
+.side h2{margin:0 0 4px;font:900 italic 24px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.what{color:var(--mute);margin:0 0 12px}
+.result{display:inline-block;background:var(--orange);color:#0b1626;font:900 italic 20px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;padding:8px 18px 8px 12px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%);margin-bottom:10px}
+ol.log{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ol.log li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--mute)}
+ol.log li.on{color:var(--ink)}
+ol.log b{font-variant-numeric:tabular-nums;font-weight:600}
+.rule{font-size:13px;color:var(--mute);margin-left:4px}
+.foot{font-size:13px;color:var(--mute);margin-top:14px}
+button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+</style>
+
+<header class="top"><h1>Touch engine lab</h1><p>Drills run on the new engine: one set of physics for everybody and the rules from the repository. Nothing here is scripted beyond where players start.</p></header>
+<main class="wrap">
+  <section>
+    <div class="drills" id="drills" role="group" aria-label="Drill"></div>
+    <div class="pitch"><canvas id="cv" aria-label="Pitch"></canvas></div>
+    <div class="ctl">
+      <button class="go" id="go">Play</button><button id="restart">Restart</button>
+      <label for="seed">Run <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label for="spd">Speed <select id="spd"><option value="0.5">½×</option><option value="1" selected>1×</option></select></label>
+      <span class="clock" id="clock">0.0 s</span>
+    </div>
+  </section>
+  <aside class="side">
+    <h2 id="dname"></h2><p class="what" id="dwhat"></p>
+    <div class="result" id="res" hidden></div>
+    <ol class="log" id="log"></ol>
+    <p class="foot">Orange: us, running towards the try line at the bottom. Slate: them; hollow while offside. The tick on each player shows which way his hips face.</p>
+  </aside>
+</main>
+
+<script type="module">
+import { runScenario, threeOnTwo, fix32 } from './engine/scenarios.js';
+{
+const DRILLS = [
+  { id: '3v2', name: '3 on 2', what: 'The middle runs at the line. When a defender bites he gives it to the open man (C-ATT-3V2-01).', make: threeOnTwo },
+  { id: 'fix', name: 'Fix before a 32', what: 'Our right middle accelerates into the gap outside their right middle and takes the touch on the outside of him (C-ATT-FIX-01, C-DUMP-01).', make: s => fix32(s, { read: false }) },
+  { id: 'fixread', name: 'Fix with a read', what: 'The same run, but he reads the bite and passes when a defender commits.', make: s => fix32(s, { read: true }) },
+];
+const WORDS = {
+  bite: e => `${e.who} bites on ${e.on}`, hesitate: e => `${e.who} hesitates`, stepin: e => `${e.who} steps in for ${e.for}`,
+  draw: e => `${e.who} draws ${e.by} and passes`, pass: e => `${e.from} to ${e.to}, ${e.type} pass`, catch: e => `${e.who} takes it`,
+  risk: e => `${e.by} gets close to the pass`, touch: e => `Touch on ${e.who} by ${e.by}: ruck ${e.won ? 'won' : 'lost'}`,
+  pick: e => `${e.who} picks up`, try: e => `Try ${e.who}`, intercept: e => `Intercepted by ${e.by}`, turnover: e => `Half touched: turnover`,
+};
+const RULE = { bite: 'C-ATT-3V2-01', hesitate: 'C-ATT-FIX-01', stepin: 'C-ATT-FIX-01', draw: 'C-ATT-3V2-01', touch: 'C-DUMP-01', risk: 'E-INTERCEPT-01', intercept: 'E-INTERCEPT-01' };
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let drill = DRILLS[0], W = null, ft = 0, playing = false, last = 0;
+const Y0 = -2, Y1 = 34; // metres shown: from just past the try line to 34 m out
+$('drills').innerHTML = DRILLS.map(d => `<button data-id="${d.id}" aria-pressed="${d === drill}">${d.name}</button>`).join('');
+$('drills').onclick = e => { const b = e.target.closest('button'); if (!b) return; drill = DRILLS.find(d => d.id === b.dataset.id); [...$('drills').children].forEach(x => x.setAttribute('aria-pressed', x === b)); load(); };
+function load() {
+  W = runScenario(drill.make, +$('seed').value, 12, true);
+  ft = 0; $('dname').textContent = drill.name; $('dwhat').textContent = drill.what;
+  const o = W.outcome; $('res').hidden = false;
+  $('res').textContent = o.k === 'try' ? `Try at ${o.t.toFixed(1)} s` : o.k === 'touch' ? `Touch at ${o.t.toFixed(1)} s` : o.k === 'intercept' ? 'Intercepted' : o.k;
+  $('log').innerHTML = W.events.filter(e => WORDS[e.k]).map(e => `<li data-t="${e.t}"><b>${e.t.toFixed(1)}</b><span>${WORDS[e.k](e)}${RULE[e.k] ? `<span class="rule">${RULE[e.k]}</span>` : ''}</span></li>`).join('');
+  draw();
+}
+function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); draw(); }
+function draw() {
+  if (!W || !W.frames.length) return;
+  const w = cv.clientWidth, h = cv.clientHeight, sx = x => x / 50 * w, sy = y => (y - Y0) / (Y1 - Y0) * h, m = w / 50;
+  const f = W.frames[Math.min(ft, W.frames.length - 1)];
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#2f8438'; for (let y = 0; y < Y1; y += 10) ctx.fillRect(0, sy(y), w, sy(y + 5) - sy(y));
+  ctx.fillStyle = '#25692d'; ctx.fillRect(0, 0, w, sy(0));
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, sy(0)); ctx.lineTo(w, sy(0)); ctx.stroke();
+  ctx.setLineDash([6, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, sy(7)); ctx.lineTo(w, sy(7)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, sy(f.onY)); ctx.lineTo(w, sy(f.onY)); ctx.stroke();
+  for (const [id, [x, y, hip]] of Object.entries(f.P)) {
+    const us = W.P[id].team === 'A', r = Math.max(7, m * 0.55), cx = sx(x), cy = sy(y);
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
+    ctx.fillStyle = us ? '#ff6a13' : '#13233a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(hip) * r, cy + Math.sin(hip) * r); ctx.lineTo(cx + Math.cos(hip) * r * 2, cy + Math.sin(hip) * r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(11, r * 0.95)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(id.replace(/^d/, ''), cx, cy + 0.5);
+  }
+  if (f.ball) { ctx.beginPath(); ctx.ellipse(sx(f.ball[0]), sy(f.ball[1]), Math.max(4, m * 0.3), Math.max(3, m * 0.2), 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.stroke(); }
+  $('clock').textContent = f.t.toFixed(1) + ' s';
+  [...$('log').children].forEach(li => li.classList.toggle('on', +li.dataset.t <= f.t + 0.01));
+}
+function tick(now) {
+  if (!playing) return;
+  const fps = 30 * +$('spd').value; // frames are stored every 1/30 s
+  ft += Math.max(1, Math.round((now - last) / (1000 / fps))); last = now;
+  if (ft >= W.frames.length - 1) { ft = W.frames.length - 1; draw(); setPlay(false); return; }
+  draw(); requestAnimationFrame(tick);
+}
+function setPlay(v) { playing = v; $('go').textContent = v ? 'Pause' : 'Play'; if (v) { if (ft >= W.frames.length - 1) ft = 0; last = performance.now(); requestAnimationFrame(tick); } }
+$('go').onclick = () => setPlay(!playing);
+$('restart').onclick = () => { ft = 0; draw(); setPlay(true); };
+$('seed').onchange = load;
+const ro = new ResizeObserver(size); ro.observe(cv);
+load();
+}
+</script>

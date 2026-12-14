@@ -1,0 +1,130 @@
+// The match world: players, ball, touches, rucks, onside line, outcomes.
+// Brains (attack and defence behaviours) decide what each player wants; the world
+// applies physics and the laws.
+import R from './rules.json' with { type: 'json' };
+import { PHY, steer, canTouch, len, clamp } from './physics.js';
+import { leadPass, flightPos, INTERCEPT } from './ball.js';
+
+const RETIRE = R['L-ONSIDE-01'].settings.retire_m;   // L-ONSIDE-01
+const RUCK = R['C-DUMP-01'].settings;                 // C-DUMP-01
+const TOUCHES = R['L-SIX-01'].settings.touches;       // L-SIX-01
+
+/**
+ * players: [{ id, team: 'A'|'D', p: [x, y], role?, brain }]
+ * ball: id of the attacker holding the ball at the start.
+ * onY: the defence's onside line at the start (e.g. 10 m from a tap).
+ */
+export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTouch = false }) {
+  let x = (seed * 2654435761) >>> 0 || 1;
+  const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+  const W = {
+    t: 0, dt, rnd, endOnTouch, events: [], outcome: null, touches: 0,
+    P: {}, A: [], D: [],
+    ball: { state: 'hold', who: ball, flight: null, pos: null },
+    ruck: null,               // { mark, toucher, dumper, rollAt, half, won }
+    onY,                      // defenders onside when y <= onY + 0.25
+    half: null,               // id of the dummy half while he has the ball
+    log(k, o = {}) { this.events.push({ t: +this.t.toFixed(2), k, ...o }); },
+  };
+  for (const q of players) {
+    const pl = { ...q, p: q.p.slice(), v: [0, 0], t: 0, hip: q.team === 'D' ? Math.PI / 2 : -Math.PI / 2, onside: true, mem: {} };
+    W.P[pl.id] = pl; (pl.team === 'A' ? W.A : W.D).push(pl.id);
+  }
+  W.carrier = () => (W.ball.state === 'hold' ? W.P[W.ball.who] : null);
+  W.pass = (fromId, toId, ahead) => {
+    const f = leadPass(W.P[fromId], W.P[toId], ahead || (T => predict(W.P[toId], T)), W.t);
+    W.ball = { state: 'air', who: null, flight: f, pos: null };
+    if (W.half === fromId) W.half = null;
+    const rel = (f.p1[1] - f.p0[1]) / f.T - f.vp[1];
+    W.log('pass', { from: fromId, to: toId, type: f.type, ...(rel < -0.05 ? { fwd: +rel.toFixed(2) } : {}) });
+    return f;
+  };
+  return W;
+}
+
+export const predict = (pl, T) => [pl.p[0] + pl.v[0] * T, pl.p[1] + pl.v[1] * T];
+
+/** Advance the world one step. */
+export function step(W) {
+  if (W.outcome) return;
+  const dt = W.dt;
+  // 1. Every player decides, then moves.
+  const wants = {};
+  // Reaction time (E-REACT-01): when the ball changes hands, defenders carry on with
+  // what they were doing for PHY.react seconds before they respond to it.
+  const bkey = W.ball.state + ':' + (W.ball.who || (W.ball.flight && W.ball.flight.to) || '');
+  if (bkey !== W._bkey) { W._bkey = bkey; W._bchg = W.t; }
+  for (const id of [...W.A, ...W.D]) {
+    const pl = W.P[id];
+    if (pl.team === 'D' && W.t - (W._bchg ?? -9) < PHY.react && pl._last) wants[id] = pl._last;
+    else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
+    pl._last = { ...wants[id], pass: undefined };
+  }
+  for (const id of [...W.A, ...W.D]) {
+    const pl = W.P[id];
+    steer(pl, wants[id], dt);
+    pl.p[0] = clamp(pl.p[0], -1, 51);
+    if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) W.pass(id, wants[id].pass);
+  }
+  W.t += dt;
+  // 2. Onside (L-ONSIDE-01): a defender is onside once he is back behind the line.
+  for (const id of W.D) { const d = W.P[id]; if (!d.onside && d.p[1] <= W.onY + 0.25) { d.onside = true; W.log('onside', { who: id }); } }
+  // 3. Ball in flight: interceptions (E-INTERCEPT-01), then the catch.
+  if (W.ball.state === 'air') {
+    const f = W.ball.flight, bp = flightPos(f, W.t);
+    if (W.t - f.t0 >= INTERCEPT.react) for (const id of W.D) {
+      const d = W.P[id]; if (!d.onside) continue;
+      const dd = len(d.p[0] - bp[0], d.p[1] - bp[1]);
+      const facing = Math.cos(d.hip) * (bp[0] - d.p[0]) + Math.sin(d.hip) * (bp[1] - d.p[1]) >= -0.05;
+      if (!facing) continue;
+      if (dd <= INTERCEPT.catchDist) { W.outcome = { k: 'intercept', by: id, t: W.t }; W.log('intercept', { by: id, to: f.to }); return; }
+      if (dd <= INTERCEPT.riskDist && !f.risk) { f.risk = id; W.log('risk', { by: id, to: f.to, d: +dd.toFixed(2) }); }
+    }
+    if (W.t - f.t0 >= f.T) { W.ball = { state: 'hold', who: f.to, flight: null, pos: null }; W.log('catch', { who: f.to }); }
+  }
+  // 4. The ball on the ground: the half picks it up (L-ROLLBALL-01).
+  if (W.ball.state === 'ground' && W.ruck && W.t >= W.ruck.rollAt) {
+    const h = W.ruck.half && W.P[W.ruck.half];
+    if (h && len(h.p[0] - W.ball.pos[0], h.p[1] - W.ball.pos[1]) < 1.0) {
+      W.ball = { state: 'hold', who: h.id, flight: null, pos: null }; W.half = h.id; W.ruck.pickedAt = W.t;
+      W.log('pick', { who: h.id });
+    }
+  }
+  // 5. Touches (L-TOUCH-01, E-REACH-02) and tries (L-TRY-01).
+  const c = W.carrier();
+  if (c) {
+    if (c.p[1] <= 0 && W.half !== c.id) { W.outcome = { k: 'try', who: c.id, t: W.t, x: c.p[0] }; W.log('try', { who: c.id }); return; }
+    const toucher = W.D.map(id => W.P[id]).find(d => d.onside && canTouch(d, c));
+    if (toucher) touch(W, c, toucher);
+  }
+}
+
+function touch(W, c, d) {
+  if (W.half === c.id) { W.outcome = { k: 'turnover', by: d.id, t: W.t, half: true }; W.log('turnover', { by: d.id, who: c.id }); return; } // L-HALF-01
+  W.touches++;
+  // C-DUMP-01: the dumper wins the ruck unless the toucher is square on in front of him.
+  const dx = c.p[0] - d.p[0], square = Math.abs(dx) < RUCK.square_m && d.p[1] < c.p[1];
+  const sd = Math.sign(dx) || 1;
+  const mark = [c.p[0], c.p[1]];
+  if (!square) { mark[1] -= RUCK.won_forward_m; mark[0] = clamp(mark[0] + sd * RUCK.won_side_m, 1, 49); }
+  W.onY = Math.max(mark[1] - RETIRE, 0);
+  for (const id of W.D) { const q = W.P[id]; if (q.p[1] > W.onY + 0.25) q.onside = false; }
+  for (const id of W.D) W.P[id].mem = {}; // a new phase: fresh reads
+  W.ruck = { n: W.touches, mark, toucher: d.id, dumper: c.id, won: !square, rollAt: W.t + 0.35 + (square ? RUCK.lost_delay_s : 0), half: null };
+  W.ball = { state: 'ground', who: null, flight: null, pos: [mark[0], mark[1] + 0.5] };
+  W.log('touch', { n: W.touches, who: c.id, by: d.id, won: !square, x: +mark[0].toFixed(1), y: +mark[1].toFixed(1) });
+  if (W.endOnTouch) { W.outcome = { k: 'touch', who: c.id, by: d.id, t: W.t, y: mark[1] }; return; }
+  if (W.touches >= TOUCHES) { W.outcome = { k: 'changeover', t: W.t }; W.log('changeover'); }
+}
+
+/** Run until an outcome or `tMax` seconds. Returns the world; `frames` if asked. */
+export function run(W, tMax = 20, { frames = false } = {}) {
+  const fr = [];
+  while (!W.outcome && W.t < tMax) {
+    step(W);
+    if (frames && Math.round(W.t / W.dt) % 2 === 0) fr.push({ t: W.t, P: Object.fromEntries(Object.values(W.P).map(q => [q.id, [q.p[0], q.p[1], q.hip]])), ball: W.ball.state === 'air' ? flightPos(W.ball.flight, W.t) : W.ball.state === 'ground' ? W.ball.pos : null, onY: W.onY });
+  }
+  if (!W.outcome) W.outcome = { k: 'time', t: W.t };
+  W.frames = fr;
+  return W;
+}

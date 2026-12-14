@@ -1,0 +1,14 @@
+{
+  "name": "touch-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Touch rugby play engine: rules, behaviours and tests.",
+  "scripts": {
+    "rules": "node engine/build-rules.js",
+    "test": "node engine/build-rules.js && node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

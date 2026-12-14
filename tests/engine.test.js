@@ -1,0 +1,62 @@
+// Engine tests. Each test names the rule it checks. Run: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PHY, steer, canTouch, angTo } from '../engine/physics.js';
+import { runScenario, threeOnTwo, setLine, fix32 } from '../engine/scenarios.js';
+
+const player = (team = 'A', hip) => ({ id: 'x', team, p: [25, 30], v: [0, 0], t: 0, hip: hip ?? (team === 'D' ? Math.PI / 2 : -Math.PI / 2) });
+const dt = 1 / 60;
+
+test('E-PHYS-01: from standing, 7 m/s takes about 2 s and top speed is 8 m/s', () => {
+  const p = player(); let t = 0;
+  while (Math.hypot(...p.v) < 7 && t < 5) { steer(p, { vx: 0, vy: -PHY.vmax }, dt); t += dt; }
+  assert.ok(t > 1.6 && t < 2.8, `took ${t.toFixed(2)} s`);
+  for (let i = 0; i < 600; i++) steer(p, { vx: 0, vy: -20 }, dt);
+  assert.ok(Math.hypot(...p.v) <= PHY.vmax + 1e-6);
+});
+
+test('E-DIR-01: a defender backpedalling while facing the ball is held to 65% of top speed', () => {
+  const d = player('D');
+  for (let i = 0; i < 300; i++) steer(d, { vx: 0, vy: -5.4, face: Math.PI / 2 }, dt);
+  assert.ok(Math.abs(Math.hypot(...d.v) - PHY.vmax * PHY.back) < 0.05, `${Math.hypot(...d.v).toFixed(2)} m/s`);
+});
+
+test('E-HIPS-01: turning the hips right round takes about half a second', () => {
+  const d = player('D'); let t = 0;
+  while (Math.abs(angTo(d.hip, -Math.PI / 2)) > 0.05 && t < 2) { steer(d, { vx: 0, vy: -PHY.vmax }, dt); t += dt; }
+  assert.ok(t > 0.4 && t < 0.6, `took ${t.toFixed(2)} s`);
+});
+
+test('E-REACH-02: no touch on a carrier behind the defender', () => {
+  const d = player('D'), c = player('A');
+  c.p = [25, 29]; // 1 m behind a defender facing +y
+  assert.equal(canTouch(d, c), false);
+  c.p = [25, 31]; // 1 m in front
+  assert.equal(canTouch(d, c), true);
+});
+
+test('C-ATT-3V2-01: drawing a defender and passing to the open man scores a 3 on 2', () => {
+  let tries = 0;
+  for (let s = 1; s <= 10; s++) if (runScenario(threeOnTwo, s).outcome.k === 'try') tries++;
+  assert.ok(tries >= 8, `${tries}/10 tries`);
+});
+
+test('C-DEF-MARK-01: a set defence marks one to one across the pitch', () => {
+  const W = setLine(1);
+  W.P.dLW.brain(W, W.P.dLW); // builds the marks
+  assert.deepEqual(W._marks.m, { dLW: 'LW', dLL: 'LL', dLM: 'LM', dRM: 'RM', dRL: 'RL', dRW: 'RW' });
+});
+
+test('C-DUMP-01: a middle running at the 32 gap wins the ruck on their middle', () => {
+  const W = runScenario(s => fix32(s, { read: false }), 1, 10);
+  const t = W.events.find(e => e.k === 'touch');
+  assert.ok(t && t.won, JSON.stringify(t));
+});
+
+test('L-FORWARD-01: no pass goes forward out of the hands', () => {
+  for (const make of [threeOnTwo, fix32]) for (let s = 1; s <= 5; s++) {
+    const W = runScenario(make, s);
+    // every pass's catch point is level with or behind where the passer's own speed carries him
+    assert.ok(!W.events.some(e => e.k === 'pass' && e.fwd), 'forward pass');
+  }
+});

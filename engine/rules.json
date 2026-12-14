@@ -1,0 +1,396 @@
+{
+ "C-ATT-3V2-01": {
+  "tier": "coaching",
+  "title": "3 on 2: engage, and pass when a defender bites",
+  "status": "behind-switch",
+  "settings": {
+   "bite_m": 2.4,
+   "step_in_m": 3,
+   "step_in_speed_ms": 2,
+   "receiver_max_m": 12,
+   "open_m": 2.5
+  }
+ },
+ "C-ATT-FIX-01": {
+  "tier": "coaching",
+  "title": "Fix defenders by accelerating into the gaps",
+  "status": "in-new-engine",
+  "settings": {}
+ },
+ "C-DEF-MARK-01": {
+  "tier": "coaching",
+  "title": "A set defence marks its opposite man",
+  "status": "in-new-engine",
+  "settings": {}
+ },
+ "C-DEF-RETIRE-01": {
+  "tier": "coaching",
+  "title": "Retiring starts when the touch is imminent",
+  "status": "in-new-engine",
+  "settings": {}
+ },
+ "C-DUMP-01": {
+  "tier": "coaching",
+  "title": "The dumper wins the ruck",
+  "status": "behind-switch",
+  "settings": {
+   "square_m": 0.4,
+   "won_forward_m": 0.8,
+   "won_side_m": 0.5,
+   "lost_delay_s": 0.3
+  }
+ },
+ "C-DUMP-02": {
+  "tier": "coaching",
+  "title": "The dumper keeps his momentum",
+  "status": "not-modelled",
+  "settings": {}
+ },
+ "C-HALF-01": {
+  "tier": "coaching",
+  "title": "The half: an option until the touch, then a fast ruck",
+  "status": "not-modelled",
+  "settings": {}
+ },
+ "C-HALF-02": {
+  "tier": "coaching",
+  "title": "The half arrives as the ball is played",
+  "status": "not-modelled",
+  "settings": {}
+ },
+ "C-HALF-03": {
+  "tier": "coaching",
+  "title": "After the pass: wrap, hold, or inside line",
+  "status": "not-modelled",
+  "settings": {}
+ },
+ "C-HALF-04": {
+  "tier": "coaching",
+  "title": "The half picks up only to scoop",
+  "status": "not-modelled",
+  "settings": {}
+ },
+ "E-CATCH-01": {
+  "tier": "engine",
+  "title": "Catching",
+  "status": "proposed",
+  "settings": {
+   "clean_window_m": 0.5,
+   "reach_window_m": 1.2,
+   "slowed_factor": 0.7,
+   "behind_catch_slowed_factor": 0.5
+  }
+ },
+ "E-DIR-01": {
+  "tier": "engine",
+  "title": "Running backwards or sideways is slower",
+  "status": "behind-switch",
+  "settings": {
+   "backward_factor": 0.65,
+   "sideways_factor": 0.6,
+   "backward_max_ms": 5.2,
+   "sideways_max_ms": 4.8
+  }
+ },
+ "E-FIX-01": {
+  "tier": "engine",
+  "title": "A defender is fixed when his hips are turned 90°",
+  "status": "proposed",
+  "settings": {
+   "fix_hip_angle_deg": 90
+  }
+ },
+ "E-HIPS-01": {
+  "tier": "engine",
+  "title": "Hips: which way a player faces, and how long turning takes",
+  "status": "behind-switch",
+  "settings": {
+   "hip_turn_deg_s": 360,
+   "plant_cut_speed_factor": 0.7,
+   "lateral_grip_ms2": 6
+  }
+ },
+ "E-INTERCEPT-01": {
+  "tier": "engine",
+  "title": "Interceptions and knock-downs",
+  "status": "behind-switch",
+  "settings": {
+   "hand_reach_m": 1,
+   "jump_reach_height_m": 2.4,
+   "react_s": 0.3,
+   "catch_prob": {
+    "within_0_5m": 0.7,
+    "within_1m": 0.3
+   },
+   "knock_down_prob_extra": 0.2
+  }
+ },
+ "E-PASS-01": {
+  "tier": "engine",
+  "title": "Pass flight",
+  "status": "in-engine (to be replaced, see E-PASS-02)",
+  "settings": {
+   "ball_ms": 14,
+   "release_s": 0.12
+  }
+ },
+ "E-PASS-02": {
+  "tier": "engine",
+  "title": "Pass types: speed, release time and range",
+  "status": "behind-switch",
+  "settings": {
+   "pop": {
+    "range_m": [
+     0,
+     5
+    ],
+    "ball_ms": 7,
+    "release_s": 0.1
+   },
+   "flat": {
+    "range_m": [
+     4,
+     12
+    ],
+    "ball_ms": [
+     9,
+     13
+    ],
+    "release_s": 0.25
+   },
+   "long": {
+    "range_m": [
+     10,
+     20
+    ],
+    "ball_ms": 15,
+    "release_s": 0.4
+   },
+   "lob": {
+    "range_m": [
+     5,
+     15
+    ],
+    "ball_ms": 8,
+    "apex_m": 3,
+    "release_s": 0.3
+   },
+   "max_range_m": 20
+  }
+ },
+ "E-PASS-03": {
+  "tier": "engine",
+  "title": "Passing limits: direction, body and accuracy",
+  "status": "proposed",
+  "settings": {
+   "against_hips_extra_s": 0.15,
+   "out_the_back_extra_s": 0.2,
+   "accuracy_sd_m": {
+    "at_5m": 0.3,
+    "at_10m": 0.6,
+    "at_15m": 1
+   },
+   "speed_accuracy_factor_at_top_speed": 1.5
+  }
+ },
+ "E-PHYS-01": {
+  "tier": "engine",
+  "title": "One set of physics for every player",
+  "status": "behind-switch",
+  "settings": {
+   "top_speed_ms": 8,
+   "max_accel_ms2": 7
+  }
+ },
+ "E-REACH-01": {
+  "tier": "engine",
+  "title": "Touch reach",
+  "status": "in-engine (to be replaced, see E-PHYS-01, E-DIR-01, E-HIPS-01, E-REACH-02)",
+  "settings": {
+   "reach_m": 1.32,
+   "midfield_reach_m": 1.6,
+   "chase_from_behind_m": 1.9
+  }
+ },
+ "E-REACH-02": {
+  "tier": "engine",
+  "title": "A touch can only be made in front or to the side",
+  "status": "behind-switch",
+  "settings": {
+   "reach_m": 1.32,
+   "reach_arc_deg": 180
+  }
+ },
+ "E-REACT-01": {
+  "tier": "engine",
+  "title": "Reaction time",
+  "status": "in-engine",
+  "settings": {
+   "react_s": 0.3
+  }
+ },
+ "E-RETREAT-01": {
+  "tier": "engine",
+  "title": "Retreating to the onside line",
+  "status": "in-engine",
+  "settings": {
+   "retreat_ms": 3.3,
+   "turn_s": 0.3,
+   "zone_m": 13,
+   "midfield_retire_m": 7.2
+  }
+ },
+ "E-ROLL-01": {
+  "tier": "engine",
+  "title": "Line attack starts rolling",
+  "status": "behind-switch",
+  "settings": {
+   "roll_start_ms": 5
+  }
+ },
+ "E-SPEED-ATT-01": {
+  "tier": "engine",
+  "title": "Attacker running speeds",
+  "status": "in-engine (to be replaced, see E-PHYS-01, E-DIR-01, E-HIPS-01, E-REACH-02)",
+  "settings": {
+   "auto_ms": 5.4,
+   "max_ms": 7,
+   "accel_ms2": 9,
+   "back_door_ms": 6.5
+  }
+ },
+ "E-SPEED-DEF-01": {
+  "tier": "engine",
+  "title": "Defender running speeds",
+  "status": "in-engine (to be replaced, see E-PHYS-01, E-DIR-01, E-HIPS-01, E-REACH-02)",
+  "settings": {
+   "forward_ms": 6.6,
+   "backpedal_ms": 4.8,
+   "lateral_ms": 4.6,
+   "diagonal_ms": 5.8,
+   "accel_ms2": 5
+  }
+ },
+ "E-TURN-01": {
+  "tier": "engine",
+  "title": "Change of direction costs time",
+  "status": "in-engine (to be replaced, see E-PHYS-01, E-DIR-01, E-HIPS-01, E-REACH-02)",
+  "settings": {
+   "trigger_ms": 4,
+   "window_s": 1,
+   "penalty_s": 0.9
+  }
+ },
+ "L-FIELD-01": {
+  "tier": "law",
+  "title": "Field of play 70 m by 50 m, in-goals 7 m deep",
+  "status": "in-engine",
+  "settings": {
+   "length_m": 70,
+   "width_m": 50,
+   "in_goal_m": 7
+  }
+ },
+ "L-FORWARD-01": {
+  "tier": "law",
+  "title": "No forward pass, knock or kick",
+  "status": "in-engine",
+  "settings": {}
+ },
+ "L-HALF-01": {
+  "tier": "law",
+  "title": "The half may not be touched with the ball, and cannot score",
+  "status": "in-engine",
+  "settings": {}
+ },
+ "L-INTERCEPT-01": {
+  "tier": "law",
+  "title": "Defenders may intercept; count resets",
+  "status": "not-modelled",
+  "settings": {}
+ },
+ "L-INTERCHANGE-01": {
+  "tier": "law",
+  "title": "Unlimited interchange through the interchange area",
+  "status": "not-modelled",
+  "settings": {
+   "area_length_m": 20,
+   "area_from_sideline_min_m": 1
+  }
+ },
+ "L-OFFSIDE-ATT-01": {
+  "tier": "law",
+  "title": "An attacker ahead of the ball is offside",
+  "status": "partial",
+  "settings": {}
+ },
+ "L-ONSIDE-01": {
+  "tier": "law",
+  "title": "Defenders retire 7 m at a rollball, or to their try line",
+  "status": "in-engine",
+  "settings": {
+   "retire_m": 7,
+   "try_line_y_m": 0
+  }
+ },
+ "L-PENALTY-01": {
+  "tier": "law",
+  "title": "Penalties: tap with defenders 10 m back; advantage",
+  "status": "not-modelled",
+  "settings": {
+   "retire_m": 10
+  }
+ },
+ "L-PLAYERS-01": {
+  "tier": "law",
+  "title": "Six on the field, at least four to play",
+  "status": "in-engine",
+  "settings": {
+   "on_field": 6,
+   "min_on_field": 4,
+   "squad_max": 14
+  }
+ },
+ "L-ROLLBALL-01": {
+  "tier": "law",
+  "title": "Rollball on the mark, then the half plays the ball",
+  "status": "in-engine",
+  "settings": {
+   "roll_back_max_m": 1
+  }
+ },
+ "L-SIX-01": {
+  "tier": "law",
+  "title": "Six touches, then changeover",
+  "status": "partial",
+  "settings": {
+   "touches": 6
+  }
+ },
+ "L-TAP-01": {
+  "tier": "law",
+  "title": "Tap-offs and penalty taps; defenders retire 10 m",
+  "status": "in-engine",
+  "settings": {
+   "retire_m": 10,
+   "ball_move_max_m": 1,
+   "min_defenders_onside": 4
+  }
+ },
+ "L-TOUCH-01": {
+  "tier": "law",
+  "title": "A touch is any contact between ball carrier and defender",
+  "status": "in-engine",
+  "settings": {
+   "reach_m": "engine setting, see rules/engine"
+  }
+ },
+ "L-TRY-01": {
+  "tier": "law",
+  "title": "A try is the ball placed on or over the try line untouched",
+  "status": "in-engine",
+  "settings": {
+   "points": 1
+  }
+ }
+}

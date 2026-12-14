@@ -1,7 +1,7 @@
 ---
 id: C-HALF-01
 tier: coaching
-title: The half: an option until the touch, then a fast ruck
+title: "The half: an option until the touch, then a fast ruck"
 fit_ref: null
 scope: { phases: [all], roles: [], defences: [all] }
 settings: {}

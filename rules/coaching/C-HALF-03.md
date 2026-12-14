@@ -1,7 +1,7 @@
 ---
 id: C-HALF-03
 tier: coaching
-title: After the pass: wrap, hold, or inside line
+title: "After the pass: wrap, hold, or inside line"
 fit_ref: null
 scope: { phases: [all], roles: [], defences: [all] }
 settings: {}

@@ -1,7 +1,7 @@
 ---
 id: L-PENALTY-01
 tier: law
-title: Penalties: tap with defenders 10 m back; advantage
+title: "Penalties: tap with defenders 10 m back; advantage"
 fit_ref: "FIT Playing Rules, 5th edition: 15.2, 13.11, 19.1, Definitions (Advantage)"
 scope: { phases: [all], roles: [all], defences: [all] }
 settings: { retire_m: 10 }
