@@ -159,3 +159,82 @@ function handReads(W, me, P, dRL, dLM) {
       return { vx: 0, vy: -PHY.vmax }; // a winger with the ball: for the line
     
 }
+
+/** Men on the far side of a carrier who is attacking away from the ruck: wide and deep outside him, 4 m apart and
+ *  deeper each man out, so the overlap holds (as for the wrapper in 32 Short). Others match his angle. */
+function outsideSupport(W, me, ref, away) {
+  if (Math.sign(me.p[0] - ref.p[0]) !== away) return support(W, me, ref);
+  const k = Math.max(1, Math.round(Math.abs(me.p[0] - ref.p[0]) / (S.outside_gap_m ?? 4)));
+  const off = Math.max(Math.abs(me.mem.sup && me.mem.sup.c === ref.id ? me.mem.sup.off[0] : me.p[0] - ref.p[0]), k * (S.outside_gap_m ?? 4));
+  return support(W, me, ref, [away * off, Math.max((S.outside_depth_m ?? 1.5) * k, passDepth(ref, off))]);
+}
+/** Aim point: the heels of the gap between two defenders (behind them, where a touch can't be made). */
+const gapHeels = (a, b) => [(a.p[0] + b.p[0]) / 2, Math.min(a.p[1], b.p[1]) - (S.heels_behind_m ?? 2.5)];
+/** The half's pass after his one step forward (Pete, 14 Dec 2026). */
+function halfPass(W, me, to2) {
+  if (me.mem.stepT == null) me.mem.stepT = W.t;
+  if (W.t - me.mem.stepT < (S.half_step_s ?? 0.3)) return { vx: 0, vy: -(S.half_step_ms ?? 4) };
+  return { vx: 0, vy: -(S.half_step_ms ?? 4), pass: to2 };
+}
+
+/**
+ * B-32-SCREEN-01 (Pete's variation on the 32 Short): LM runs the same short line at the toucher's hole, a decoy;
+ * RW comes round at full pace on a deep, wide arc behind him and takes the half's pass behind LM, attacking the
+ * gap their middle leaves when the middles shut on LM's line, with LL and LW outside him for a 3 on 2.
+ */
+export function play32Screen(W, me) {
+  const SS = (R['B-32-SCREEN-01'] && R['B-32-SCREEN-01'].settings) || {};
+  const id = me.id, P = W.P, dLM = P.dLM, dLL = P.dLL, dRL = P.dRL;
+  // He leaves at the start: the whole fix, dump and pick takes about 2 s, and he has 15 m to come round.
+  if (W.touches === 0 && id === 'RW') { const rm = P.RM, tx = rm.p[0] - (SS.catch_inside_m ?? 2), ty = rm.p[1] + (SS.arc_depth_m ?? 4.5), dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
+  if (W.touches === 1 && W.ruck) {
+    const m = W.ruck.mark, rw = P.RW;
+    if (W.ball.state === 'ground' && id === 'RW') {
+      // Holds deep behind the ruck, then times his arc so he passes behind LM at full pace as the half passes.
+      // Arcs behind the half to pass just behind LM, flat out, as the half passes.
+      const cx = W.ball.pos[0] - (SS.catch_inside_m ?? 2), cy = W.ball.pos[1] + (SS.catch_behind_m ?? 2);
+      const dx = cx - me.p[0], dy = cy - me.p[1], d = len(dx, dy) || 1;
+      if (d < 1.5) return { vx: -PHY.vmax * 0.8, vy: -PHY.vmax * 0.6 };
+      return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+    }
+    // The half passes to RW coming round behind LM, if he is there (behind the half, within reach); else to LM.
+    if (W.half === id && W.ball.who === id) return halfPass(W, me, rw.p[1] >= me.p[1] + 0.3 && len(rw.p[0] - me.p[0], rw.p[1] - me.p[1]) < (SS.reach_m ?? 9) && rw.p[0] < me.p[0] + 1 ? 'RW' : 'LM');
+    const c = W.carrier(), carrier = c && !W.D.includes(c.id) ? c : null;
+    if (carrier && carrier.id === 'RW') {
+      const away = -1;
+      if (id === 'RW') return readAndPlay(W, me, { options: ['LL', 'LW', 'LM'], prefer: () => gapHeels(dLM, dLL) });
+      // LM keeps running his short line at the hole: the screen that holds their middles.
+      if (id === 'LM') { const [ax, ay] = [dRL.p[0] - (S.heels_inside_m ?? 0.8), dRL.p[1] - (S.heels_behind_m ?? 2.5)], dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1; return me.p[1] <= dRL.p[1] - 0.5 ? { vx: 0, vy: -PHY.vmax } : { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
+      return outsideSupport(W, me, carrier, away);
+    }
+  }
+  return play32Short(W, me);
+}
+
+/**
+ * B-32-LONG-01 (Lions line attack sheet; Touch Screen's 32 long): LM runs a hard short line to engage their middle,
+ * then bounces back out, away from the ruck, and the half throws the long ball as he turns. LM attacks the gap
+ * between their middle and link with LL and LW wide outside him for a 3 on 2. RM, the dumper, bounces out to take
+ * the link position on his side; the half attacks the gap beside the ruck after passing.
+ */
+export function play32Long(W, me) {
+  const SL = (R['B-32-LONG-01'] && R['B-32-LONG-01'].settings) || {};
+  const id = me.id, P = W.P, dLM = P.dLM, dLL = P.dLL, dRL = P.dRL;
+  if (W.touches === 1 && W.ruck) {
+    const m = W.ruck.mark, half = P.RL;
+    const bounce = () => { const [ax, ay] = gapHeels(dLM, dLL), dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
+    // LM: the hard short line until the half has the ball, then the bounce out.
+    if (id === 'LM' && ((W.ball.state === 'hold' && W.ball.who === 'RL') || (W.ball.state === 'air' && W.ball.flight.to === 'LM' && !W.ball.flight.dir))) return bounce();
+    if (W.half === id && W.ball.who === id) return halfPass(W, me, 'LM');
+    const c = W.carrier(), carrier = c && !W.D.includes(c.id) ? c : null;
+    if (carrier && carrier.id === 'LM') {
+      if (id === 'LM') return readAndPlay(W, me, { options: ['LL', 'LW', 'RL'], prefer: () => gapHeels(dLM, dLL) });
+      // The half attacks the gap beside the ruck after passing: a decoy that holds their middle.
+      if (id === 'RL') return { vx: clamp((m[0] - (SL.half_gap_m ?? 1.5) - me.p[0]) * 2, -PHY.vmax, PHY.vmax), vy: -PHY.vmax };
+      // The dumper bounces out to take the link position on his side.
+      if (id === 'RM') return to(me, Math.max(dRL.p[0] + 1, m[0] + (SL.dumper_out_m ?? 5)), carrier.p[1] + 2, PHY.vmax, 2);
+      return outsideSupport(W, me, carrier, -1);
+    }
+  }
+  return play32Short(W, me);
+}

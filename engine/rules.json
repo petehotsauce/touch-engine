@@ -654,6 +654,26 @@
    "edge_m": 10
   }
  },
+ "B-32-LONG-01": {
+  "tier": "block",
+  "title": "32 Long",
+  "status": "in-new-engine",
+  "settings": {
+   "half_gap_m": 1.5,
+   "dumper_out_m": 5
+  }
+ },
+ "B-32-SCREEN-01": {
+  "tier": "block",
+  "title": "32 Short screen",
+  "status": "in-new-engine",
+  "settings": {
+   "catch_inside_m": 2,
+   "catch_behind_m": 2,
+   "arc_depth_m": 4.5,
+   "reach_m": 9
+  }
+ },
  "B-32-SHORT-01": {
   "tier": "block",
   "title": "32 Short",
