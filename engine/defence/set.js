@@ -95,16 +95,17 @@ export function setDefence(opt = {}) {
         const w = to(me.p[0] + sd * Math.tan(a) * dy, W.onY - 0.3, C.toucherRetreat ?? C.retreat ?? undefined);
         return { ...w, face: away ? face : Math.atan2(-1, sd * Math.tan(a)) + Math.PI };
       }
-      // The link and wing on the corner side corner too (Pete, 14 Dec 2026): they retire on the toucher's angle,
-      // out towards the corner, until they hit the line; only then do they decide whether to step in.
+      // The links and wingers corner too (Pete, 14 Dec 2026): they retire on the toucher's angle, out towards
+      // their corner, until they hit the line; only then do they decide whether to step in.
       if (W.ruck && W.ruck.toucher && C.corner > 0) {
         const t0 = W.P[W.ruck.toucher], m0 = W.ruck.mark, R0 = roles(W);
         const left = W.D.filter(id => id !== t0.id && W.P[id].p[0] < m0[0]).length, right = W.D.length - 1 - left;
         const short = left < right ? -1 : left > right ? 1 : Math.sign(25 - t0.p[0]) || 1;
-        if ((R0[me.id] === 'L' || R0[me.id] === 'W') && Math.sign(me.p[0] - m0[0]) === short) {
-          const a = C.corner * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3));
-          const w = to(clamp(me.p[0] + short * Math.tan(a) * dy, 1, 49), W.onY - 0.3, C.retreat ?? undefined);
-          return { ...w, face: Math.atan2(-1, short * Math.tan(a)) + Math.PI };
+        // Both sides (Pete): links and wingers corner away from the ruck, each towards his own corner.
+        if (R0[me.id] === 'L' || R0[me.id] === 'W') {
+          const out = Math.sign(me.p[0] - m0[0]) || short, a = C.corner * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3));
+          const w = to(clamp(me.p[0] + out * Math.tan(a) * dy, 1, 49), W.onY - 0.3, C.retreat ?? undefined);
+          return { ...w, face: Math.atan2(-1, out * Math.tan(a)) + Math.PI };
         }
       }
       // Everyone else retires towards where he will stand once onside (squeezing in with the system), not straight back.
@@ -170,7 +171,12 @@ export function setDefence(opt = {}) {
       // A touch is about to be made: the rest may start getting back (C-DEF-RETIRE-01).
       if (first && first.d !== me && first.t < C.imminentS && inFront(first.d, c.p[0], c.p[1])) {
         const ty = Math.max(0, c.p[1] + c.v[1] * first.t - 7); // where the next onside line will be
-        if (me.p[1] > ty) return to(me.p[0], ty, C.retreat ?? undefined);
+        if (me.p[1] > ty) {
+          // Links and wingers start their corner here, as they drop (Pete): out towards their own corner.
+          const r0 = roles(W)[me.id];
+          if (C.corner > 0 && (r0 === 'L' || r0 === 'W')) { const out = Math.sign(me.p[0] - c.p[0]) || 1, dy = me.p[1] - ty; return { ...to(clamp(me.p[0] + out * Math.tan(C.corner * Math.PI / 180) * dy, 1, 49), ty, C.retreat ?? undefined), face: Math.atan2(-1, out * Math.tan(C.corner * Math.PI / 180)) + Math.PI }; }
+          return to(me.p[0], ty, C.retreat ?? undefined);
+        }
       }
     }
     // A system's own shape (wave, piston, ...), if it has one for this moment.
