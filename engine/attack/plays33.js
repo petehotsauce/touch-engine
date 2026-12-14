@@ -1,0 +1,143 @@
+// Level 3-4: the 33 platform (middle-middle ruck) and the plays off it, built on the core read, scan, support,
+// kick and sweep rules. Two set-ups, as in the legacy playbook:
+//  - 'b' (backdoor and ML family): LM carries into the 33 channel and takes the touch between their middles; RM is half.
+//  - 'q' (quickie and splitter family): RM carries into the 33 channel and takes the touch; LM is half.
+// (The legacy 33 platform has RM shift right and pass inside to LM first; here the ball starts with the carrier.)
+import R from '../rules.json' with { type: 'json' };
+import { PHY, len, clamp } from '../physics.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut } from './read.js';
+
+const S = (R['B-33-01'] && R['B-33-01'].settings) || {};
+const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
+const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
+const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * sp, vy: dy / d * sp }; };
+const gapHeels = (a, b, behind = 2.5) => [(a.p[0] + b.p[0]) / 2, Math.min(a.p[1], b.p[1]) - behind];
+const halfPass = (W, me, to2, stepS = 0.3) => { if (me.mem.stepT == null) me.mem.stepT = W.t; if (W.t - me.mem.stepT < stepS) return { vx: 0, vy: -4 }; return { vx: 0, vy: -4, pass: to2 }; };
+
+export const FAMILY = { backdoor: 'b', 'backdoor-qb': 'b', 'backdoor-step': 'b', ml: 'b', 'ml-passive': 'b', quickie: 'q', 'quickie-open': 'q', splitter: 'q', 'splitter-cut': 'q' };
+const roles = fam => fam === 'b' ? { dumper: 'LM', half: 'RM' } : { dumper: 'RM', half: 'LM' };
+
+/** Men outside a carrier on the side he attacks: wide and deep for the overlap; everyone else matches his angle. */
+function outside(W, me, c, side) {
+  if (Math.sign(me.p[0] - c.p[0]) !== side) return support(W, me, c);
+  const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 4)), off = Math.max(Math.abs(me.p[0] - c.p[0]), 4 * k);
+  return support(W, me, c, [side * off, Math.max(1.5 * k, passDepth(c, off))]);
+}
+/** The other middle of theirs (not the toucher). */
+const otherMid = (W) => { const t = W.ruck && W.ruck.toucher; return W.P[t === 'dLM' ? 'dRM' : 'dLM']; };
+
+export function make33(play) {
+  const fam = FAMILY[play] || 'b', { dumper, half } = roles(fam);
+  return function play33(W, me) {
+    const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM;
+    // Phase 0: the carrier walks up square at their middle, then kicks out into the 33 channel (between their middles)
+    // and takes the touch there (C-ATT-KICK-01, C-ATT-FIX-01). The half follows on his heels; the rest hold their lanes.
+    if (W.touches === 0) {
+      const car = P[dumper], opp = fam === 'b' ? dLM : dRM;
+      if (id === dumper) {
+        if (!me.mem.kicked && len(opp.p[0] - me.p[0], opp.p[1] - me.p[1]) > (S.kick_dist_m ?? 5)) return { vx: clamp((opp.p[0] - me.p[0]) * 1.5, -1, 1), vy: -(S.approach_ms ?? 3), face: -Math.PI / 2 };
+        return kickOut(W, me, [(dLM.p[0] + dRM.p[0]) / 2, Math.min(dLM.p[1], dRM.p[1]) - 1]);
+      }
+      if (id === half) return to(me, car.p[0] + (fam === 'b' ? 1.2 : -1.2), car.p[1] + 1.5, PHY.vmax, 3);
+      return to(me, me.lane ?? me.p[0], car.p[1] + 2, 6, 1);
+    }
+    if (W.touches !== 1 || !W.ruck) return { vx: 0, vy: 0 };
+    const m = W.ruck.mark, tch = P[W.ruck.toucher] || dLM, om = otherMid(W), c = W.carrier(), car = c && !W.D.includes(c.id) ? c : null;
+    if (!W.ruck.half) W.ruck.half = half;
+    const ground = W.ball.state === 'ground', bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
+    if (ground && id === half) return to(me, bx, by + 0.3, PHY.vmax, 4);
+    const hold = () => to(me, me.lane ?? me.p[0], m[1] + Math.max(2, passDepth({ v: [0, -PHY.vmax] }, (me.lane ?? me.p[0]) - m[0])), 6, 1);
+    const generic = (opts, side) => { if (car && car.id === id) return readAndPlay(W, me, { options: opts.filter(x => x !== id) }); if (car) return outside(W, me, car, side); return hold(); };
+
+    switch (play) {
+      case 'backdoor': case 'backdoor-step': case 'backdoor-qb': {
+        // RL sweeps behind the half, right to left, takes off and collects at speed (C-ATT-SWEEP-01).
+        const side = -1;
+        if (ground && id === dumper) return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), 3, 4);
+        if (id === 'RL' && W.ball.who !== 'RL' && !(W.ball.state === 'air' && W.ball.flight.to === 'RL') && !(car && car.id !== half)) {
+          if (ground) me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + 0.3;
+          return takeOff(W, me, [m[0] + (S.bd_wait_out_m ?? 4), m[1] + (S.bd_wait_depth_m ?? 4)], [bx - (S.bd_catch_inside_m ?? 1), by + (S.bd_catch_behind_m ?? 1.5)], (me.mem.tPick ?? W.t) + 0.3 + 0.25, [tch.p[0] + side * 3, tch.p[1]]);
+        }
+        if (W.half === id && W.ball.who === id) { const rl = P.RL, on = rl.mem.tookOff && rl.p[1] >= me.p[1] + 0.3 && len(rl.p[0] - me.p[0], rl.p[1] - me.p[1]) < 6 && rl.v[0] < -2; return halfPass(W, me, on ? 'RL' : 'LL', 0.2); }
+        if (play === 'backdoor-qb' && id === half && car && car.id === 'RL') return runAt(me, m[0] + (S.qb_out_m ?? 4), m[1] - 3); // starts his run straight away, against the grain
+        if (car && car.id === 'RL') {
+          if (id === 'RL') {
+            if (play === 'backdoor-qb') return readAndPlay(W, me, { options: [half], platform: true }); // straight back to the half
+            if (play === 'backdoor-step') return readAndPlay(W, me, { options: ['LL', 'LW', dumper], arc: (W2, m2) => m2.mem.steppedBack ? null : (len(tch.p[0] - m2.p[0], tch.p[1] - m2.p[1]) < (S.step_back_m ?? 4) ? (m2.mem.steppedBack = true, { ...runAt(m2, (tch.p[0] + om.p[0]) / 2, Math.min(tch.p[1], om.p[1]) - 1), cut: true }) : runAt(m2, tch.p[0] + side * 2, tch.p[1] + 1)) });
+            return readAndPlay(W, me, { options: ['LL', 'LW', dumper], arc: sweepArc(tch, side) });
+          }
+          return outside(W, me, car, side);
+        }
+        if (play === 'backdoor-qb' && car && car.id === half) { if (id === half) return readAndPlay(W, me, { options: ['RW', 'RL'] }); return outside(W, me, car, 1); }
+        return generic(['LL', 'LW', 'RL', 'RW', dumper, half], side);
+      }
+      case 'ml': case 'ml-passive': {
+        // LL comes in from the short side as ball player onto the half's pop and attacks the toucher.
+        const side = 1;
+        if (id === dumper && (ground || W.ball.who === half || (W.ball.state === 'air' && W.ball.flight.to === 'LL'))) {
+          if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4);
+          // ML: the dumper splits laterally to the open side into the middle-link hole; passive: he loops deep round the back.
+          return play === 'ml' ? runAt(me, m[0] + (S.ml_split_m ?? 4), m[1] + 1, 6) : to(me, m[0] - (S.passive_loop_m ?? 2), m[1] + (S.passive_depth_m ?? 5), PHY.vmax, 2);
+        }
+        if (id === 'LL' && W.ball.who !== 'LL' && !(W.ball.state === 'air' && W.ball.flight.to === 'LL') && !car) {
+          if (ground) me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + 0.3;
+          return takeOff(W, me, [m[0] - (S.ml_wait_side_m ?? 5), m[1] + (S.ml_wait_depth_m ?? 3)], [bx - 1, by + 0.5], (me.mem.tPick ?? W.t) + 0.2 + 0.25, [tch.p[0] + 1, tch.p[1] - 1]);
+        }
+        if (id === 'LL' && W.ball.who === half) { return takeOff(W, me, [m[0] - 5, m[1] + 3], [bx - 1, by + 0.5], W.t + 0.3, [tch.p[0] + 1, tch.p[1] - 1]); }
+        if (W.half === id && W.ball.who === id) return halfPass(W, me, 'LL', 0.2);
+        if (car && car.id === 'LL') {
+          if (id === 'LL') return readAndPlay(W, me, play === 'ml' ? { options: [dumper, 'RL', half, 'LW'], prefer: () => gapHeels(tch, om) } : { options: ['RL', dumper], prefer: () => gapHeels(tch, om) });
+          if (id === half) return to(me, car.p[0] - 2.5, car.p[1] + 2, PHY.vmax, 3); // peels round to the short side
+          if (play === 'ml-passive' && id === 'RL') { const dRL = P.dRL; return runAt(me, (om.p[0] + dRL.p[0]) / 2, Math.min(om.p[1], dRL.p[1]) - 1, 7); } // the block runner
+          if (play === 'ml-passive' && id === dumper) return support(W, me, car, [-1, 4]); // the passive, out the back
+          // ML: the dumper runs into the middle-link hole beside the ball player, 1.5 m behind him (a legal, short ball).
+          if (play === 'ml' && id === dumper) { const dRL = P.dRL, gx = (om.p[0] + dRL.p[0]) / 2; return support(W, me, car, [Math.max(2.5, gx - car.p[0]), 1.5]); }
+          if (play === 'ml' && id === 'RL') { const dRL = P.dRL, dRW = P.dRW; return runAt(me, (dRL.p[0] + dRW.p[0]) / 2, Math.min(dRL.p[1], dRW.p[1]) - 1, 6); }
+          return outside(W, me, car, side);
+        }
+        return generic(['RL', 'RW', dumper, half, 'LL', 'LW'], side);
+      }
+      case 'quickie': case 'quickie-open': {
+        // The dumper splits forward at 45 degrees (short side: along the toucher's line; open side: hard away),
+        // the half steps over and runs forward to put him onside, passing within about a second.
+        const side = play === 'quickie' ? 1 : -1;
+        if (id === dumper && W.ball.who !== dumper && !(car && car.id !== half)) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); return runAt(me, m[0] + side * (S.q_split_m ?? 2.5), m[1] - (S.q_split_fwd_m ?? 1), 6); }
+        if (W.half === id && W.ball.who === id) return halfPass(W, me, dumper, play === 'quickie' ? 0.25 : 0.35);
+        if (car && car.id === dumper) {
+          // Straight at the toucher, then the angle change just before he is onside: the gap between the middles.
+          if (id === dumper) return readAndPlay(W, me, { options: play === 'quickie' ? ['RL', half] : ['LL', half, 'LW'], prefer: () => gapHeels(tch, om, 1), arc: (W2, m2) => (len(tch.p[0] - m2.p[0], tch.p[1] - m2.p[1]) > (S.q_change_m ?? 3) && !tch.onside ? runAt(m2, tch.p[0], tch.p[1]) : null) });
+          return outside(W, me, car, side);
+        }
+        return generic(['RL', 'RW', 'LL', 'LW', dumper, half], side);
+      }
+      case 'splitter': case 'splitter-cut': {
+        // The dumper splits hard right to the short side, so the toucher pulls a hard corner after him.
+        if (id === dumper && W.ball.who !== dumper && !(car && car.id === dumper)) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); return runAt(me, m[0] + (S.sp_split_m ?? 5), m[1] - 1, 7); }
+        if (play === 'splitter') {
+          // RL splits the ruck: through the middle between RM and LM, taking it in front of the offside toucher.
+          if (id === 'RL' && W.ball.who !== 'RL' && !(W.ball.state === 'air' && W.ball.flight.to === 'RL') && !(car && car.id !== half)) {
+            if (ground) me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + 0.3;
+            return takeOff(W, me, [m[0] + (S.sp_wait_side_m ?? 3), m[1] + (S.sp_wait_depth_m ?? 3)], [bx - 0.5, by + 0.3], (me.mem.tPick ?? W.t) + 0.2 + 0.2, [om.p[0] - 2, om.p[1]]);
+          }
+          if (W.half === id && W.ball.who === id) return halfPass(W, me, 'RL', 0.2);
+          if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, { options: ['LL', 'LW', half], prefer: () => gapHeels(om, P.dLL) }); return outside(W, me, car, -1); }
+          return generic(['LL', 'LW', 'RL', half], -1);
+        }
+        // Splitter cut: the half carries right across the face of the ruck; RL cuts back behind him and takes the inside ball.
+        if (W.half === id && W.ball.who === id) {
+          const rl = P.RL, dd = len(rl.p[0] - me.p[0], rl.p[1] - me.p[1]);
+          if (!me.mem.cutPass && dd < (S.cut_pass_m ?? 2.5) && rl.v[0] < 0) { me.mem.cutPass = true; return { vx: me.v[0], vy: me.v[1], pass: 'RL' }; }
+          return runAt(me, m[0] + 6, m[1] - 2, 6);
+        }
+        if (id === 'RL' && W.ball.who !== 'RL' && !(W.ball.state === 'air' && W.ball.flight.to === 'RL') && !(car && car.id === 'RL')) {
+          const h = P[half];
+          if (W.ball.who === half && len(h.p[0] - me.p[0], h.p[1] - me.p[1]) < 6) return runAt(me, h.p[0] - 3, h.p[1] - 2); // cuts back behind him, against the grain
+          return to(me, m[0] + 5, m[1] + 2.5, PHY.vmax, 2);
+        }
+        if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, { options: ['LL', 'LW', dumper], prefer: () => gapHeels(om, P.dLL) }); return outside(W, me, car, -1); }
+        return generic(['LL', 'LW', 'RL', half], -1);
+      }
+    }
+    return generic(['LL', 'LW', 'RL', 'RW'], -1);
+  };
+}

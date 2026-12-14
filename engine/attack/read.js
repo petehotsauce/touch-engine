@@ -115,7 +115,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
   const square = W.D.some(id => { const d = W.P[id]; return d.onside && d.p[1] < me.p[1] && Math.abs(d.p[0] - me.p[0]) < (RD.square_m ?? 1.0) && me.p[1] - d.p[1] < 2.5; });
   if (me.p[1] < (RD.go_line_m ?? 5) && !square) return { vx: 0, vy: -PHY.vmax };
   if (onMe) {
-    const back = me.mem.from && W.t - (me.mem.fromT ?? -9) < (RD.no_return_s ?? 1.5) ? me.mem.from : null; // not straight back to the man who just passed to him
+    const back = !platform && me.mem.from && W.t - (me.mem.fromT ?? -9) < (RD.no_return_s ?? 1.5) ? me.mem.from : null; // not straight back to the man who just passed to him
     // A defender who only closes on him (holding his ground, coming out to meet him) hasn't left anyone: he still
     // counts against the receivers, so the pass goes only if he is truly on the carrier; else the step.
     const g = new Set([...gone.entries()].filter(e => e[1] !== 'closes on him').map(e => e[0])), pool = (options || W.A).filter(id => id !== me.id && id !== back && W.P[id]);
@@ -221,6 +221,12 @@ export function passDepth(c, dx) {
 
 export function support(W, me, c, slot) {
   const SP = (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
+  // Pass and follow (14 Dec 2026, overnight): the man who has just passed loops round behind the receiver, on the
+  // side he passed from, deep enough to take it back legally, instead of running on level with him.
+  if (SP.follow !== false && c.mem.from === me.id && W.t - (c.mem.fromT ?? -9) < (SP.follow_s ?? 2.5)) {
+    const sd = Math.sign(me.p[0] - c.p[0]) || 1;
+    slot = [sd * (SP.follow_side_m ?? 2.5), Math.max(SP.follow_depth_m ?? 2, passDepth(c, SP.follow_side_m ?? 2.5))];
+  }
   if (!me.mem.sup || me.mem.sup.c !== c.id) me.mem.sup = { c: c.id, off: slot || [me.p[0] - c.p[0], Math.max(SP.depth_m ?? 1.5, me.p[1] - c.p[1])] };
   const off = slot || me.mem.sup.off, s = len(c.v[0], c.v[1]), ux = s > 0.5 ? c.v[0] / s : 0, uy = s > 0.5 ? c.v[1] / s : -1;
   // Deep enough to take a pass that isn't forward (L-FORWARD-01, 14 Dec 2026): while the ball is in the air the

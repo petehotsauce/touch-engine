@@ -4,7 +4,7 @@ tier: coaching
 title: "Support players match the carrier's running angle"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4 }
+settings: { follow: true, follow_s: 2.5, follow_side_m: 2.5, follow_depth_m: 2, touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: a core tenet of the model"
@@ -18,3 +18,5 @@ All support players generally match the running angle of the ball carrier, keepi
 **Depth for a legal pass (Pete, 14 Dec 2026):** a support runner sits at least as deep as the carrier runs while a pass to him is in the air: carrier speed times the flight time for his distance across, so the wider he is, the deeper he sits. Outside men take this depth before the play, while the ball is on the ground: a winger 15 m across sets up about 8 m deeper than the mark, so a long ball to him from a runner at full pace is not forward.
 
 **Touchline (Pete, 14 Dec 2026: the wing runs off the pitch):** matching the carrier's angle never takes a support runner past 1.5 m from the touchline: there he runs up the line.
+
+**Pass and follow (overnight 14-15 Dec 2026):** after a read pass, the passer loops round behind the receiver on the side he passed from, about 2.5 m across and deep enough to take it back legally, for 2.5 s, instead of running on level with him.
