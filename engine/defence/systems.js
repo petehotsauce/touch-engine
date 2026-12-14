@@ -50,61 +50,61 @@ export const SYSTEMS = {
     },
   },
 
-  // D-PISTON-01 (Lions 4-2): a second line, already onside behind the ball, shoots the moment the
-  // dummy half lifts the ball, to meet the runner as he catches it (he has no time to adjust: the
-  // touch is square, C-DUMP-01). The men who were up for the last touch drop deep to become the next
-  // second line. After the third touch the shooters stop and the line goes flat.
+  // D-PISTON-01 (Lions 4-2, as Pete describes it, 14 Dec 2026): the defence works in two halves, each a
+  // middle, a link and a winger. On each touch one half goes: the middle opposite the ball carrier and
+  // his link shoot as the dummy half lifts the ball, and that side's winger steps up and in a little.
+  // The other half is the next line: it gets set on the onside line and goes on the next touch. On the
+  // first and third touches the other link goes up too, to cover the attack's box. After the third
+  // touch the line goes flat.
   piston: {
     name: '4-2 piston', make: () => {
       const P = S('D-PISTON-01');
+      const side = (W, id) => { W._pside ??= {}; return (W._pside[id] ??= Math.sign(W.P[id].p[0] - 25) || 1); };
       const plan = (W, bp) => {
         const key = W.ruck ? W.ruck.n : 0;
         if (W._pis && W._pis.key === key) return W._pis;
-        const mark = W.ruck ? W.ruck.mark : bp;
-        // Only the middles and links work the piston (Pete; Lions sheet: shooters at the ball and the first
-        // receivers); the wingers hold the width on the line. Next second line: the toucher and the middle or
-        // link who can get to the holding spot soonest; they hold behind the ball and shoot at the next pick.
-        const R = roles(W), inside = id => R[id] === 'M' || R[id] === 'L';
-        const prev = W._pis ? W._pis.holders : new Set();
-        const holders = new Set([W.ruck ? W.ruck.toucher : null].filter(id => id && inside(id)));
-        const hs = id => len(W.P[id].p[0] - mark[0], W.P[id].p[1] - (mark[1] - (P.hold_back_m ?? 7.5))), spot = (a, b) => hs(a) - hs(b);
-        const far = (a, b) => Math.abs(W.P[b].p[0] - mark[0]) - Math.abs(W.P[a].p[0] - mark[0]), deep = (a, b) => W.P[a].p[1] - W.P[b].p[1];
-        for (const id of W.D.filter(id => inside(id) && !holders.has(id) && !prev.has(id)).sort(P.holder_pick === 'deep' ? deep : P.holder_pick === 'far' ? far : spot)) { if (holders.size >= (P.holders ?? 2)) break; holders.add(id); }
-        return (W._pis = { key, shooters: null, holders, mark, prev });
+        const R = roles(W), mark = W.ruck ? W.ruck.mark : bp;
+        const of = (r, sd) => W.D.find(id => R[id] === r && side(W, id) === sd);
+        // Which half goes: on the first touch the side whose middle is nearer the ball; then they alternate.
+        let sd;
+        if (!W._pis) { const l = of('M', -1), r = of('M', 1); sd = Math.abs(W.P[l].p[0] - mark[0]) <= Math.abs(W.P[r].p[0] - mark[0]) ? -1 : 1; }
+        else sd = -W._pis.sd;
+        const phase = key + 1, extra = (P.extra_link_touches ?? [1, 3]).includes(phase);
+        const shooters = [of('M', sd), of('L', sd), extra ? of('L', -sd) : null].filter(Boolean);
+        return (W._pis = { key, sd, mark, shooters: new Set(shooters), stepper: of('W', sd), phase });
       };
       return setDefence({
         style: 'dominant', lateReach: false, shoot: true,
         pre: (W, me, { bp, face, to }) => {
-          if (!W.ruck || W.touches >= (P.flat_after_touch ?? 3)) return null;
-          const pl = plan(W, bp), m = pl.mark, back = P.hold_back_m ?? 7.5;
-          // The next second line keeps 7.5 m behind the ball as it is carried, so it is onside when the next touch lands.
-          if (pl.holders.has(me.id)) { const i = [...pl.holders].indexOf(me.id), hx = clamp(bp[0] + (i ? 1 : -1) * (P.hold_x_m ?? 4), 2, 48), hy = Math.max(0, bp[1] - back); if (me.p[1] > hy - 0.3 || Math.abs(me.p[0] - hx) > 1) { const far = len(hx - me.p[0], hy - me.p[1]) > (P.turn_run_m ?? 2.5); return { ...to(hx, hy), face: far ? Math.atan2(hy - me.p[1], hx - me.p[0]) : face }; } return null; }
-          // Shooters: chosen at the touch: the two who can be loaded beside the ruck soonest. While the
-          // ball is on the ground they load: onside, square, either side of the ruck.
-          if (!pl.shooters) {
-            const ly = Math.max(0, W.onY - (P.load_back_m ?? 1)), cost = id => { const q = W.P[id]; return Math.abs(q.p[0] - m[0]) / 6 + Math.max(0, q.p[1] - ly) * (P.offside_cost ?? 0.25) + (q.onside ? 0 : (P.offside_flat ?? 0)); };
-            pl.shooters = new Set(W.D.filter(id => !pl.holders.has(id) && (roles(W)[id] === 'M' || roles(W)[id] === 'L')).sort((a, b) => (P.prev_shoot ?? 1) * ((pl.prev.has(b) && W.P[b].p[1] <= W.onY + 0.5 ? 1 : 0) - (pl.prev.has(a) && W.P[a].p[1] <= W.onY + 0.5 ? 1 : 0)) || cost(a) - cost(b)).slice(0, P.shooters ?? 2));
+          if (W.touches >= (P.flat_after_touch ?? 3)) return null;
+          const pl = plan(W, bp), m = pl.mark, v = P.shoot_speed_ms ?? 8, my = side(W, me.id);
+          const ground = W.ball.state === 'ground';
+          // The engaged side's winger: up and in a little, to take away the space his link leaves.
+          if (me.id === pl.stepper) {
+            if (!me.onside) return null;
+            const x = me.p[0] + (m[0] - me.p[0]) * (P.winger_in ?? 0.2), y = ground ? W.onY : W.onY + (P.winger_up_m ?? 2);
+            return { ...to(x, y, P.winger_speed_ms ?? 4), face, noReact: true };
           }
           if (!pl.shooters.has(me.id)) return null;
-          const i = [...pl.shooters].indexOf(me.id) % 2, k = Math.floor([...pl.shooters].indexOf(me.id) / 2) + 1, sx = clamp(m[0] + (i ? 1 : -1) * k * (P.load_x_m ?? 2.5), 2, 48);
-          if (W.ball.state === 'ground') {
-            // They load a little deeper than the line and start on the half's hands, so they cross the
-            // line at pace as he lifts it (a rolling start); they are watching for it, so no reaction delay.
-            const ly = Math.max(0, W.onY - (P.load_back_m ?? 1)), h = W.ruck.half && W.P[W.ruck.half];
-            const go = h && len(h.p[0] - W.ruck.mark[0], h.p[1] - W.ruck.mark[1]) <= (P.go_m ?? 1.5) && W.t >= W.ruck.rollAt - (P.go_early_s ?? 0.4);
-            if (go) { const dx = sx - me.p[0], v = P.shoot_speed_ms ?? 8, left = Math.max(0.05, W.ruck.rollAt - W.t); return { vx: clamp(dx * 3, -v, v), vy: me.p[1] < W.onY - 0.3 ? Math.min(v, (W.onY - 0.2 - me.p[1]) / left) : 0, face: Math.PI / 2, noReact: true }; }
-            return { ...to(sx, ly), face: Math.PI / 2, noReact: true };
+          const r = roles(W)[me.id], off = r === 'M' ? (P.mid_x_m ?? 1) * my : (P.link_x_m ?? 3.5) * my;
+          const sx = clamp(m[0] + off, 2, 48);
+          if (ground && W.ruck) {
+            // Set on the onside line either side of the ruck, square, watching the half; go on his hands.
+            const h = W.ruck.half && W.P[W.ruck.half];
+            const go = me.onside && h && len(h.p[0] - m[0], h.p[1] - m[1]) <= (P.go_m ?? 1.5) && W.t >= W.ruck.rollAt - (P.go_early_s ?? 0.4);
+            if (go) return { vx: clamp((sx - me.p[0]) * 3, -v, v), vy: me.p[1] < W.onY - 0.3 ? Math.min(v, (W.onY - 0.2 - me.p[1]) / Math.max(0.05, W.ruck.rollAt - W.t)) : 0, face: Math.PI / 2, noReact: true };
+            return { ...to(sx, Math.max(0, W.onY - (P.load_back_m ?? 0))), face: Math.PI / 2, noReact: true };
           }
           if (!me.onside) return null;
-          const half = W.half && W.P[W.half];
-          // Shoot the moment the half lifts it: at where the pass will go (or is going).
-          if (W.ball.state === 'air') { const f = W.ball.flight; return { ...to(f.p1[0] + (i ? 0.6 : -0.6), f.p1[1] - 1.0, P.shoot_speed_ms ?? 8), face, noReact: true }; }
-          if (half && W.ball.who === half.id) return { ...to(sx, half.p[1] - 1.5, P.shoot_speed_ms ?? 8), face, noReact: true };
-          // The runner has it: keep shooting, straight at where he will be, until the touch.
+          // Shoot: the middle at the ball, the links at the first receivers on their side.
+          const half = W.half && W.P[W.half], aim = r === 'M' ? 0.4 * my : (P.link_aim_m ?? 1.5) * my;
+          if (W.ball.state === 'air') { const f = W.ball.flight; return { ...to(f.p1[0] + aim, f.p1[1] - 1.0, v), face, noReact: true }; }
+          if (half && W.ball.who === half.id) return { ...to(sx, half.p[1] - 1.5, v), face, noReact: true };
           const c = W.ball.who && W.P[W.ball.who];
-          if (c && !W.D.includes(c.id)) { const lead = P.shoot_lead_s ?? 0.3; return { ...to(c.p[0] + c.v[0] * lead + (i ? 0.4 : -0.4), c.p[1] + c.v[1] * lead - 0.5, P.shoot_speed_ms ?? 8), face }; }
+          if (c && !W.D.includes(c.id)) { const lead = P.shoot_lead_s ?? 0.3; return { ...to(c.p[0] + c.v[0] * lead + aim, c.p[1] + c.v[1] * lead - 0.5, v), face }; }
           return null;
         },
+        // Everyone else (the next line): set on the onside line, squeezed towards the ruck.
         slot: (W, me, { bp, marks }) => {
           if (W.touches >= (P.flat_after_touch ?? 3)) return null;
           const man = W.P[marks[me.id]]; if (!man) return null;
