@@ -1,0 +1,22 @@
+---
+id: C-ATT-READ-01
+tier: coaching
+title: "Read the defenders' actions (core decision making)"
+fit_ref: null
+scope: { phases: [all], roles: [attack], defences: [all] }
+settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0 }
+exceptions: []
+tests: []
+source: "Pete, 14 Dec 2026: the decision making in 32 Short should be core to the model"
+since: null
+status: in-new-engine
+---
+Every carrier runs his play's line, its first port of call (for 32 Short: the space behind the touch, at the heels of their link, diving in to score), until a defender commits. A defender commits when he steps in on the carrier, comes very hard at him (corners hard), or bites in on someone else. A defender who commits leaves a man: the carrier passes to the attacker that leaves free, preferring the side the committed defender came from, then the play's order. Each new carrier reads again, so the reads chain (link steps in: to the dumper; winger bites in: to the wing).
+
+**Why:** Pete, 14 Dec 2026, from the 32 Short reads: "this is all about reading defender actions".
+
+**In the model (engine/attack/read.js):** committed = onside and either within 1.8 m; within 5 m and coming across at more than 1.5 m/s (steps in); within 4 m and closing at more than 3 m/s (comes hard); or within 9 m and moving towards the ball at more than 2 m/s (bites in). Free = at least 0.3 m behind the passer, within 20 m, a lane clear by 1.5 m of every defender who has not committed, and 2.5 m of room from them. Replaces the 3 on 2 read (C-ATT-3V2-01) for plays; the 3 on 2 drill keeps its own for now.
+
+**Also:** the trigger is a defender committing on the carrier himself (on him, steps in, comes hard); defenders biting in on others count as gone only when he looks for the free man. No pass straight back to the man who just passed to him (1.5 s). Within 5 m of the line with nobody square in front of him (within 1 m across, 2.5 m ahead), he goes for the line instead of passing.
+
+**First results (32 Short, 12 m out, 16 runs each, tries):** corner–shut 2, corner–hold 0, man on 0, squeeze 7, press 5, channel 0. Common chains: their link steps in, to the dumper; their winger bites in, to the wing; their other middle comes hard, to the wrapper. The hand-coded version of Pete's 32 Short reads (setting hand_coded on B-32-SHORT-01) gave 4, 7, 10, 15, 16, 11: it passed long to the wing whenever their winger was more than 4 m inside his man.

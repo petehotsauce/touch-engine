@@ -17,6 +17,27 @@
   "status": "in-new-engine",
   "settings": {}
  },
+ "C-ATT-READ-01": {
+  "tier": "coaching",
+  "title": "Read the defenders' actions (core decision making)",
+  "status": "in-new-engine",
+  "settings": {
+   "bite_m": 1.8,
+   "step_in_m": 5,
+   "step_in_speed_ms": 1.5,
+   "hard_corner_m": 4,
+   "hard_corner_ms": 3,
+   "bite_in_speed_ms": 2,
+   "bite_in_m": 9,
+   "behind_m": 0.3,
+   "receiver_max_m": 20,
+   "lane_m": 1.5,
+   "open_m": 2.5,
+   "no_return_s": 1.5,
+   "go_line_m": 5,
+   "square_m": 1
+  }
+ },
  "C-DEF-BLADE-01": {
   "tier": "coaching",
   "title": "Open side: tight, hips turned out",
@@ -592,7 +613,8 @@
    "step_in_m": 5,
    "step_in_speed_ms": 1.5,
    "bit_in_m": 4,
-   "wrap_space_m": 3
+   "wrap_space_m": 3,
+   "hand_coded": false
   }
  }
 }

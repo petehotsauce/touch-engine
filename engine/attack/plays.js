@@ -5,6 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
+import { readAndPlay } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -59,8 +60,34 @@ export function play32Short(W, me) {
     // The link's one option: pass to LM.
     if (W.half === id && W.ball.who === id) return { vx: 0, vy: 0, pass: 'LM' };
     const lm = P.LM, carrier = c && !W.D.includes(c.id) ? c : null;
-    // The reads (Pete, 14 Dec 2026). Whoever has the ball reads the defender's actions:
+    // Whoever has the ball reads the defenders' actions (C-ATT-READ-01); the play gives each his line and options.
     if (carrier && carrier.id === id) {
+      if (S.hand_coded) return handReads(W, me, P, dRL, dLM);
+      const straight = () => ({ vx: 0, vy: -PHY.vmax });
+      if (id === 'LM') return readAndPlay(W, me, { options: ['RM', 'RW', 'RL', 'LL', 'LW'], line: () => {
+        // First port of call: the space behind the toucher, aiming for the heels of their link, diving in to score.
+        if (me.p[1] <= dRL.p[1] - 0.5) return straight();
+        const ax = dRL.p[0] - (S.heels_inside_m ?? 0.8), ay = dRL.p[1] - (S.heels_behind_m ?? 2.5), dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1;
+        return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+      } });
+      if (id === 'RM') return readAndPlay(W, me, { options: ['RW'], line: straight });
+      if (id === 'RL') return readAndPlay(W, me, { options: ['LL', 'LW'], line: straight });
+      return readAndPlay(W, me, { line: straight });
+    }
+    const ref = carrier || lm;
+    if (id === 'RL') return to(me, lm.p[0] - (S.wrap_side_m ?? 2.5), Math.max(lm.p[1] + (S.wrap_depth_m ?? 2.5), ref.p[1] + 1)); // wraps round behind LM, inside him
+    if (id === 'RM') return to(me, Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3), ref.p[1] + 1.5); // splits to the outside of their link
+    if (id === 'RW' || id === 'LW' || id === 'LL') return to(me, me.lane ?? me.p[0], ref.p[1] + 2, PHY.vmax, 1.5);
+    return to(me, me.lane ?? me.p[0], ref.p[1] + 3, 6, 1);
+  }
+  // After LM's touch: hold (the scenario ends at the second touch).
+  return { vx: 0, vy: 0 };
+}
+
+/** The first, hand-coded version of Pete's 32 Short reads, kept to compare against the core read (setting hand_coded). */
+function handReads(W, me, P, dRL, dLM) {
+  const id = me.id;
+
       if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
       const read = (k, to2) => { if (!me.mem['read' + k]) { me.mem['read' + k] = true; W.log('read', { who: id, why: k, to: to2 }); } return { vx: 0, vy: -PHY.vmax, pass: to2 }; };
       if (id === 'LM') {
@@ -90,13 +117,5 @@ export function play32Short(W, me) {
         return { vx: 0, vy: -PHY.vmax };
       }
       return { vx: 0, vy: -PHY.vmax }; // a winger with the ball: for the line
-    }
-    const ref = carrier || lm;
-    if (id === 'RL') return to(me, lm.p[0] - (S.wrap_side_m ?? 2.5), Math.max(lm.p[1] + (S.wrap_depth_m ?? 2.5), ref.p[1] + 1)); // wraps round behind LM, inside him
-    if (id === 'RM') return to(me, Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3), ref.p[1] + 1.5); // splits to the outside of their link
-    if (id === 'RW' || id === 'LW' || id === 'LL') return to(me, me.lane ?? me.p[0], ref.p[1] + 2, PHY.vmax, 1.5);
-    return to(me, me.lane ?? me.p[0], ref.p[1] + 3, 6, 1);
-  }
-  // After LM's touch: hold (the scenario ends at the second touch).
-  return { vx: 0, vy: 0 };
+    
 }
