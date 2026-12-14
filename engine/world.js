@@ -36,7 +36,11 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
   W.pass = (fromId, toId, ahead) => {
     // E-PASS-04 (Pete, 14 Dec 2026): the pass is placed into the receiver's running line, so he catches it
     // without breaking stride: he keeps running that line, at full pace, while it is in the air.
-    const rc = W.P[toId], sp = len(rc.v[0], rc.v[1]), dir = sp > 1 ? [rc.v[0] / sp, rc.v[1] / sp] : [0, -1];
+    // His line is the way he is running, but always up the pitch: a receiver still coming round (a wrap) runs
+    // forward and across, never back, onto the ball.
+    const rc = W.P[toId], sp = len(rc.v[0], rc.v[1]);
+    let dir = sp > 1 ? [rc.v[0] / sp, rc.v[1] / sp] : [0, -1];
+    if (dir[1] > -0.6) { const lx = Math.max(-0.8, Math.min(0.8, dir[0])); dir = [lx, -Math.sqrt(1 - lx * lx)]; }
     const f = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t);
     f.dir = dir;
     W.ball = { state: 'air', who: null, flight: f, pos: null };
