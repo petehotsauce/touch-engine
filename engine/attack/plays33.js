@@ -20,8 +20,11 @@ const roles = fam => fam === 'b' ? { dumper: 'LM', half: 'RM' } : { dumper: 'RM'
 /** Men outside a carrier on the side he attacks: wide and deep for the overlap; everyone else matches his angle. */
 function outside(W, me, c, side) {
   if (Math.sign(me.p[0] - c.p[0]) !== side) return support(W, me, c);
-  const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 4)), off = Math.max(Math.abs(me.p[0] - c.p[0]), 4 * k);
-  return support(W, me, c, [side * off, Math.max(1.5 * k, passDepth(c, off))]);
+  // The overlap men (as the Short screen's 3 on 2, overnight 14-15 Dec 2026): they hold their width, halfway between
+  // their lane and 4 m apart outside the carrier, and run up at his forward pace, staying behind him for a legal ball.
+  const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 5)), lx = clamp(((me.lane ?? me.p[0]) + c.p[0] + side * 4 * k) / 2, 2, 48);
+  const fwd = Math.max(3, -c.v[1]), minY = c.p[1] + (S.overlap_behind_m ?? 1.5) * k;
+  return { vx: clamp((lx - me.p[0]) * 1.5, -4, 4), vy: me.p[1] < minY ? Math.min(1.5, (minY - me.p[1]) * 2) : -fwd };
 }
 /** The other middle of theirs (not the toucher). */
 const otherMid = (W) => { const t = W.ruck && W.ruck.toucher; return W.P[t === 'dLM' ? 'dRM' : 'dLM']; };
@@ -46,7 +49,8 @@ export function make33(play) {
     if (!W.ruck.half) W.ruck.half = half;
     const ground = W.ball.state === 'ground', bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
     if (ground && id === half) return to(me, bx, by + 0.3, PHY.vmax, 4);
-    const hold = () => to(me, me.lane ?? me.p[0], m[1] + Math.max(2, passDepth({ v: [0, -PHY.vmax] }, (me.lane ?? me.p[0]) - m[0])), 6, 1);
+    // Before the play the rest set up 2 m plus 1.5 m per position out from the ruck behind the mark.
+    const hold = () => { const k = Math.max(1, Math.round(Math.abs((me.lane ?? me.p[0]) - m[0]) / 8)); return to(me, me.lane ?? me.p[0], m[1] + 2 + (S.set_depth_step_m ?? 1.5) * k, 6, 1); };
     const generic = (opts, side) => { if (car && car.id === id) return readAndPlay(W, me, { options: opts.filter(x => x !== id) }); if (car) return outside(W, me, car, side); return hold(); };
 
     switch (play) {
