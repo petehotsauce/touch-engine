@@ -67,7 +67,8 @@
    "step_min_odds": 0.5,
    "step_max_odds": 0.95,
    "step_wrongfoot_s": 0.3,
-   "dive_over_pass_m": 2
+   "dive_over_pass_m": 2,
+   "pass_decide_s": 0.6
   }
  },
  "C-ATT-SCAN-01": {
@@ -314,8 +315,8 @@
      10,
      20
     ],
-    "ball_ms": 15,
-    "release_s": 0.4
+    "ball_ms": 18,
+    "release_s": 0.3
    },
    "lob": {
     "range_m": [
@@ -678,6 +679,18 @@
    "edge_m": 10
   }
  },
+ "B-32-2ND-01": {
+  "tier": "block",
+  "title": "32 2nd phase",
+  "status": "in-new-engine",
+  "settings": {}
+ },
+ "B-32-COUNTIES-01": {
+  "tier": "block",
+  "title": "32 Counties",
+  "status": "in-new-engine",
+  "settings": {}
+ },
  "B-32-LONG-01": {
   "tier": "block",
   "title": "32 Long",
@@ -686,6 +699,12 @@
    "half_gap_m": 1.5,
    "dumper_out_m": 5
   }
+ },
+ "B-32-RIP-01": {
+  "tier": "block",
+  "title": "32 Counties step in and rip",
+  "status": "in-new-engine",
+  "settings": {}
  },
  "B-32-SCREEN-01": {
   "tier": "block",
@@ -738,5 +757,11 @@
    "fix_gap_share": 0.5,
    "fix_lateral_ms": 6
   }
+ },
+ "B-32-SWITCH-01": {
+  "tier": "block",
+  "title": "32 Fade and late switch",
+  "status": "in-new-engine",
+  "settings": {}
  }
 }

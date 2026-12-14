@@ -4,7 +4,7 @@ import { createWorld, run } from './world.js';
 import { setDefence } from './defence/set.js';
 import { basicAttack, shouldDive, driveAttack } from './attack/basic.js';
 import { SYSTEMS } from './defence/systems.js';
-import { play32Short, play32Screen, play32Long } from './attack/plays.js';
+import { play32Short, play32Screen, play32Long, play32Second, play32Switch, play32Counties, play32Rip } from './attack/plays.js';
 
 const A = (id, x, y, o = {}) => ({ id, team: 'A', p: [x, y], lane: x, brain: basicAttack, ...o });
 const D = (id, x, y, o = {}) => ({ id, team: 'D', p: [x, y], brain: setDefence(o.cfg), ...o });
@@ -56,7 +56,7 @@ export const driveSet = (seed = 1, { system = 'hold', start = 63, back = 7 } = {
  * passes to the opposite middle, who attacks the space behind their touching middle towards their link's heels.
  * Midfield, 6 a side, the defence set 7 m back in the given system. Read the result at the second touch. */
 export const play32 = (seed = 1, { system = 'hold', y = 42, play = 'short' } = {}) => {
-  const brain = { short: play32Short, screen: play32Screen, long: play32Long }[play] || play32Short;
+  const brain = { short: play32Short, screen: play32Screen, long: play32Long, '2nd': play32Second, switch: play32Switch, counties: play32Counties, rip: play32Rip }[play] || play32Short;
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
   const at = { LW: [5, 2], LL: [13, 2], LM: [21, 3], RM: [29, 0], RL: [37, 2], RW: [45, 2] };
   // The screen: RW starts his arc before the fix, already in from the wing and deep (B-32-SCREEN-01).

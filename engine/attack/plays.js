@@ -272,3 +272,155 @@ export function play32Long(W, me) {
   }
   return play32Short(W, me);
 }
+
+/** Phase 1 ruck basics shared by the 32 variants: the half goes to the ball, the dumper dumps at the mark. */
+function ruck1(W, me, half = 'RL') {
+  const m = W.ruck.mark;
+  if (!W.ruck.half) W.ruck.half = half;
+  if (me.id === W.ruck.half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
+  if (me.id === W.ruck.dumper) return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), DUMP.speed_ms ?? 3, 4);
+  return null;
+}
+/** Run at a point flat out. */
+const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * sp, vy: dy / d * sp }; };
+
+/**
+ * B-32-2ND-01 (Lions sheet): if the 32 Short doesn't score, LM takes the touch himself on the short line and plays
+ * the ball fast. RL, who wrapped round him, is dummy half and passes straight away, long to LL, before the defence
+ * that has just shut in can get back onside. LL attacks the 21 channel (between their link and wing) to score, or
+ * draws their winger for a 2 on 1 with LW.
+ */
+export function play32Second(W, me) {
+  const S2 = (R['B-32-2ND-01'] && R['B-32-2ND-01'].settings) || {};
+  const id = me.id, P = W.P, dRL = P.dRL;
+  if (W.touches === 1 && W.ruck) {
+    const c = W.carrier();
+    // LM takes the touch on the short line: no reads, he runs at the heels of their link.
+    if (c && c.id === 'LM' && id === 'LM') return runAt(me, dRL.p[0] - (S.heels_inside_m ?? 0.8), dRL.p[1] - 1);
+    // RL, who wrapped round him, stays right on his heels to be dummy half at once.
+    if (c && c.id === 'LM' && id === 'RL') return to(me, c.p[0] - (S2.half_side_m ?? 0.8), c.p[1] + (S2.half_behind_m ?? 1.2), PHY.vmax, 4);
+    // Our far link and wing get deep and wide for the long ball on the next touch.
+    if ((id === 'LL' || id === 'LW') && W.ball.state !== 'ground') { const m = W.ruck.mark; return to(me, me.lane ?? me.p[0], m[1] + (id === 'LL' ? (S2.link_depth_m ?? 3) : (S2.wing_depth_m ?? 5)), PHY.vmax, 1.5); }
+  }
+  if (W.touches === 2 && W.ruck) {
+    const m = W.ruck.mark, ll = P.LL, dLL = P.dLL, dLW = P.dLW;
+    if (W.ball.state === 'ground') {
+      const r = ruck1(W, me, 'RL'); if (r) return r;
+      // LL and LW hold deep and wide, ready to run onto the long ball.
+      if (id === 'LL' || id === 'LW') return to(me, me.lane ?? me.p[0], m[1] + (id === 'LL' ? (S2.link_depth_m ?? 3) : (S2.wing_depth_m ?? 5)), PHY.vmax, 1.5);
+      return to(me, me.p[0], m[1] + 2, 4, 1);
+    }
+    // The half passes straight away, long to LL (no step: the defence is still offside).
+    if (W.half === id && W.ball.who === id) return { vx: 0, vy: -3, pass: 'LL' };
+    // LL runs onto it at the 21 channel.
+    const gx = (dLL.p[0] + dLW.p[0]) / 2;
+    if (id === 'LL' && W.ball.who !== 'LL') return runAt(me, gx, Math.min(me.p[1] - 2, m[1]));
+    const c = W.carrier();
+    if (c && c.id === 'LL') { if (id === 'LL') return readAndPlay(W, me, { options: ['LW'], prefer: () => [gx, -1] }); return outsideSupport(W, me, c, -1); }
+    if (c && c.id === 'LW' && id === 'LW') return readAndPlay(W, me, { options: ['LL'] });
+    if (c) return support(W, me, c);
+    return { vx: 0, vy: -3 };
+  }
+  return play32Short(W, me);
+}
+
+/**
+ * B-32-SWITCH-01 (Fade and late switch; Touch Screen, 7th Touch): off the long ball LM runs a fade line, sprinting
+ * across at 45 degrees at the inside shoulder of their link, so he has to chase laterally. LL holds about 5 m
+ * behind and switches under at the last moment into the hole their link has left; the pass is almost a touch pass.
+ */
+export function play32Switch(W, me) {
+  const SW2 = (R['B-32-SWITCH-01'] && R['B-32-SWITCH-01'].settings) || {};
+  const id = me.id, P = W.P, dLL = P.dLL;
+  const c = W.carrier();
+  // Before LM has the ball, LL sets up inside, about 5 m behind where LM will kick out to.
+  if (W.touches === 1 && W.ruck && id === 'LL' && !(c && (c.id === 'LM' || c.id === 'LL'))) {
+    const m = W.ruck.mark, lm = P.LM;
+    // From the pick he goes with LM, 3 m behind and 1 m inside him, at pace.
+    // He waits outside and behind LM's fade line, jogging up, ready to cut back across LM's back.
+    if (W.ball.who === 'RL' || W.ball.state === 'air') return { vx: clamp((m[0] - (SW2.ll_set_side_m ?? 6) - me.p[0]) * 2, -3, 3), vy: -(SW2.jog_ms ?? 2.5) };
+    return to(me, m[0] - (SW2.ll_set_side_m ?? 6), m[1] + (SW2.trail_m ?? 4), PHY.vmax, 2);
+  }
+  if (W.touches === 0 && id === 'LL') { const rm = P.RM; return to(me, rm.p[0] - (SW2.ll_set_side_m ?? 6) - 2, rm.p[1] + (SW2.trail_m ?? 5), PHY.vmax, 1.5); }
+  if (W.touches === 1 && W.ruck && c && c.id === 'LM') {
+    const lm = P.LM;
+    if (id === 'LM') {
+      const d = len(dLL.p[0] - me.p[0], dLL.p[1] - me.p[1]);
+      // The switch: late, when their link is on him (almost a touch pass).
+      const ll = P.LL, dll = len(ll.p[0] - me.p[0], ll.p[1] - me.p[1]);
+      if (!me.mem.switched && d < (SW2.draw_m ?? 3) && dll < (SW2.switch_m ?? 4.5) && ll.p[1] >= me.p[1] - 0.5) { me.mem.switched = true; W.log('read', { who: 'LM', why: 'their LL chases: late switch to LL', to: 'LL' }); return { vx: me.v[0], vy: me.v[1], pass: 'LL' }; }
+      if (me.mem.switched) return support(W, me, P.LL);
+      // The fade: 45 degrees across at their link's inside shoulder.
+      return runAt(me, dLL.p[0] + (SW2.inside_shoulder_m ?? 0.7), dLL.p[1] + 1);
+    }
+    if (id === 'LL') {
+      // As LM draws their link, he cuts under: back across LM's back, the opposite way, into the hole their link left.
+      if (len(dLL.p[0] - lm.p[0], dLL.p[1] - lm.p[1]) < (SW2.cut_m ?? 7) || me.mem.cut) { me.mem.cut = true; return runAt(me, Math.max(lm.p[0] + (SW2.hole_inside_m ?? 2.5), dLL.p[0] + (SW2.hole_inside_m ?? 2.5)), Math.min(lm.p[1] + 0.5, me.p[1] - 2)); }
+      return { vx: clamp((lm.p[0] - (SW2.wait_outside_m ?? 3) - me.p[0]) * 1.5, -5, 5), vy: clamp((lm.p[1] + (SW2.trail_follow_m ?? 2) - me.p[1]) * 2 + lm.v[1], -PHY.vmax, 2) };
+    }
+  }
+  if (W.touches === 1 && W.ruck && c && c.id === 'LL' && id === 'LL') return readAndPlay(W, me, { options: ['LM', 'LW'], prefer: () => [me.p[0] + 1, -1] });
+  return play32Long(W, me);
+}
+
+/**
+ * B-32-COUNTIES-01 (Touch Screen; NZ Nationals): RM goes down on their middle in the 32 channel with RL close,
+ * splits open (infield) and gets it straight back from RL inside a second; he attacks their offside toucher, who has
+ * pulled his corner short, so it is 4 on 3 to the open side without anyone changing position.
+ */
+export function play32Counties(W, me) {
+  const SC = (R['B-32-COUNTIES-01'] && R['B-32-COUNTIES-01'].settings) || {};
+  const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM;
+  if (W.touches === 1 && W.ruck) {
+    const m = W.ruck.mark;
+    if (W.ball.state === 'ground') {
+      if (!W.ruck.half) W.ruck.half = 'RL';
+      if (id === 'RL') return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
+      // The dumper splits open as soon as the ball is played, ready to take it straight back.
+      if (id === 'RM') return W.t < W.ruck.rollAt ? to(me, m[0], m[1] + 0.3, 3, 4) : runAt(me, m[0] - (SC.split_open_m ?? 2.5), m[1] + (SC.split_depth_m ?? 1.5), 5);
+      return to(me, me.lane ?? me.p[0], m[1] + Math.max(2, passDepth({ v: [0, -PHY.vmax] }, (me.lane ?? me.p[0]) - m[0])), 6, 1);
+    }
+    if (W.half === id && W.ball.who === id) return { vx: 0, vy: -2, pass: 'RM' }; // straight back, inside a second
+    const c = W.carrier();
+    if (c && c.id === 'RM') {
+      // He attacks their offside toucher's space: the gap between their middles, towards the open side.
+      if (id === 'RM') return readAndPlay(W, me, { options: ['LM', 'LL', 'LW'], prefer: () => gapHeels(dLM, dRM) });
+      return outsideSupport(W, me, c, -1);
+    }
+    if (c && c.id !== 'RM' && !W.D.includes(c.id)) { if (id === c.id) return readAndPlay(W, me, { options: ['LL', 'LW', 'LM', 'RM'].filter(x => x !== id) }); return outsideSupport(W, me, c, -1); }
+  }
+  return play32Short(W, me);
+}
+
+/**
+ * B-32-RIP-01 (Counties: step in and rip; Touch Screen 'surprise out'): RM, with RL close, dumps on their middle and
+ * their toucher pulls his corner short. RL picks up and steps in two strides at the gap between their middles,
+ * threatening the dive, so their back middle has to come in; RL then rips it straight to LM running an out line:
+ * their back middle is caught flat against the grain, a 3 on 2 foot race with LL and LW outside.
+ */
+export function play32Rip(W, me) {
+  const SR = (R['B-32-RIP-01'] && R['B-32-RIP-01'].settings) || {};
+  const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM, dLL = P.dLL;
+  if (W.touches === 1 && W.ruck) {
+    const m = W.ruck.mark;
+    if (W.ball.state === 'ground') {
+      const r = ruck1(W, me, 'RL'); if (r) return r;
+      // LM sits deep for his out line; LL and LW wide and deep.
+      if (id === 'LM') return to(me, m[0] - (SR.lm_side_m ?? 5), m[1] + (SR.lm_depth_m ?? 4), PHY.vmax, 2);
+      return to(me, me.lane ?? me.p[0], m[1] + Math.max(2, passDepth({ v: [0, -PHY.vmax] }, (me.lane ?? me.p[0]) - m[0])), 6, 1);
+    }
+    if (W.half === id && W.ball.who === id) {
+      // Two strides in at the gap between their middles, threatening the dive, then the rip to LM.
+      if (me.mem.stepT == null) me.mem.stepT = W.t;
+      const g = [(dLM.p[0] + dRM.p[0]) / 2, Math.min(dLM.p[1], dRM.p[1])];
+      if (W.t - me.mem.stepT < (SR.strides_s ?? 0.5)) return runAt(me, g[0], g[1], SR.step_in_ms ?? 5);
+      return { ...runAt(me, g[0], g[1], 4), pass: 'LM' };
+    }
+    const c = W.carrier();
+    // LM's out line: from deep, angling out, at pace, timed for the rip.
+    if (id === 'LM' && (!c || c.id !== 'LM')) { if (W.ball.who === 'RL' && W.t - (P.RL.mem.stepT ?? W.t) > (SR.lm_go_s ?? 0.1) || (W.ball.state === 'air')) return runAt(me, (dLM.p[0] + dLL.p[0]) / 2, dLM.p[1] - 1); return to(me, m[0] - (SR.lm_side_m ?? 5), m[1] + (SR.lm_depth_m ?? 4), PHY.vmax, 2); }
+    if (c && c.id === 'LM') { if (id === 'LM') return readAndPlay(W, me, { options: ['LL', 'LW'], prefer: () => gapHeels(dLM, dLL) }); return outsideSupport(W, me, c, -1); }
+    if (c && c.id !== 'RL' && !W.D.includes(c.id)) { if (id === c.id) return readAndPlay(W, me, { options: ['LL', 'LW', 'LM'].filter(x => x !== id) }); return outsideSupport(W, me, c, -1); }
+  }
+  return play32Short(W, me);
+}
