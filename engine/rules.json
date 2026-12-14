@@ -73,7 +73,7 @@
    "square_m": 0.4,
    "won_forward_m": 0.8,
    "won_side_m": 0.5,
-   "lost_delay_s": 0.3,
+   "lost_delay_s": 0.6,
    "roll_s": 0.35,
    "hard_close_ms": 4,
    "hard_angle_deg": 30,
