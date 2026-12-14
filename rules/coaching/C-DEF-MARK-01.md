@@ -15,4 +15,6 @@ In their defensive third, a well-set defence (not on the back foot after being s
 
 **Why:** It is the starting point every attacking fix works against.
 
+**Refined (research, 14 Dec 2026):** marking is responsibility, not where you stand: a set defender stands in the gap on the inside of his man (C-DEF-GAP-01).
+
 **In the model:** Each defensive policy positions its own players; there is no shared 'mark your man when set' rule yet. Level 1 work.

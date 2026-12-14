@@ -5,10 +5,16 @@
 // Individual systems (wave, pistons, ...) will be built on top of this.
 import { PHY, len, dirFactor, inFront, clamp } from '../physics.js';
 
+// Values from the research notes (research/defence-sources.md), mostly Touch Screen and England Touch.
 export const SET = {
-  inside: 0.5,      // stand half a metre inside your man (towards the ball)
-  lineSpeed: 3.0,   // how fast the line comes up once the ball is played (m/s)
-  meet: 1.5,        // stop coming up about this far in front of your man
+  // Post-touch: stand in the gap on the inside of your man, a step off the line (Pre & Post Touch; Channel Defence).
+  gap: 0.5,         // share of the way from your man to the next attacker inside him (0.5 = middle of the gap)
+  off: { M: 1.0, L: 2.5, W: 3.5 }, // metres in front of the onside line once set (Origin ~1 m; link 2-4 m; winger halfway to the 7)
+  hold: true,       // line defence: hold and react (show the gap, reach late); false = press: come up to meet
+  lineSpeed: 3.0,   // press only: how fast the line comes up once the ball is played (m/s)
+  meet: 1.5,        // press only: stop coming up about this far in front of your man
+  blade: 45,        // degrees: open-side defenders turn their hips outwards, towards the pass that is left (Body Positioning)
+  corner: 30,       // degrees off straight back that the toucher pulls towards the short-side corner (sharp corner; England Touch: 45)
   doubt: 0.25,      // s: when two defenders' times to the carrier are this close, the outside one hesitates
   hesitate: 0.3,    // s: how long a hesitation lasts
   imminent: 1.6,    // m: a touch is imminent when the biting defender is this close
@@ -30,6 +36,15 @@ function marks(W) {
   return m;
 }
 
+/** Roles across the line: wingers outside, links next, middles inside (6 a side: W L M M L W). */
+function roles(W) {
+  if (W._roles && W._roles.n === W.D.length) return W._roles.r;
+  const ds = W.D.map(id => W.P[id]).sort((a, b) => a.p[0] - b.p[0]), n = ds.length, r = {};
+  ds.forEach((d, i) => { const e = Math.min(i, n - 1 - i); r[d.id] = n >= 6 ? (e === 0 ? 'W' : e === 1 ? 'L' : 'M') : n >= 4 ? (e === 0 ? 'L' : 'M') : 'M'; });
+  W._roles = { n, r };
+  return r;
+}
+
 /** Rough time for defender d to reach carrier c (s): distance at the speed his hips allow, plus a turn if c is behind him. */
 function tti(d, c) {
   const dx = c.p[0] + c.v[0] * 0.3 - d.p[0], dy = c.p[1] + c.v[1] * 0.3 - d.p[1], L = len(dx, dy) || 1e-6;
@@ -42,8 +57,20 @@ export function setDefence(opt = {}) {
   return (W, me) => {
     const bp = ballPos(W), face = Math.atan2(bp[1] - me.p[1], bp[0] - me.p[0]);
     const to = (x, y, cap) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy), s = Math.min(cap ?? PHY.vmax, d * 3); return d < 0.02 ? { vx: 0, vy: 0, face } : { vx: dx / d * s, vy: dy / d * s, face, cap }; };
-    // Offside: get back to the line first, facing the ball (L-ONSIDE-01).
-    if (!me.onside) return to(me.p[0], W.onY - 0.3);
+    // Offside: get back to the line first, facing the ball (L-ONSIDE-01). The toucher pulls his
+    // corner: back on an angle towards the short side (the side with fewer team-mates), hips to it,
+    // one eye on the ball; if the ball goes the other way he flips (Pulling a Corner; Skateboard).
+    if (!me.onside) {
+      if (W.ruck && W.ruck.toucher === me.id) {
+        const left = W.D.filter(id => id !== me.id && W.P[id].p[0] < me.p[0]).length, right = W.D.length - 1 - left;
+        const sd = left < right ? -1 : left > right ? 1 : Math.sign(25 - me.p[0]) || 1;
+        const away = W.ball.state === 'hold' && Math.sign(bp[0] - me.p[0]) === -sd && Math.abs(bp[0] - me.p[0]) > 2;
+        const a = (away ? 0 : C.corner) * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3));
+        const w = to(me.p[0] + sd * Math.tan(a) * dy, W.onY - 0.3);
+        return { ...w, face: away ? face : Math.atan2(-1, sd * Math.tan(a)) + Math.PI };
+      }
+      return to(me.p[0], W.onY - 0.3);
+    }
     if (me.mem.hes && W.t < me.mem.hes) return { vx: 0, vy: 0, face };
     const c = W.carrier();
     if (c && W.half !== c.id) {
@@ -61,11 +88,17 @@ export function setDefence(opt = {}) {
       if (first && first.d !== me && len(c.p[0] - first.d.p[0], c.p[1] - first.d.p[1]) < C.imminent && inFront(first.d, c.p[0], c.p[1]))
         return to(me.p[0], Math.min(me.p[1], c.p[1] - 7 + 1), PHY.vmax * PHY.back);
     }
-    // Mark your man: inside him, on the line until the ball is played, then up to meet him.
+    // Mark your man (C-DEF-MARK-01), standing in the gap on his inside, a step off the line.
     const man = W.P[marks(W)[me.id]];
     if (!man) return { vx: 0, vy: 0, face };
-    const x = man.p[0] + Math.sign(bp[0] - man.p[0]) * C.inside;
-    if (W.ball.state === 'ground') return to(x, W.onY);
+    const sb = Math.sign(bp[0] - man.p[0]);
+    const inner = W.A.map(id => W.P[id]).filter(a => a !== man && Math.sign(a.p[0] - man.p[0]) === sb && Math.abs(a.p[0] - man.p[0]) < 15).sort((a, b) => Math.abs(a.p[0] - man.p[0]) - Math.abs(b.p[0] - man.p[0]))[0];
+    const x = inner && W.ball.who !== man.id ? man.p[0] + (inner.p[0] - man.p[0]) * C.gap : man.p[0] + sb * 0.5;
+    const role = roles(W)[me.id], off = C.off[role] ?? 1;
+    // Hips: turned out towards the pass that is left (blading), still able to reach in (E-REACH-02 is 180 degrees).
+    const out = Math.sign(me.p[0] - bp[0]) || 1, bladed = Math.PI / 2 + out * -(C.blade * Math.PI / 180) * (role === 'M' ? 0.5 : 1);
+    if (W.ball.state === 'ground') return { ...to(x, W.onY), face };
+    if (C.hold) { const y = Math.min(W.onY + off, Math.max(W.onY, man.p[1] - C.meet)); return { ...to(x, y, PHY.vmax), face: bladed }; }
     return to(x, clamp(man.p[1] - C.meet, 0, Math.max(me.p[1], man.p[1] - C.meet)), C.lineSpeed);
   };
 }

@@ -17,6 +17,37 @@
   "status": "in-new-engine",
   "settings": {}
  },
+ "C-DEF-BLADE-01": {
+  "tier": "coaching",
+  "title": "Open side: tight, hips turned out",
+  "status": "in-new-engine",
+  "settings": {
+   "blade_deg": 45
+  }
+ },
+ "C-DEF-CORNER-01": {
+  "tier": "coaching",
+  "title": "The toucher pulls a corner",
+  "status": "in-new-engine",
+  "settings": {
+   "corner_deg": 30,
+   "hard_corner_deg": 45,
+   "release_m": 1.5
+  }
+ },
+ "C-DEF-GAP-01": {
+  "tier": "coaching",
+  "title": "Post-touch: stand in the gap, a step off the line",
+  "status": "in-new-engine",
+  "settings": {
+   "gap_share": 0.5,
+   "off_line_m": {
+    "M": 1,
+    "L": 2.5,
+    "W": 3.5
+   }
+  }
+ },
  "C-DEF-MARK-01": {
   "tier": "coaching",
   "title": "A set defence marks its opposite man",
@@ -27,6 +58,12 @@
   "tier": "coaching",
   "title": "Retiring starts when the touch is imminent",
   "status": "in-new-engine",
+  "settings": {}
+ },
+ "C-DEF-TOUCH-01": {
+  "tier": "coaching",
+  "title": "Dominant touch in midfield, light touch on the line",
+  "status": "not-modelled",
   "settings": {}
  },
  "C-DUMP-01": {

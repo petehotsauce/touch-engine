@@ -1,5 +1,20 @@
 # Defence research notes (started 14 Dec 2026)
 
+## What the sources say, in numbers (summary)
+
+| Question | Answer from the sources | Source |
+| --- | --- | --- |
+| Where does a set defender stand? | **In the gap** on the inside of his man, not in front of him; responsible for his man, positioned in the channel | Touch Screen: Pre & Post Touch; Channel Defence; Pulling a Corner |
+| How far off the onside line? | Middles about **1 m**; links **2-4 m** (4 m in a channel defence); wingers **3-4 m** (about halfway to the 7 m line when defending the try line) | Touch Screen: Channel Defence (Origin ~1 m, link ~4 m); Defending as a Winger |
+| How fast does the line come up? | **Line defence: it doesn't rush.** Step off the line and hold; show the gap; reach in late when the carrier is about level. England Touch: don't rush off your line. **Press / midfield: shoot** to make touches beyond the attack's 7 m; 4 up on touch 1 | Touch Screen: Pre & Post Touch; Press Defence; Midfield Defence; England Touch: Effecting the Touch |
+| When can they retreat? | When the touch is **imminent**; referee drill uses the defender reaching **6 m** as the imminent point; aim to be onside as the ball is played | Touch Screen: Pre & Post Touch; TFA referee grids and drills |
+| What does the toucher do? | Inside-hand touch; **pulls a corner** to the short side (3 v 3 short side, 4 v 3 open side), sharp for elite, hard (45°, 5 m back) against a sweeper or in shut-down; eye on the ball; **flips** 180° if the ball goes away; calls **release** about 1.5 m from the half | Touch Screen: Pulling a Corner; Skateboard; Body Positioning; England Touch: Corner/Shut |
+| Body shape of the open side | Tight in the gaps, hips turned **about 45° out** towards the pass that is left | Touch Screen: Body Positioning |
+| Touch style | Midfield: dominant touch (square, body weight) to slow the roll ball; on the line: light touch, upright, already retreating | Touch Screen: Don't do this when defending your try line |
+
+Not found anywhere: wave and piston as named systems (they are the Lions' own terms, defined in the playbook); measured line speeds. Video measurement was not possible from the broadcast footage in these breakdowns: the cameras are behind the play and zoomed, with no pitch lines in shot (Touch Screen says so too). Measuring needs a wide, high camera with the lines visible, such as your own filmed games.
+
+
 Sources read for level 1 (defensive policies). Paraphrased; short quotes only. Each note ends with what it means for the engine.
 
 ## Touch Screen: Pre & Post Touch (line defence)
@@ -119,3 +134,13 @@ https://www.youtube.com/watch?v=GhSX74_6q5Y (transcript read; NTL footage, high 
 - Attack's answers: middle-middle 4 v 3, or a deep late switch (cut) after running hard into the line to give the defender tunnel vision.
 
 Engine: an 'active link' man-on policy (level 1): link joins the touch on middle-link dumps, middles drop early, then man-on.
+
+## Touch Screen: Don't do this when defending your try line (dominant touches)
+https://www.youtube.com/watch?v=u9RC9M6YiUQ (transcript read)
+
+- A **dominant touch** (full body weight, flat-footed, chest into the carrier) stops momentum and can mess up the roll ball: right in **midfield**, where the attack is trying to reach the 7 m line.
+- **On the try line it is wrong:** leaning in puts the centre of gravity forward, so if the carrier gets beside him he ends up behind the play; and flat-footed he starts his retreat from a standstill while a sweeper comes round at full speed.
+- On the line: keep chest-to-chest distance, a light touch with an extended arm, upright, already backing off towards the line (like a base-stealer's spring-off foot).
+- A deliberate dominant touch can be used to slow a second-phase ruck or buy a beaten middle time (risking a penalty).
+
+Engine: links to C-DUMP-01 (winning the ruck). A 'dominant' touch (square, body weight) slows the roll ball but costs the toucher his retreat start (from standstill, hips forward); a 'light' touch keeps the retreat. Midfield defences use dominant touches, line defences light ones.
