@@ -2,10 +2,12 @@
 // Line systems from Touch Screen; the wave and the piston from the Lions playbook.
 // The rule for each is in defences/<id>.md.
 import R from '../rules.json' with { type: 'json' };
-import { setDefence, ballPos, roles } from './set.js';
+import { setDefence, ballPos, roles, marks } from './set.js';
 import { len, clamp } from '../physics.js';
 
 const S = id => (R[id] ? R[id].settings : {});
+/** Which half of the line a defender belongs to (-1 left, +1 right), fixed from where he starts. */
+const sideOf = (W, id) => { W._pside ??= {}; return (W._pside[id] ??= Math.sign(W.P[id].p[0] - 25) || 1); };
 
 /** The ruck's toucher's other middle, the one who did not make the touch (the wave's sweeper). */
 const otherMiddle = (W, roles) => {
@@ -33,18 +35,52 @@ export const SYSTEMS = {
   wave: {
     name: 'Wave', make: () => {
       const P = S('D-WAVE-01');
+      // The line is shaped on the ball, not on the attackers (Pete): the middles either side of it, the links
+      // outside them, the wingers keeping their width (but no wider than their man).
+      const waveX = (W, me, bp, man) => {
+        const r = roles(W)[me.id], sd = sideOf(W, me.id);
+        if (r === 'M') return clamp(bp[0] + sd * (P.mid_x_m ?? 1.5), 2, 48);
+        if (r === 'L') return clamp(bp[0] + sd * (P.link_x_m ?? 6.5), 2, 48);
+        const edge = sd < 0 ? 0 : 50, band = P.winger_band_m ?? 10, x = man ? man.p[0] + (bp[0] - man.p[0]) * 0.1 : me.p[0];
+        return sd < 0 ? clamp(x, 3, band) : clamp(x, 50 - band, 47);
+      };
       return setDefence({
-        hold: false, style: 'dominant', lateReach: false, retreat: P.retreat_ms ?? 3.4,
+        hold: false, style: 'dominant', lateReach: false, retreat: P.retreat_ms ?? 3.4, toucherRetreat: P.toucher_retreat_ms ?? null,
+        // Pete, 14 Dec 2026: the man opposite the ball is the furthest forward and makes the touch; the men
+        // either side tuck in behind him in the curve and don't bite (a drive through the middle channel is
+        // the middle's: he recovers and makes the next one). Only the man opposite goes to the ball.
+        pre: (W, me, { bp, face, to, roles, marks }) => {
+          const c = W.carrier(); if (!c || W.D.includes(c.id) || !me.onside) return null;
+          // The man opposite: a middle while the ball is in the middle channel (the toucher once he is back
+          // onside, else the other middle); a link only when the carrier is out in the link's channel.
+          const mids = W.D.filter(id => roles[id] === 'M' && W.P[id].onside), mx = mids.length ? Math.min(...mids.map(id => Math.abs(W.P[id].p[0] - c.p[0]))) : 99;
+          const pool = W.D.filter(id => W.P[id].onside && (roles[id] === 'M' || Math.abs(W.P[id].p[0] - c.p[0]) < mx - (P.mid_pref_m ?? 3)));
+          const opp = pool.sort((a, b) => Math.abs(W.P[a].p[0] - c.p[0]) - Math.abs(W.P[b].p[0] - c.p[0]))[0];
+          if (!opp) return null;
+          if (opp === me.id) {
+            // The man opposite: slightly ahead of the line, into the carrier's path, square, to make the touch.
+            W._bite = { d: me.id, at: W.t };
+            const ty = Math.max(W.onY, Math.min(c.p[1] - (P.opp_meet_m ?? 1.0), me.p[1] + (P.opp_ahead_m ?? 3)));
+            return { ...to(c.p[0] + c.v[0] * 0.3, ty, P.opp_speed_ms ?? 5), face };
+          }
+          if (otherMiddle(W, roles) === me.id && roles[opp] !== 'M') return null;
+          const man = W.P[marks[me.id]], o = W.P[opp]; if (!man) return null;
+          const dx = Math.abs(me.p[0] - c.p[0]);
+          if (dx < (P.tuck_engage_m ?? 1.2) && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < 2.5) return null; // he runs at me: defend normally
+          const x = waveX(W, me, bp, man);
+          const y = Math.max(W.onY, Math.min(o.p[1] - (P.tuck_back_m ?? 1) - (P.curve ?? 0.3) * Math.abs(x - o.p[0]), man.p[1] - 1.5));
+          return { ...to(x, y, P.line_speed_ms ?? 3.5), face };
+        },
         slot: (W, me, { bp, roles, marks }) => {
-          if (W.ball.state === 'ground') { const m = W.P[marks[me.id]]; return m ? { x: m.p[0] + (bp[0] - m.p[0]) * (P.squeeze ?? 0.25), y: W.onY } : null; } // set, squeezed towards the ruck
+          if (W.ball.state === 'ground') { const m = W.P[marks[me.id]]; return m ? { x: waveX(W, me, bp, m), y: W.onY } : null; } // set around the ball
           // The sweeper: the middle who did not make the touch sits behind the line, off the ruck on the side away from the toucher.
           if (otherMiddle(W, roles) === me.id && W.ruck) {
             const t = W.P[W.ruck.toucher], sd = Math.sign(W.ruck.mark[0] - (t ? t.p[0] : 25)) || 1;
             return { x: clamp(W.ruck.mark[0] + sd * (P.sweep_x_m ?? 4.5), 2, 48), y: Math.max(0, W.onY - (P.sweep_back_m ?? 3)) };
           }
           const man = W.P[marks[me.id]]; if (!man) return null;
-          const curve = (P.curve ?? 0.3) * Math.abs(man.p[0] - bp[0]);
-          return { x: man.p[0] + (bp[0] - man.p[0]) * (P.squeeze ?? 0.25), y: clamp(bp[1] - (P.meet_m ?? 4.5) - curve, W.onY, Math.max(W.onY, man.p[1] - 1.5)), cap: P.line_speed_ms ?? 3.5 };
+          const wx = waveX(W, me, bp, man), curve = (P.curve ?? 0.3) * Math.abs(wx - bp[0]);
+          return { x: wx, y: clamp(bp[1] - (P.meet_m ?? 4.5) - curve, W.onY, Math.max(W.onY, man.p[1] - 1.5)), cap: P.line_speed_ms ?? 3.5 };
         },
       });
     },
@@ -58,7 +94,7 @@ export const SYSTEMS = {
   piston: {
     name: '4-2 piston', make: () => {
       const P = S('D-PISTON-01');
-      const side = (W, id) => { W._pside ??= {}; return (W._pside[id] ??= Math.sign(W.P[id].p[0] - 25) || 1); };
+      const side = sideOf;
       const plan = (W, bp) => {
         const key = W.ruck ? W.ruck.n : 0;
         if (W._pis && W._pis.key === key) return W._pis;
@@ -72,19 +108,39 @@ export const SYSTEMS = {
         const shooters = [of('M', sd), of('L', -sd), extra ? of('L', sd) : null].filter(Boolean); // every other man: e.g. LW LM RL
         return (W._pis = { key, sd, mark, shooters: new Set(shooters), stepper: of('W', sd), phase });
       };
-      return setDefence({
-        style: 'dominant', lateReach: false, shoot: true,
+      // Wingers keep their width (Pete): they hold within winger_band_m of their touchline unless the ball
+      // carrier is close to them, so they never get drawn into the ruck.
+      const wingGuard = (W, me, { bp, face, to }) => {
+        if (roles(W)[me.id] !== 'W' || !me.onside) return null;
+        const sd = side(W, me.id), edge = sd < 0 ? 0 : 50, c = W.carrier && W.carrier();
+        if (c && !W.D.includes(c.id) && Math.abs(c.p[0] - me.p[0]) < (P.winger_engage_m ?? 7)) return null; // his man or the ball is on him: defend normally
+        const band = P.winger_band_m ?? 10, x = clamp(me.p[0], Math.min(edge, edge - sd * band), Math.max(edge, edge - sd * band));
+        const xs = clamp(x, sd < 0 ? 3 : 50 - band, sd < 0 ? band : 47);
+        return { ...to(xs, W.onY + (P.winger_off_m ?? 2)), face };
+      };
+      // After the third touch: a conservative flat line. Everyone gets back square and holds; nobody shoots.
+      const flat = setDefence({ turnRun: P.turn_run_m ?? null, hold: true, shoot: false, lateReach: false, style: 'dominant', off: { M: P.flat_off_m ?? 0, L: P.flat_off_m ?? 0, W: (P.flat_off_m ?? 0) + 1 }, gap: P.flat_gap ?? 0.5, pre: (W, me, o) => {
+        const g = wingGuard(W, me, o); if (g) return g;
+        // Conservative: only the man on the ball (the biter) goes forward; the rest sit a few metres behind
+        // the onside line, so they are nearly onside again when the next touch is made.
+        const c = W.carrier(); if (!c || W.D.includes(c.id) || (W._bite && W._bite.d === me.id)) return null;
+        if (c.p[1] - W.onY < (P.flat_drop_m ?? 6)) return null; // touch coming: the shared set drops the others early (legal once it is imminent)
+        if (Math.abs(c.p[0] - me.p[0]) < (P.flat_engage_m ?? 2.5) && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < 4) return null;
+        const man = W.P[marks(W)[me.id]], x = man ? man.p[0] + (o.bp[0] - man.p[0]) * (P.squeeze ?? 0.3) : me.p[0];
+        return { ...o.to(x, Math.max(0, W.onY - (P.flat_depth_m ?? 3))), face: o.face };
+      } });
+      const piston = setDefence({
+        turnRun: P.turn_run_m ?? null, style: 'dominant', lateReach: false, shoot: true,
         pre: (W, me, { bp, face, to }) => {
-          if (W.touches >= (P.flat_after_touch ?? 3)) return null;
           const pl = plan(W, bp), m = pl.mark, v = P.shoot_speed_ms ?? 8, my = side(W, me.id);
           const ground = W.ball.state === 'ground';
           // The engaged side's winger: up and in a little, to take away the space his link leaves.
           if (me.id === pl.stepper) {
             if (!me.onside) return null;
-            const x = me.p[0] + (m[0] - me.p[0]) * (P.winger_in ?? 0.2), y = ground ? W.onY : W.onY + (P.winger_up_m ?? 2);
+            const edge = side(W, me.id) < 0 ? 0 : 50, x = clamp(edge - side(W, me.id) * (P.winger_band_m ?? 10) + -side(W, me.id) * (P.winger_in_m ?? 1.5), 3, 47), y = ground ? W.onY : W.onY + (P.winger_up_m ?? 2);
             return { ...to(x, y, P.winger_speed_ms ?? 4), face, noReact: true };
           }
-          if (!pl.shooters.has(me.id)) return null;
+          if (!pl.shooters.has(me.id)) return wingGuard(W, me, { bp, face, to });
           const r = roles(W)[me.id], off = r === 'M' ? (P.mid_x_m ?? 1) * my : (P.link_x_m ?? 3.5) * my;
           const sx = clamp(m[0] + off, 2, 48);
           if (ground && W.ruck) {
@@ -110,6 +166,7 @@ export const SYSTEMS = {
           return { x: man.p[0] + (bp[0] - man.p[0]) * (P.squeeze ?? 0.3), y: W.onY };
         },
       });
+      return (W, me) => (W.touches >= (P.flat_after_touch ?? 3) ? flat : piston)(W, me);
     },
   },
 };

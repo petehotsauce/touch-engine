@@ -101,7 +101,10 @@ export function driveAttack(W, me) {
     if (me.id === D.runner) {
       // Timed strike: hold at strike depth, then go so he takes the pass just behind the ball, at pace,
       // not past it (Pete, 14 Dec 2026). Pick ~ when the ball can be played and the half is over it.
-      const h = W.P[W.ruck.half], bx = W.ball.pos[0] + D.side * (ARROWS.runner_side_m ?? 2.5) * 0.8;
+      // Keep driving at the same hole: the space the toucher left (Pete, 14 Dec 2026). Fall back to the wrap side.
+      const t = W.ruck.toucher && W.P[W.ruck.toucher];
+      W.ruck.hole ??= t ? clamp(t.p[0], W.ball.pos[0] - (ARROWS.hole_max_m ?? 3), W.ball.pos[0] + (ARROWS.hole_max_m ?? 3)) : null;
+      const h = W.P[W.ruck.half], bx = ARROWS.same_hole === false || W.ruck.hole == null ? W.ball.pos[0] + D.side * (ARROWS.runner_side_m ?? 2.5) * 0.8 : W.ruck.hole;
       const tPick = Math.max(W.ruck.rollAt, W.t + (h ? len(h.p[0] - W.ball.pos[0], h.p[1] - W.ball.pos[1]) / 6 : 0));
       const catchY = W.ball.pos[1] + (ARROWS.catch_behind_m ?? 1), holdY = W.ball.pos[1] + (W.strikeDepth ?? ARROWS.strike_depth_m);
       const go = tPick + (ARROWS.flight_s ?? 0.25) - W.t <= runTime(Math.max(0, me.p[1] - catchY), len(me.v[0], me.v[1]));

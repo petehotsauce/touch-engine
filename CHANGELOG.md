@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Pete: wingers keep their width (piston: within 10 m of the touchline); conservative flat after the piston (no breaks: 0 tries in 16); drive keeps hitting the hole the toucher left; wave rebuilt on its principles (man opposite furthest forward, others tuck in, middles make the touches, sweeper behind the ruck): 12 tries in 16 (was 16). Piston 4.1 m a touch while it runs | D-PISTON-01, D-WAVE-01, B-ARROWS-01 |
 | 2026-12-14 | Piston: every other man goes up (e.g. LW LM RL, then LL RM RW): middle opposite the carrier with the far link, the middle's-side winger steps up and in (Pete). 4.2 m a touch while it runs; 3 tries in 8, all after it goes flat | D-PISTON-01 |
 | 2026-12-14 | Piston rebuilt as Pete describes it: two halves (middle, link, winger) take turns; the middle opposite the carrier and his link shoot on the pick, that winger steps up and in; extra link up on touches 1 and 3. 4.2 m a touch while it runs; touches by the middles in turn | D-PISTON-01 |
 | 2026-12-14 | Piston worked by middles and links only (Pete; Lions sheet; Touch Screen midfield press): wingers hold the width. Touches: middles 28, links 19, wingers 0 (was 8 of 46). Still 3.8 m a touch while it runs. Also: drives from our 7 m, three-man rotation, full pitch in the lab | D-PISTON-01, B-ARROWS-01 |
