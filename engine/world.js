@@ -34,7 +34,11 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
   }
   W.carrier = () => (W.ball.state === 'hold' ? W.P[W.ball.who] : null);
   W.pass = (fromId, toId, ahead) => {
-    const f = leadPass(W.P[fromId], W.P[toId], ahead || (T => predict(W.P[toId], T)), W.t);
+    // E-PASS-04 (Pete, 14 Dec 2026): the pass is placed into the receiver's running line, so he catches it
+    // without breaking stride: he keeps running that line, at full pace, while it is in the air.
+    const rc = W.P[toId], sp = len(rc.v[0], rc.v[1]), dir = sp > 1 ? [rc.v[0] / sp, rc.v[1] / sp] : [0, -1];
+    const f = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t);
+    f.dir = dir;
     W.ball = { state: 'air', who: null, flight: f, pos: null };
     if (W.half === fromId) W.half = null;
     const rel = (f.p1[1] - f.p0[1]) / f.T - f.vp[1];
@@ -45,6 +49,12 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
 }
 
 export const predict = (pl, T) => [pl.p[0] + pl.v[0] * T, pl.p[1] + pl.v[1] * T];
+/** Where a player will be after T s running his line `dir` flat out from his current speed (E-PHYS-01). */
+export function runLine(pl, dir, T) {
+  let v = Math.max(0, pl.v[0] * dir[0] + pl.v[1] * dir[1]), x = 0; const dt = 0.02;
+  for (let t = 0; t < T; t += dt) { v += PHY.a0 * (1 - v / PHY.vmax) * dt; x += v * dt; }
+  return [pl.p[0] + dir[0] * x, pl.p[1] + dir[1] * x];
+}
 
 /** Advance the world one step. */
 export function step(W) {
@@ -62,6 +72,7 @@ export function step(W) {
   for (const id of [...W.A, ...W.D]) {
     const pl = W.P[id];
     if (pl.team === 'D' && W.t - (W._bchg ?? -9) < PHY.react && pl._last && !pl._last.noReact) wants[id] = pl._last;
+    else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.dir) wants[id] = { vx: W.ball.flight.dir[0] * PHY.vmax, vy: W.ball.flight.dir[1] * PHY.vmax }; // runs onto the pass (E-PASS-04)
     else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
     pl._last = { ...wants[id], pass: undefined };
   }

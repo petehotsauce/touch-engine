@@ -294,6 +294,12 @@
    "speed_accuracy_factor_at_top_speed": 1.5
   }
  },
+ "E-PASS-04": {
+  "tier": "engine",
+  "title": "Passes are placed into the receiver's running line",
+  "status": "in-new-engine",
+  "settings": {}
+ },
  "E-PHYS-01": {
   "tier": "engine",
   "title": "One set of physics for every player",
