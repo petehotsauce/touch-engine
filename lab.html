@@ -65,7 +65,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
 import { runScenario, threeOnTwo, fix32, diveDrill, driveSet } from './engine/scenarios.js';
 {
 const DRILLS = [
-  { id: '3v2', name: '3 on 2', what: 'The middle runs at the line. When a defender bites he gives it to the open man (C-ATT-3V2-01).', make: threeOnTwo },
+  { id: '3v2', name: '3 on 2', what: 'The middle runs at the line. When a defender bites he gives it to the open man, who attacks the pass at full speed (C-ATT-3V2-01).', make: threeOnTwo },
+  { id: '3v2n', name: '3 on 2 narrow', what: 'The same with the attackers 4 m apart: the defenders get back into the play. Width helps: passes are faster than people.', make: s => threeOnTwo(s, { width: 4 }) },
+  { id: '3v2w', name: '3 on 2 wide', what: 'The same with the attackers 11 m apart: the receiver is never close to a defender.', make: s => threeOnTwo(s, { width: 11 }) },
   { id: 'fix', name: 'Fix before a 32', what: 'Our right middle accelerates into the gap outside their right middle and takes the touch on the outside of him (C-ATT-FIX-01, C-DUMP-01).', make: s => fix32(s, { read: false }) },
   { id: 'fixread', name: 'Fix with a read', what: 'The same run, but he reads the bite and passes when a defender commits.', make: s => fix32(s, { read: true }) },
   { id: 'diveon', name: 'Dive: on the line', what: 'The defender stands on his try line. The carrier dives ball first; the defender can only react after the dive, so the ball is down first (E-DIVE-01).', make: s => diveDrill(s, { off: 0 }) },
