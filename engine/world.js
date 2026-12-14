@@ -55,7 +55,7 @@ export function step(W) {
   // Reaction time (E-REACT-01): when the ball changes hands, defenders carry on with
   // what they were doing for PHY.react seconds before they respond to it.
   const bkey = W.ball.state + ':' + (W.ball.who || (W.ball.flight && W.ball.flight.to) || '');
-  if (bkey !== W._bkey) { W._bkey = bkey; W._bchg = W.t; }
+  if (bkey !== W._bkey) { W._bkey = bkey; W._bchg = W.t; if (W.ball.state === 'hold') W.heldSince = W.t; }
   for (const id of [...W.A, ...W.D]) {
     const pl = W.P[id];
     if (pl.team === 'D' && W.t - (W._bchg ?? -9) < PHY.react && pl._last) wants[id] = pl._last;
@@ -131,7 +131,13 @@ function touch(W, c, d) {
   // C-DUMP-01: the dumper wins the ruck unless the toucher is square on in front of him.
   // C-DEF-TOUCH-01: a dominant touch (midfield) is square more often but leaves the toucher standing.
   const dom = d && d.style === 'dominant';
-  const dx = d ? c.p[0] - d.p[0] : 1, square = !!d && Math.abs(dx) < RUCK.square_m * (dom ? 2 : 1) && d.p[1] < c.p[1];
+  // Getting square is a contest against time (Pete, 14 Dec): a defender who shoots up and gets to the carrier
+  // early (closing fast, little time since he committed) is square, the runner can't adjust; a flat-footed
+  // defender, or one the runner has had time to read, is stepped to the side. In between, geometry decides.
+  const dx = d ? c.p[0] - d.p[0] : 1, dd = d ? len(dx, c.p[1] - d.p[1]) || 1 : 1;
+  const close = d ? (d.v[0] * dx + d.v[1] * (c.p[1] - d.p[1])) / dd : 0, since = W.t - (W.heldSince ?? 0); // time the runner has had with the ball to read him
+  const contest = !d ? 'none' : close >= RUCK.shoot_ms && since < RUCK.adjust_s ? 'shot' : close < RUCK.flat_ms || since >= RUCK.adjust_s ? 'read' : 'even';
+  const square = contest === 'shot' || (contest === 'even' && Math.abs(dx) < RUCK.square_m * (dom ? 2 : 1) && d.p[1] < c.p[1]);
   if (dom) d.v = [0, 0];
   const sd = Math.sign(dx) || 1;
   const mark = [c.p[0], c.p[1]];
@@ -141,7 +147,7 @@ function touch(W, c, d) {
   for (const id of W.D) W.P[id].mem = {}; // a new phase: fresh reads
   W.ruck = { n: W.touches, mark, toucher: d ? d.id : null, dumper: c.id, won: !square, rollAt: W.t + 0.35 + (square ? RUCK.lost_delay_s : 0), half: null };
   W.ball = { state: 'ground', who: null, flight: null, pos: [mark[0], mark[1] + 0.5] };
-  W.log('touch', { n: W.touches, who: c.id, by: d ? d.id : null, won: !square, ...(dom ? { dominant: true } : {}), x: +mark[0].toFixed(1), y: +mark[1].toFixed(1) });
+  W.log('touch', { n: W.touches, who: c.id, by: d ? d.id : null, won: !square, contest, since: +since.toFixed(2), close: +close.toFixed(1), ...(dom ? { dominant: true } : {}), x: +mark[0].toFixed(1), y: +mark[1].toFixed(1) });
   if (W.endOnTouch) { W.outcome = { k: 'touch', who: c.id, by: d ? d.id : null, t: W.t, y: mark[1] }; return; }
   if (W.touches >= TOUCHES) { W.outcome = { k: 'changeover', t: W.t }; W.log('changeover'); }
 }

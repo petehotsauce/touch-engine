@@ -77,3 +77,14 @@ test('B-ARROWS-01 / D-WAVE-01 / D-PISTON-01: a good drive beats the wave; the pi
   const wave = gain('wave'), piston = gain('piston');
   assert.ok(wave >= 50 && piston < wave && piston <= 45, `wave ${wave.toFixed(0)} m, piston ${piston.toFixed(0)} m`);
 });
+
+test('C-DUMP-01: getting square is a contest against time', async () => {
+  const { createWorld, run } = await import('../engine/world.js');
+  const duel = (gap, rush) => run(createWorld({ onY: 20, ball: 'A', endOnTouch: true, players: [
+    { id: 'A', team: 'A', p: [25, 20 + gap], brain: () => ({ vx: 0, vy: -6 }) },
+    { id: 'D', team: 'D', p: [25.2, 20], brain: (W, me) => (rush ? { vx: 0, vy: 8, face: Math.PI / 2 } : { vx: 0, vy: 0, face: Math.PI / 2 }) },
+  ] }), 5).events.find(e => e.k === 'touch');
+  const shot = duel(4, true), read = duel(10, false);
+  assert.ok(shot && !shot.won && shot.contest === 'shot', 'a defender shooting up early is square: ' + JSON.stringify(shot));
+  assert.ok(read && read.won && read.contest === 'read', 'a flat-footed defender the runner has time to read is stepped: ' + JSON.stringify(read));
+});

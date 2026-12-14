@@ -4,7 +4,7 @@ tier: coaching
 title: The dumper wins the ruck
 fit_ref: null
 scope: { phases: [all], roles: [], defences: [all] }
-settings: { square_m: 0.4, won_forward_m: 0.8, won_side_m: 0.5, lost_delay_s: 0.3 }
+settings: { square_m: 0.4, won_forward_m: 0.8, won_side_m: 0.5, lost_delay_s: 0.3, adjust_s: 0.8, shoot_ms: 3.0, flat_ms: 1.5, wrap_threat_m: 3.0 }
 exceptions: []
 tests: []
 source: Pete, 14 Dec 2026
@@ -12,6 +12,10 @@ since: null
 status: behind-switch
 ---
 The dumper always tries to win the ruck. A defender who gets square on can use his body to slow the roll ball. With footwork the dumper gets to the side of the toucher, which already hurts that defender's chance of getting onside and puts their onside line further back.
+
+**Getting square is a contest against time (Pete, 14 Dec 2026):** a defender who shoots up and reaches the carrier early is square: the runner can't adjust and loses the ruck. If the runner has more time, and above all if the defender is flat-footed, subtle footwork gets him to the side. A credible wrapping threat makes the defender hesitate and go flat-footed.
+
+In the new engine: closing at 3 m/s or more within 0.8 s of the runner getting the ball → square (ruck lost); closing under 1.5 m/s, or the runner has had the ball 0.8 s or more → stepped (ruck won); otherwise the 0.4 m sideways test. A team-mate within 3 m of the carrier moving across (a wrap) makes the biter hesitate once.
 
 **Why:** A won ruck means a fast ball and a defence still getting back.
 

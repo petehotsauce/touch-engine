@@ -4,6 +4,8 @@
 // imminent, pull a corner, release. Sources: research/defence-sources.md (Touch Screen) and,
 // for the wave and the piston, the Lions playbook.
 import { PHY, len, dirFactor, inFront, clamp } from '../physics.js';
+import R from '../rules.json' with { type: 'json' };
+const RUCKS = R['C-DUMP-01'].settings;
 
 export const SET = {
   // Post-touch: stand in the gap on the inside of your man, a step off the line (C-DEF-GAP-01).
@@ -20,6 +22,7 @@ export const SET = {
   doubt: 0.25,      // s: two defenders' times to the carrier this close: the outside one hesitates
   hesitate: 0.3,    // s
   imminentS: 0.6,   // s: the biter this close (in time) to the carrier means the touch is imminent
+  shoot: false,     // the biter shoots up to meet the carrier early (pressing systems), instead of getting into his path and waiting
   slot: null,       // a system's own standing position: (W, me, ctx) => { x, y, cap?, face? } or null
 };
 
@@ -93,6 +96,11 @@ export function setDefence(opt = {}) {
       const go = () => {
         const fc = Math.atan2(c.p[1] - me.p[1], c.p[0] - me.p[0]);
         const coming = c.v[1] < -1 && c.p[1] > me.p[1] + 0.3 && inFront(me, c.p[0], c.p[1]);
+        if (coming && C.shoot) {
+          // Shoot: go forward to meet him as early as possible, square, so he has no time to adjust (C-DUMP-01).
+          let T = 0.2; for (let k = 1; k <= 20; k++) { const t = k * 0.1, py = c.p[1] + c.v[1] * t; T = t; if (py - me.p[1] - PHY.reach <= PHY.vmax * 0.8 * Math.max(0, t - 0.15)) break; }
+          return { ...to(c.p[0] + c.v[0] * T, c.p[1] + c.v[1] * T, PHY.vmax), face: fc };
+        }
         if (coming) {
           const tY = (c.p[1] - me.p[1]) / -c.v[1];
           const tx = clamp(c.p[0] + c.v[0] * tY, 0.5, 49.5), ty = me.p[1] + Math.min(1.5, (c.p[1] - me.p[1]) * 0.3);
@@ -104,8 +112,13 @@ export function setDefence(opt = {}) {
         return to(c.p[0] + c.v[0] * T, c.p[1] + c.v[1] * T);
       };
       if (first && first.d === me) {
-        if (!me.mem.bit) { me.mem.bit = true; W.log('bite', { who: me.id, on: c.id }); }
+        if (!me.mem.bit) { me.mem.bit = true; me.mem.bitAt = W.t; W.log('bite', { who: me.id, on: c.id }); }
         // Line defence: hold your ground across his line and reach in late, when he is about level.
+        // A credible wrap (a team-mate coming round close behind the carrier) makes the biter hesitate: he goes flat-footed (C-DUMP-01).
+        if (!me.mem.wrapHes && W.half !== c.id && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < 5) {
+          const wr = W.A.map(id => W.P[id]).find(a => a !== c && len(a.p[0] - c.p[0], a.p[1] - c.p[1]) < RUCKS.wrap_threat_m && a.p[1] >= c.p[1] - 0.5 && Math.abs(a.v[0]) > 2);
+          if (wr) { me.mem.wrapHes = true; me.mem.hes = W.t + C.hesitate; W.log('hesitate', { who: me.id, on: c.id, wrap: wr.id }); return { vx: 0, vy: 0, face, style }; }
+        }
         if (C.lateReach && W.half === c.id && c.p[1] - me.p[1] > 1.2 && inFront(me, c.p[0], c.p[1])) return to(c.p[0] + c.v[0] * 0.3, me.p[1]); // against a running dummy half only: show him the hole, reach in late (a touch on him is a turnover)
         return go();
       }

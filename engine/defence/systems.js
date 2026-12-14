@@ -22,7 +22,7 @@ export const SYSTEMS = {
   channel: { name: 'Line: channel', make: () => setDefence({ off: { L: S('D-CHANNEL-01').link_off_m ?? 4 } }) },
 
   // D-PRESS-01: take control of the 7 m: come up to make the touch beyond it.
-  press: { name: 'Line: press', make: () => setDefence({ hold: false, lineSpeed: S('D-PRESS-01').line_speed_ms ?? 4, meet: 1.0, style: 'dominant', lateReach: false }) },
+  press: { name: 'Line: press', make: () => setDefence({ hold: false, lineSpeed: S('D-PRESS-01').line_speed_ms ?? 4, meet: 1.0, style: 'dominant', lateReach: false, shoot: true }) },
 
   // D-MANON-01: man-on: stand on your man, not in the gap.
   manon: { name: 'Line: man on', make: () => setDefence({ gap: 0, off: { M: 1.5, L: 2, W: 3 } }) },
@@ -56,7 +56,7 @@ export const SYSTEMS = {
     name: '4-2 piston', make: () => {
       const P = S('D-PISTON-01');
       return setDefence({
-        style: 'dominant', lateReach: false,
+        style: 'dominant', lateReach: false, shoot: true,
         slot: (W, me, { bp, marks }) => {
           if (W.touches >= (P.flat_after_touch ?? 3)) return null;
           if (W.ball.state === 'ground') { const m = W.P[marks[me.id]]; return m ? { x: m.p[0] + (bp[0] - m.p[0]) * (P.squeeze ?? 0.3), y: W.onY } : null; } // set, squeezed towards the ruck
