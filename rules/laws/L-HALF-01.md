@@ -9,10 +9,10 @@ exceptions: []
 tests: []
 source: FIT 5th edition rulebook, read 14 Dec 2026; confirmed by Pete, 14 Dec 2026
 since: null
-status: to-check
+status: partial
 ---
 If the half is touched while holding the ball, possession changes at that spot. The half cannot score a try.
 
 **Why:** Law of the game.
 
-**In the model:** The engine never has the half carry into a defender, so the first part is not tested. Whether a half can run in a try in the engine is not checked; a test is needed (a dummy-half dart should end in a changeover, not a try).
+**In the model:** A try is never given to the current half: the try check skips him (`c !== halfWho`), so a half who carries over the line scores nothing. A touch on the half with the ball is not turned into a changeover; the plays never have him carry into a defender, so it has not come up. Needed when the attack starts choosing its own options (level 4 on), so a dummy-half dart is scored as a risk.
