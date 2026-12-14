@@ -148,7 +148,7 @@ function touch(W, c, d) {
   W.onY = Math.max(mark[1] - RETIRE, 0);
   for (const id of W.D) { const q = W.P[id]; if (q.p[1] > W.onY + 0.25) q.onside = false; }
   for (const id of W.D) W.P[id].mem = {}; // a new phase: fresh reads
-  W.ruck = { n: W.touches, mark, toucher: d ? d.id : null, dumper: c.id, won: !square, rollAt: W.t + 0.35 + (square ? RUCK.lost_delay_s : 0), half: null };
+  W.ruck = { n: W.touches, mark, toucher: d ? d.id : null, dumper: c.id, won: !square, rollAt: W.t + (RUCK.roll_s ?? 0.35) + (square ? RUCK.lost_delay_s : 0), half: null };
   W.ball = { state: 'ground', who: null, flight: null, pos: [mark[0], mark[1] + 0.5] };
   W.log('touch', { n: W.touches, who: c.id, by: d ? d.id : null, won: !square, contest, since: +since.toFixed(2), close: +close.toFixed(1), ...(dom ? { dominant: true } : {}), x: +mark[0].toFixed(1), y: +mark[1].toFixed(1) });
   if (W.endOnTouch) { W.outcome = { k: 'touch', who: c.id, by: d ? d.id : null, t: W.t, y: mark[1] }; return; }

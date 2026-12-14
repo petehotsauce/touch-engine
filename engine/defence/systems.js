@@ -63,6 +63,13 @@ export const SYSTEMS = {
             const ty = Math.max(W.onY, Math.min(c.p[1] - (P.opp_meet_m ?? 1.0), me.p[1] + (P.opp_ahead_m ?? 3)));
             return { ...to(c.p[0] + c.v[0] * 0.3, ty, P.opp_speed_ms ?? 5), face };
           }
+          // Snipe (Pete, 14 Dec 2026): after two touches the man next to the one opposite (a link or the other
+          // middle) may come in from the side at the carrier for relief. Risky: it leaves his space open.
+          const sn = P.snipe_after;
+          if (sn != null && W.touches >= sn && W.touches < (P.snipe_until ?? 99)) {
+            const nb = W.D.filter(id => id !== opp && W.P[id].onside && (roles[id] === 'M' || roles[id] === 'L')).sort((a, b) => Math.abs(W.P[a].p[0] - c.p[0]) - Math.abs(W.P[b].p[0] - c.p[0]))[0];
+            if (nb === me.id) return { ...to(c.p[0] + c.v[0] * 0.3, c.p[1] + c.v[1] * 0.3 - 0.5, P.snipe_speed_ms ?? 7), face };
+          }
           if (otherMiddle(W, roles) === me.id && roles[opp] !== 'M') return null;
           const man = W.P[marks[me.id]], o = W.P[opp]; if (!man) return null;
           const dx = Math.abs(me.p[0] - c.p[0]);
@@ -140,6 +147,14 @@ export const SYSTEMS = {
             const edge = side(W, me.id) < 0 ? 0 : 50, x = clamp(edge - side(W, me.id) * (P.winger_band_m ?? 10) + -side(W, me.id) * (P.winger_in_m ?? 1.5), 3, 47), y = ground ? W.onY : W.onY + (P.winger_up_m ?? 2);
             return { ...to(x, y, P.winger_speed_ms ?? 4), face, noReact: true };
           }
+          // At the pick, a shooter who isn't back onside yet is replaced by the nearest onside middle or link.
+          if (!ground && !pl.fixed && (P.swap_offside ?? true)) {
+            pl.fixed = true; const R = roles(W);
+            for (const id of [...pl.shooters]) if (!W.P[id].onside) {
+              const sub = W.D.filter(q => (R[q] === 'M' || R[q] === 'L') && W.P[q].onside && !pl.shooters.has(q)).sort((a, b) => Math.abs(W.P[a].p[0] - m[0]) - Math.abs(W.P[b].p[0] - m[0]))[0];
+              if (sub) { pl.shooters.delete(id); pl.shooters.add(sub); }
+            }
+          }
           if (!pl.shooters.has(me.id)) return wingGuard(W, me, { bp, face, to });
           const r = roles(W)[me.id], off = r === 'M' ? (P.mid_x_m ?? 1) * my : (P.link_x_m ?? 3.5) * my;
           const sx = clamp(m[0] + off, 2, 48);
@@ -148,7 +163,10 @@ export const SYSTEMS = {
             const h = W.ruck.half && W.P[W.ruck.half];
             const go = me.onside && h && len(h.p[0] - m[0], h.p[1] - m[1]) <= (P.go_m ?? 1.5) && W.t >= W.ruck.rollAt - (P.go_early_s ?? 0.4);
             if (go) return { vx: clamp((sx - me.p[0]) * 3, -v, v), vy: me.p[1] < W.onY - 0.3 ? Math.min(v, (W.onY - 0.2 - me.p[1]) / Math.max(0.05, W.ruck.rollAt - W.t)) : 0, face: Math.PI / 2, noReact: true };
-            return { ...to(sx, Math.max(0, W.onY - (P.load_back_m ?? 0))), face: Math.PI / 2, noReact: true };
+            const ly = Math.max(0, W.onY - (P.load_back_m ?? 0)), lw = to(sx, ly);
+            // Well offside: turn and run back to the line, then turn square (faster than backing off).
+            const far = me.p[1] - ly > (P.load_turn_m ?? 2);
+            return { ...lw, face: far ? Math.atan2(lw.vy, lw.vx) : Math.PI / 2, noReact: true };
           }
           if (!me.onside) return null;
           // Shoot: the middle at the ball, the links at the first receivers on their side.
@@ -163,7 +181,7 @@ export const SYSTEMS = {
         slot: (W, me, { bp, marks }) => {
           if (W.touches >= (P.flat_after_touch ?? 3)) return null;
           const man = W.P[marks[me.id]]; if (!man) return null;
-          return { x: man.p[0] + (bp[0] - man.p[0]) * (P.squeeze ?? 0.3), y: W.onY };
+          return { x: man.p[0] + (bp[0] - man.p[0]) * (P.squeeze ?? 0.3), y: Math.max(0, W.onY - (P.next_depth_m ?? 0)) };
         },
       });
       return (W, me) => (W.touches >= (P.flat_after_touch ?? 3) ? flat : piston)(W, me);

@@ -4,7 +4,7 @@ tier: coaching
 title: The dumper wins the ruck
 fit_ref: null
 scope: { phases: [all], roles: [], defences: [all] }
-settings: { square_m: 0.4, won_forward_m: 0.8, won_side_m: 0.5, lost_delay_s: 0.3, adjust_s: 0.8, shoot_ms: 3.0, flat_ms: 1.5, wrap_threat_m: 3.0 }
+settings: { square_m: 0.4, won_forward_m: 0.8, won_side_m: 0.5, lost_delay_s: 0.3, roll_s: 0.35, adjust_s: 0.8, shoot_ms: 3.0, flat_ms: 1.5, wrap_threat_m: 3.0 }
 exceptions: []
 tests: []
 source: Pete, 14 Dec 2026

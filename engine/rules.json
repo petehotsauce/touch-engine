@@ -74,6 +74,7 @@
    "won_forward_m": 0.8,
    "won_side_m": 0.5,
    "lost_delay_s": 0.3,
+   "roll_s": 0.35,
    "adjust_s": 0.8,
    "shoot_ms": 3,
    "flat_ms": 1.5,
@@ -528,7 +529,9 @@
    "opp_ahead_m": 3,
    "opp_speed_ms": 5,
    "tuck_back_m": 1,
-   "tuck_engage_m": 1.2
+   "tuck_engage_m": 1.2,
+   "snipe_after": null,
+   "snipe_speed_ms": 7
   }
  },
  "B-ARROWS-01": {
