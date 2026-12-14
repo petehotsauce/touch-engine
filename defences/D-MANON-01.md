@@ -1,7 +1,7 @@
 ---
 id: D-MANON-01
 tier: defence
-title: "Line defence: man on"
+title: "Man on (core line policy)"
 fit_ref: null
 scope: { phases: [line, midfield], roles: [defence], defences: [D-MANON-01] }
 settings: { }
@@ -12,3 +12,5 @@ since: null
 status: in-new-engine
 ---
 Each defender stands on his man rather than in the gap. Touch Screen pairs it with active links: against middle-link dumps the defending link makes the touch and the middles drop early (not yet built), and with the double touch against sweepers (not yet built).
+
+**Core policy (Pete, 14 Dec 2026):** everyone, toucher included, retires straight back (corner 0) and marks the attacker in front (gap 0). Variants: Active link, Eye, Double touch.

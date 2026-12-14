@@ -25,6 +25,7 @@ export const SET = {
   overrun: null,    // (W, me) => metres past the onside line he retires to (default 0.3)
   turnRun: null,    // m: further offside than this, turn and run back (null = always back off facing the ball)
   shoot: false,     // the biter shoots up to meet the carrier early (pressing systems), instead of getting into his path and waiting
+  shut: false,      // corner-shut / squeeze: the open side each take the man inside their own once onside
   pre: null,        // a system's own move that overrides the shared reads: (W, me, ctx) => want or null
   slot: null,       // a system's own standing position: (W, me, ctx) => { x, y, cap?, face? } or null
 };
@@ -145,8 +146,20 @@ export function setDefence(opt = {}) {
     if (C.slot) { const s = C.slot(W, me, { C, bp, face, roles: roles(W), marks: marks(W) }); if (s) return { ...to(s.x, s.y, s.cap), face: s.face ?? face }; }
     // Mark your man (C-DEF-MARK-01), standing in the gap on his inside, a step off the line;
     // after the release call, man up on him (C-DEF-CORNER-01).
-    const man = W.P[marks(W)[me.id]];
+    let man = W.P[marks(W)[me.id]];
     if (!man) return { vx: 0, vy: 0, face, style };
+    // Shut in (corner-shut, squeeze): once onside, the open side each take the attacker inside their own,
+    // leaving the outside man free. The open side is the side away from the toucher's corner.
+    if (C.shut && W.ruck && W.ruck.toucher !== me.id) {
+      const m0 = W.ruck.mark, t = W.P[W.ruck.toucher];
+      const left = W.D.filter(id => id !== W.ruck.toucher && W.P[id].p[0] < m0[0]).length, right = W.D.length - 1 - left;
+      const short = C.corner > 0 ? (left < right ? -1 : left > right ? 1 : Math.sign(25 - (t ? t.p[0] : 25)) || 1) : 0;
+      const mySide = Math.sign(me.p[0] - m0[0]) || 1;
+      if (short === 0 || mySide === -short) {
+        const inside = W.A.map(id => W.P[id]).filter(a => a !== man && (Math.sign(a.p[0] - m0[0]) === mySide || Math.abs(a.p[0] - m0[0]) < 1) && Math.abs(a.p[0] - m0[0]) < Math.abs(man.p[0] - m0[0])).sort((a, b) => Math.abs(b.p[0] - m0[0]) - Math.abs(a.p[0] - m0[0]))[0];
+        if (inside) man = inside;
+      }
+    }
     const sb = Math.sign(bp[0] - man.p[0]);
     const inner = W.A.map(id => W.P[id]).filter(a => a !== man && Math.sign(a.p[0] - man.p[0]) === sb && Math.abs(a.p[0] - man.p[0]) < 15).sort((a, b) => Math.abs(a.p[0] - man.p[0]) - Math.abs(b.p[0] - man.p[0]))[0];
     const gap = W.ruck && W.ruck.released ? 0 : C.gap;

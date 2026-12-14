@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Line defence: four core policies with variants (Pete): corner–shut and squeeze added (shut in on the man inside your own; squeeze with no corner), man on retires straight back, press goes corner–shut after the touch. 32 Short 12 m out, 16 runs: tries v corner–shut 2, corner–hold 0, man on 0, squeeze 5, press 0, channel 0. Lab drills for all six | D-SHUT-01, D-SQUEEZE-01, D-HOLD-01, D-MANON-01, D-PRESS-01, D-CHANNEL-01 |
 | 2026-12-14 | Level 3 started: 32 Short (Pete): mid fixes and dumps for the link; the link's one option is the opposite middle, who attacks behind their touching middle towards their link's heels; link wraps, dumper splits. Midfield, 16 runs: LM gains 5.6 m v line hold, 4.0 v piston, 5.9 v wave; no breaks; their other middle makes the touch every time. Lab drills added | B-32-SHORT-01 |
 | 2026-12-14 | Square touch rewarded with a slower ruck (Pete): roll delayed 0.6 s (was 0.3). Pick-up about 1.0 s after a square touch v 0.7-0.8 s after a read. Piston 3.3 m a touch; wave and line hold unchanged | C-DUMP-01, D-PISTON-01 |
 | 2026-12-14 | Piston closed off: 3.7 m a touch while it runs (target ~3.5), second touch square 13/16, flat after the third touch with no breaks; third touch stays a read touch (shooter starts from a standstill) | D-PISTON-01 |
