@@ -79,9 +79,9 @@ test('B-ARROWS-01 / D-WAVE-01: a good drive beats the wave', async () => {
   const wave = await driveGain('wave');
   assert.ok(wave >= 50, `wave ${wave.toFixed(0)} m`);
 });
-test('D-PISTON-01: the piston holds a drive to about 30 m', { todo: 'the piston gives about 52 m since receivers attack the pass at pace; its second line must shoot at the pick' }, async () => {
+test('D-PISTON-01: the piston holds a drive to about halfway (20 m gain)', { todo: 'shooters now go on the pick, but the drive still gains about 46 m: nobody can reload in the 0.9 s ruck' }, async () => {
   const piston = await driveGain('piston'), wave = await driveGain('wave');
-  assert.ok(piston < wave && piston <= 40, `wave ${wave.toFixed(0)} m, piston ${piston.toFixed(0)} m`);
+  assert.ok(piston < wave && piston <= 22, `wave ${wave.toFixed(0)} m, piston ${piston.toFixed(0)} m`);
 });
 
 test('C-DUMP-01: getting square is a contest against time', async () => {

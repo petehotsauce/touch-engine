@@ -472,7 +472,13 @@
   "status": "in-new-engine",
   "settings": {
    "hold_back_m": 7.5,
-   "shoot_speed_ms": 6,
+   "shoot_speed_ms": 8,
+   "shooters": 2,
+   "load_x_m": 2.5,
+   "load_back_m": 1,
+   "go_m": 1.5,
+   "go_early_s": 0.4,
+   "shoot_lead_s": 0.3,
    "flat_after_touch": 3,
    "squeeze": 0.3
   }

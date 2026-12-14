@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Piston second line shoots on the pick (Pete): shooters load beside the ruck, start on the half's hands, no reaction delay, chase the runner to the touch. Reaction: a clean catch no longer restarts the 0.3 s. Target (drive to halfway, ~20 m) not met: piston ~46 m, hold ~41 m over 8 seeds | D-PISTON-01, E-REACT-01 |
 | 2026-12-14 | Width in the 3 on 2 (Pete): each extra metre of width gives the receiver about a metre more from the nearest defender; drill takes a width setting; test added | C-ATT-3V2-01 |
 | 2026-12-14 | Receiver attacks the pass at full speed (Pete): 3 on 2 back to 10/10 with the agreed pass speeds (no change to pass speeds needed). Drives now gain more against the piston (~52 m): piston test marked to do | C-ATT-3V2-01, D-PISTON-01 |
 | 2026-12-14 | Winning the ruck is a contest against time (Pete): a defender closing at 3 m/s+ within 0.8 s of the runner getting the ball is square (ruck lost); closing under 1.5 m/s or after 0.8 s, stepped (ruck won); a wrap threat within 3 m makes the biter hesitate. Pressing systems (press, piston) now shoot up to meet the runner; line systems wait in his path. Test added | C-DUMP-01, D-PRESS-01, D-PISTON-01 |

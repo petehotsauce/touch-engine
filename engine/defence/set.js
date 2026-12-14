@@ -23,6 +23,7 @@ export const SET = {
   hesitate: 0.3,    // s
   imminentS: 0.6,   // s: the biter this close (in time) to the carrier means the touch is imminent
   shoot: false,     // the biter shoots up to meet the carrier early (pressing systems), instead of getting into his path and waiting
+  pre: null,        // a system's own move that overrides the shared reads: (W, me, ctx) => want or null
   slot: null,       // a system's own standing position: (W, me, ctx) => { x, y, cap?, face? } or null
 };
 
@@ -62,6 +63,8 @@ export function setDefence(opt = {}) {
     const bp = ballPos(W), face = Math.atan2(bp[1] - me.p[1], bp[0] - me.p[0]);
     const style = C.style === 'zone' ? (bp[1] > 20 ? 'dominant' : 'light') : C.style;
     const to = (x, y, cap) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy), s = Math.min(cap ?? PHY.vmax, d * 3); return d < 0.02 ? { vx: 0, vy: 0, face, style } : { vx: dx / d * s, vy: dy / d * s, face, cap, style }; };
+    // A system's own move that comes before everything else (e.g. the piston's second line), if any.
+    if (C.pre) { const w = C.pre(W, me, { C, bp, face, to, style, roles: roles(W), marks: marks(W) }); if (w) return w; }
     // Offside: back to the line, facing the ball (L-ONSIDE-01). The toucher pulls his corner
     // towards the short side, hips to it, and flips if the ball goes the other way (C-DEF-CORNER-01).
     if (!me.onside) {

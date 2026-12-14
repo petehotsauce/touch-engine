@@ -54,11 +54,14 @@ export function step(W) {
   const wants = {};
   // Reaction time (E-REACT-01): when the ball changes hands, defenders carry on with
   // what they were doing for PHY.react seconds before they respond to it.
-  const bkey = W.ball.state + ':' + (W.ball.who || (W.ball.flight && W.ball.flight.to) || '');
-  if (bkey !== W._bkey) { W._bkey = bkey; W._bchg = W.t; if (W.ball.state === 'hold') W.heldSince = W.t; }
+  // A catch by the man the pass was thrown to is not a new change: they reacted to the pass already.
+  const bkey = (W.ball.state === 'ground' ? 'ground' : 'p') + ':' + (W.ball.who || (W.ball.flight && W.ball.flight.to) || '');
+  if (bkey !== W._bkey) { W._bkey = bkey; W._bchg = W.t; }
+  const hkey = W.ball.state + ':' + (W.ball.who || '');
+  if (hkey !== W._hkey) { W._hkey = hkey; if (W.ball.state === 'hold') W.heldSince = W.t; }
   for (const id of [...W.A, ...W.D]) {
     const pl = W.P[id];
-    if (pl.team === 'D' && W.t - (W._bchg ?? -9) < PHY.react && pl._last) wants[id] = pl._last;
+    if (pl.team === 'D' && W.t - (W._bchg ?? -9) < PHY.react && pl._last && !pl._last.noReact) wants[id] = pl._last;
     else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
     pl._last = { ...wants[id], pass: undefined };
   }
