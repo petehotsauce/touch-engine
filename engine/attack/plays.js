@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay } from './read.js';
+import { readAndPlay, support } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -87,10 +87,20 @@ export function play32Short(W, me) {
       return readAndPlay(W, me, { line: straight });
     }
     const ref = carrier || lm;
-    if (id === 'RL') return to(me, lm.p[0] - (S.wrap_side_m ?? 2.5), Math.max(lm.p[1] + (S.wrap_depth_m ?? 2.5), ref.p[1] + 1)); // wraps round behind LM, inside him
-    if (id === 'RM') return to(me, Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3), ref.p[1] + 1.5); // splits to the outside of their link
-    if (id === 'RW' || id === 'LW' || id === 'LL') return to(me, me.lane ?? me.p[0], ref.p[1] + 2, PHY.vmax, 1.5);
-    return to(me, me.lane ?? me.p[0], ref.p[1] + 3, 6, 1);
+    // Support (C-ATT-SUPPORT-01): everyone matches the carrier's running angle, keeping his place across and
+    // behind; when the wrapper is fed, everyone takes the wrapper's angle and the men outside him angle out
+    // to stay good outside options (the overlap).
+    if (ref.id === 'LM') {
+      if (id === 'RL') return to(me, lm.p[0] - (S.wrap_side_m ?? 2.5), Math.max(lm.p[1] + (S.wrap_depth_m ?? 2.5), ref.p[1] + 1)); // wraps round behind LM, inside him
+      if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) return to(me, tx, ref.p[1] + 1.5); me.mem.split = true; } // splits to the outside of their link, then runs LM's angle
+      return support(W, me, ref);
+    }
+    if (ref.id === 'RL') {
+      const away = Math.sign(ref.p[0] - W.ruck.mark[0]) || -1, mine = Math.sign(me.p[0] - ref.p[0]);
+      if (mine === away) { const k = Math.max(1, Math.round(Math.abs(me.p[0] - ref.p[0]) / (S.outside_gap_m ?? 4))); return support(W, me, ref, [away * Math.max(Math.abs(me.mem.sup && me.mem.sup.c === 'RL' ? me.mem.sup.off[0] : me.p[0] - ref.p[0]), k * (S.outside_gap_m ?? 4)), (S.outside_depth_m ?? 1.5) * k]); }
+      return support(W, me, ref);
+    }
+    return support(W, me, ref);
   }
   // After LM's touch: hold (the scenario ends at the second touch).
   return { vx: 0, vy: 0 };

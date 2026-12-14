@@ -19,6 +19,8 @@ export function committed(W, d, me) {
   if (dist < (RD.bite_m ?? 1.8)) return 'is on him';
   if (dist < (RD.step_in_m ?? 5) && Math.sign(me.p[0] - d.p[0]) * d.v[0] > (RD.step_in_speed_ms ?? 1.5)) return 'steps in';
   if (dist < (RD.hard_corner_m ?? 4) && closing(d, me) > (RD.hard_corner_ms ?? 3)) return 'comes hard';
+  // Chases too hard: coming across at him fast from the side (the non-touching middle cornering hard).
+  if (dist < (RD.chase_m ?? 6) && Math.sign(me.p[0] - d.p[0]) * d.v[0] > (RD.chase_ms ?? 2.5) && Math.abs(me.p[0] - d.p[0]) > 1) return 'chases too hard';
   // Bites in on someone else: moving fast towards the ball, away from the man outside him.
   if (Math.sign(me.p[0] - d.p[0]) * d.v[0] > (RD.bite_in_speed_ms ?? 2) && dist < (RD.bite_in_m ?? 9)) return 'bites in';
   return null;
@@ -66,4 +68,21 @@ export function readAndPlay(W, me, { line, options } = {}) {
     }
   }
   return line ? line(W, me) : { vx: 0, vy: -PHY.vmax };
+}
+
+/**
+ * C-ATT-SUPPORT-01 (Pete, 14 Dec 2026): support players match the ball carrier's running angle, keeping their
+ * place across and behind him, so the shape (and the overlap outside) holds whichever way he runs. When the ball
+ * changes hands, everyone takes the new carrier's angle. `slot`: where this man sits relative to the carrier
+ * when the ball arrives ([dx, dy]); default his own relative position then, at least `depth` behind.
+ */
+export function support(W, me, c, slot) {
+  const SP = (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
+  if (!me.mem.sup || me.mem.sup.c !== c.id) me.mem.sup = { c: c.id, off: slot || [me.p[0] - c.p[0], Math.max(SP.depth_m ?? 1.5, me.p[1] - c.p[1])] };
+  const off = slot || me.mem.sup.off, s = len(c.v[0], c.v[1]), ux = s > 0.5 ? c.v[0] / s : 0, uy = s > 0.5 ? c.v[1] / s : -1;
+  // The carrier's angle; the slot turns with him across, but always stays behind him (never offside for a pass).
+  const tx = c.p[0] + off[0], ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1]);
+  const k = SP.hold_k ?? 1.5, vx = ux * Math.max(s, SP.min_speed_ms ?? 4) + (tx - me.p[0]) * k, vy = uy * Math.max(s, SP.min_speed_ms ?? 4) + (ty - me.p[1]) * k;
+  const v = len(vx, vy) || 1, cap = PHY.vmax;
+  return v > cap ? { vx: vx / v * cap, vy: vy / v * cap } : { vx, vy };
 }

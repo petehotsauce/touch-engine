@@ -36,7 +36,20 @@
    "no_return_s": 1.5,
    "go_line_m": 5,
    "square_m": 1,
-   "used_s": 1.5
+   "used_s": 2.5,
+   "chase_m": 6,
+   "chase_ms": 2.5
+  }
+ },
+ "C-ATT-SUPPORT-01": {
+  "tier": "coaching",
+  "title": "Support players match the carrier's running angle",
+  "status": "in-new-engine",
+  "settings": {
+   "depth_m": 1.5,
+   "depth_min_m": 1,
+   "hold_k": 1.5,
+   "min_speed_ms": 4
   }
  },
  "C-DEF-BLADE-01": {
@@ -619,7 +632,9 @@
    "dummy_m": 4,
    "dummy_hesitate_s": 0.3,
    "beat_mid_m": 1.8,
-   "away_ms": 2
+   "away_ms": 2,
+   "outside_gap_m": 4,
+   "outside_depth_m": 1.5
   }
  }
 }

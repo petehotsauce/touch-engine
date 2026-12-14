@@ -4,7 +4,7 @@ tier: coaching
 title: "Read the defenders' actions (core decision making)"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 1.5 }
+settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 2.5, chase_m: 6, chase_ms: 2.5 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: the decision making in 32 Short should be core to the model"
@@ -21,4 +21,6 @@ Every carrier runs his play's line, its first port of call (for 32 Short: the sp
 
 **First results (32 Short, 12 m out, 16 runs each, tries):** corner–shut 2, corner–hold 0, man on 0, squeeze 7, press 5, channel 0. Common chains: their link steps in, to the dumper; their winger bites in, to the wing; their other middle comes hard, to the wrapper. The hand-coded version of Pete's 32 Short reads (setting hand_coded on B-32-SHORT-01) gave 4, 7, 10, 15, 16, 11: it passed long to the wing whenever their winger was more than 4 m inside his man.
 
-**Beaten defenders (14 Dec 2026):** a defender who committed on the man who passed is beaten for 1.5 s: he counts as gone, not as a trigger, so the receiver carries on (the wrapper beats their other middle instead of passing straight away).
+**Beaten defenders (14 Dec 2026):** a defender who committed on the man who passed is beaten for 2.5 s (from the pass, so through the flight): he counts as gone, not as a trigger, so the receiver carries on (the wrapper beats their other middle instead of passing straight away).
+
+**Chases too hard (Pete, 14 Dec 2026):** a defender within 6 m coming across at the carrier faster than 2.5 m/s (the non-touching middle cornering hard in a corner–shut) has committed: the cue to feed the wrapper on his side.
