@@ -44,7 +44,28 @@
    "pass_window_s": 0.35,
    "step_back_s": 0.5,
    "step_face_s": 0.8,
-   "in_front_m": 0.3
+   "in_front_m": 0.3,
+   "decide_s": 1,
+   "better_m": 1,
+   "decide_margin_m": 0.6,
+   "step_angle_deg": 60
+  }
+ },
+ "C-ATT-SCAN-01": {
+  "tier": "coaching",
+  "title": "Scan for the gap (core running line)",
+  "status": "in-new-engine",
+  "settings": {
+   "on": true,
+   "ahead_m": 15,
+   "across_m": 15,
+   "touchline_m": 0.5,
+   "defender_ms": 5,
+   "heels_behind_m": 2.5,
+   "across_cost": 0.15,
+   "prefer_m": 1.5,
+   "prefer_radius_m": 4,
+   "keep_m": 0.75
   }
  },
  "C-ATT-SUPPORT-01": {

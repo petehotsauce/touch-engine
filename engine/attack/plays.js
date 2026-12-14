@@ -65,7 +65,7 @@ export function play32Short(W, me) {
     if (carrier && carrier.id === id) {
       if (S.hand_coded) return handReads(W, me, P, dRL, dLM);
       const straight = () => ({ vx: 0, vy: -PHY.vmax });
-      if (id === 'LM') return readAndPlay(W, me, { options: ['RM', 'RW', 'RL', 'LL', 'LW'], line: () => {
+      if (id === 'LM') return readAndPlay(W, me, { options: ['RM', 'RW', 'RL', 'LL', 'LW'], prefer: () => [dRL.p[0] - (S.heels_inside_m ?? 0.8), dRL.p[1] - (S.heels_behind_m ?? 2.5)], line: () => {
         // First port of call: the space behind the toucher, aiming for the heels of their link, diving in to score.
         if (me.p[1] <= dRL.p[1] - 0.5) return straight();
         const ax = dRL.p[0] - (S.heels_inside_m ?? 0.8), ay = dRL.p[1] - (S.heels_behind_m ?? 2.5), dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1;
@@ -80,7 +80,8 @@ export function play32Short(W, me) {
         if (far && far.onside && !me.mem.dummy && len(far.p[0] - me.p[0], far.p[1] - me.p[1]) < (S.dummy_m ?? 4) && !far.mem.bit && Math.abs(far.v[0]) < 1) {
           me.mem.dummy = true; far.mem.hes = W.t + (S.dummy_hesitate_s ?? 0.3); W.log('dummy', { who: id, on: far.id });
         }
-        return readAndPlay(W, me, { options: away < 0 ? ['LL', 'LW'] : ['RL', 'RW'], line: () => {
+        // His preference as he comes round: the gap behind their far link (Pete, 14 Dec 2026).
+        return readAndPlay(W, me, { options: away < 0 ? ['LL', 'LW'] : ['RL', 'RW'], prefer: () => far ? [far.p[0] - away * (S.far_heels_inside_m ?? 0.8), far.p[1] - (S.heels_behind_m ?? 2.5)] : null, line: () => {
           if (me.p[1] > dLM.p[1] - 0.5 && Math.abs(me.p[0] - dLM.p[0]) < 3) { const tx = dLM.p[0] + away * (S.beat_mid_m ?? 1.8), ty = dLM.p[1] - 1.5, dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
           // Scanning as he comes round (Pete, 14 Dec 2026): he sees the gap behind their far link and aims for it,
           // at the heels of the far link, as the runner aimed at the heels of the near one.

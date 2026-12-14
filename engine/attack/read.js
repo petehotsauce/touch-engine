@@ -23,7 +23,63 @@ export function committed(W, d, me) {
   if (dist < (RD.chase_m ?? 6) && Math.sign(me.p[0] - d.p[0]) * d.v[0] > (RD.chase_ms ?? 2.5) && Math.abs(me.p[0] - d.p[0]) > 1) return 'chases too hard';
   // Bites in on someone else: moving fast towards the ball, away from the man outside him.
   if (Math.sign(me.p[0] - d.p[0]) * d.v[0] > (RD.bite_in_speed_ms ?? 2) && dist < (RD.bite_in_m ?? 9)) return 'bites in';
+  // The decision point (Pete, 14 Dec 2026): a defender who will be on him within a second on their present
+  // courses (holding his ground or coming out to meet him) forces the call: pass or step, never run into him.
+  if (contact(d, me) < (RD.decide_s ?? 1.0)) return 'closes on him';
   return null;
+}
+
+/**
+ * When defender d gets within touching distance of me on our present courses (s), Infinity if he never does.
+ * Both men's speeds count: a link holding his ground closes as fast as the carrier runs at him.
+ */
+export function contact(d, me) {
+  const rx = d.p[0] - me.p[0], ry = d.p[1] - me.p[1], vx = d.v[0] - me.v[0], vy = d.v[1] - me.v[1], v2 = vx * vx + vy * vy;
+  const reach = PHY.reach + (RD.decide_margin_m ?? 0.6);
+  if (rx * rx + ry * ry <= reach * reach) return 0;
+  if (v2 < 1e-6) return Infinity;
+  // Solve |r + v t| = reach for the first t > 0.
+  const b = rx * vx + ry * vy, c = rx * rx + ry * ry - reach * reach, disc = b * b - v2 * c;
+  if (b >= 0 || disc < 0) return Infinity;
+  return (-b - Math.sqrt(disc)) / v2;
+}
+
+/**
+ * C-ATT-SCAN-01 (Pete, 14 Dec 2026): the carrier scans the defenders in front of him and runs at the best gap,
+ * aiming at the heels of the defenders either side of it (behind them, where a touch can't be made). A gap is
+ * scored by how much room it leaves when he gets there: for every defender, how far he is from the carrier's path
+ * less how far he can run in the time the carrier takes to get there. `prefer`: the play's first port of call,
+ * a point [x, y]; a gap near it is worth a little more, so the play's line wins when the gaps are close. He keeps
+ * scanning: a clearly better gap (more than keep_m) takes over.
+ */
+export function scan(W, me, prefer) {
+  const SC = (R['C-ATT-SCAN-01'] && R['C-ATT-SCAN-01'].settings) || {};
+  const ahead = SC.ahead_m ?? 15, front = W.D.map(id => W.P[id]).filter(d => d.onside && d.p[1] < me.p[1] - (RD.in_front_m ?? 0.3) && me.p[1] - d.p[1] < ahead && Math.abs(d.p[0] - me.p[0]) < (SC.across_m ?? 15));
+  if (!front.length) return { vx: 0, vy: -PHY.vmax };
+  front.sort((a, b) => a.p[0] - b.p[0]);
+  const posts = [{ id: 'L', p: [SC.touchline_m ?? 0.5, me.p[1]] }, ...front, { id: 'R', p: [50 - (SC.touchline_m ?? 0.5), me.p[1]] }];
+  const dv = SC.defender_ms ?? 5, heels = SC.heels_behind_m ?? 2.5;
+  let best = null;
+  for (let i = 0; i < posts.length - 1; i++) {
+    const A = posts[i], B = posts[i + 1];
+    if (B.p[0] - A.p[0] < 2 * PHY.reach) continue; // no gap to speak of
+    const gx = (A.p[0] + B.p[0]) / 2, gy = Math.max(-1, Math.min(A.id.length > 1 ? A.p[1] : 99, B.id.length > 1 ? B.p[1] : 99, me.p[1]) - heels);
+    const dx = gx - me.p[0], dy = gy - me.p[1], L = len(dx, dy) || 1;
+    let room = 99;
+    for (const d of front) {
+      const u = Math.max(0, Math.min(1, ((d.p[0] - me.p[0]) * dx + (d.p[1] - me.p[1]) * dy) / (L * L)));
+      const off = len(me.p[0] + dx * u - d.p[0], me.p[1] + dy * u - d.p[1]);
+      room = Math.min(room, off - PHY.reach - dv * (u * L / PHY.vmax));
+    }
+    let score = room - (SC.across_cost ?? 0.15) * Math.abs(dx); // the long way round costs ground
+    if (prefer) score += (SC.prefer_m ?? 1.5) * Math.max(0, 1 - len(gx - prefer[0], gy - prefer[1]) / (SC.prefer_radius_m ?? 4));
+    const key = A.id + '|' + B.id;
+    if (me.mem.gap === key) score += SC.keep_m ?? 0.75;
+    if (!best || score > best.score) best = { key, gx, gy, score, L, dx, dy };
+  }
+  if (!best) return { vx: 0, vy: -PHY.vmax };
+  if (me.mem.gap !== best.key) { me.mem.gap = best.key; W.log('scan', { who: me.id, gap: best.key.replace(/\bd/g, 'their '), score: +best.score.toFixed(1) }); }
+  return { vx: best.dx / best.L * PHY.vmax, vy: best.dy / best.L * PHY.vmax };
 }
 
 /** Room an attacker has from every defender not in `gone`. */
@@ -39,7 +95,7 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
  * The carrier's decision. line: (W, me) => want, his play's first port of call. options: attacker ids in the
  * play's order of preference (default: everyone). Returns a want; a pass carries `pass`.
  */
-export function readAndPlay(W, me, { line, options } = {}) {
+export function readAndPlay(W, me, { line, prefer, options } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
   // as gone when he looks for the free man.
@@ -59,7 +115,9 @@ export function readAndPlay(W, me, { line, options } = {}) {
   if (me.p[1] < (RD.go_line_m ?? 5) && !square) return { vx: 0, vy: -PHY.vmax };
   if (onMe) {
     const back = me.mem.from && W.t - (me.mem.fromT ?? -9) < (RD.no_return_s ?? 1.5) ? me.mem.from : null; // not straight back to the man who just passed to him
-    const g = new Set(gone.keys()), pool = (options || W.A).filter(id => id !== me.id && id !== back && W.P[id]);
+    // A defender who only closes on him (holding his ground, coming out to meet him) hasn't left anyone: he still
+    // counts against the receivers, so the pass goes only if he is truly on the carrier; else the step.
+    const g = new Set([...gone.entries()].filter(e => e[1] !== 'closes on him').map(e => e[0])), pool = (options || W.A).filter(id => id !== me.id && id !== back && W.P[id]);
     const open = pool.map(id => W.P[id]).filter(a => a.p[1] >= me.p[1] + (RD.behind_m ?? 0.3) && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < (RD.receiver_max_m ?? 20) && laneClear(W, me, a, g) && room(W, a, g) > (RD.open_m ?? 2.5));
     // The man the committed defender left: on the side he came from (the nearest committed defender), then the play's order.
     // The read he makes first is the defender he is looking at (Pete, 14 Dec 2026): the committed defender most
@@ -67,12 +125,19 @@ export function readAndPlay(W, me, { line, options } = {}) {
     // then the nearest.
     const [did, why] = [...gone.entries()].filter(e => trig(e[1])).sort((x, y) => (ang(x[0]) - ang(y[0])) || (len(W.P[x[0]].p[0] - me.p[0], W.P[x[0]].p[1] - me.p[1]) - len(W.P[y[0]].p[0] - me.p[0], W.P[y[0]].p[1] - me.p[1])))[0];
     const from = Math.sign(W.P[did].p[0] - me.p[0]) || 1, order = id => pool.indexOf(id);
-    open.sort((x, y) => ((Math.sign(y.p[0] - me.p[0]) === from) - (Math.sign(x.p[0] - me.p[0]) === from)) || order(x.id) - order(y.id));
-    const pick = open[0];
+    // A defender who only closes on him has left no side open: then the play's order decides.
+    const side = why === 'closes on him' ? () => 0 : a => Math.sign(a.p[0] - me.p[0]) === from;
+    open.sort((x, y) => (side(y) - side(x)) || order(x.id) - order(y.id));
+    // Only pass to a man better off than him (C-ATT-READ-01, 14 Dec 2026): at least better_m more room than the
+    // carrier has from the defender he is reading, or the pass just moves the problem (and ping-pongs).
+    const myRoom = len(W.P[did].p[0] - me.p[0], W.P[did].p[1] - me.p[1]);
+    const pick = open.find(a => room(W, a, g) > myRoom + (RD.better_m ?? 1));
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
-    const dd = W.P[did], dist = len(dd.p[0] - me.p[0], dd.p[1] - me.p[1]), cl = Math.max(0.5, closing(dd, me) - closing({ v: [-me.v[0], -me.v[1]], p: me.p }, dd) * 0);
-    const ttc = Math.max(0, dist - PHY.reach) / Math.max(1, cl + Math.max(0, -me.v[1]) * Math.max(0, (me.p[1] - dd.p[1]) / (dist || 1)));
+    // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).
+    const dd = W.P[did], dist = len(dd.p[0] - me.p[0], dd.p[1] - me.p[1]), ux = (dd.p[0] - me.p[0]) / (dist || 1), uy = (dd.p[1] - me.p[1]) / (dist || 1);
+    const cl = Math.max(1, closing(dd, me) + me.v[0] * ux + me.v[1] * uy);
+    const ttc = Math.max(0, dist - PHY.reach) / cl;
     const across = Math.abs(dd.v[0]) > Math.abs(dd.v[1]); // chasing across (back of him) or square at him (his face)
     const stepWin = across ? (RD.step_back_s ?? 0.5) : (RD.step_face_s ?? 0.8);
     if (pick && ttc < (RD.pass_window_s ?? 0.35)) { /* too late even to pass: take the touch */ }
@@ -86,12 +151,16 @@ export function readAndPlay(W, me, { line, options } = {}) {
     // his momentum if he is chasing across, outside his far shoulder if he is square.
     if (!pick && !me.mem.stepped && ttc >= stepWin) {
       me.mem.stepped = true;
-      const sd = across ? -Math.sign(dd.v[0]) || 1 : -(Math.sign(dd.p[0] - me.p[0]) || 1);
+      // Step hard (Pete, 14 Dec 2026): a big lateral plant, mostly across, then on.
+      const sd = across ? -Math.sign(dd.v[0]) || 1 : -(Math.sign(dd.p[0] - me.p[0]) || 1), sa = (RD.step_angle_deg ?? 60) * Math.PI / 180;
       W.log('step', { who: me.id, on: did, kind: across ? 'behind him' : 'across his face', ttc: +ttc.toFixed(2) });
-      return { vx: sd * PHY.vmax * 0.8, vy: -PHY.vmax * 0.6, cut: true };
+      return { vx: sd * PHY.vmax * Math.sin(sa), vy: -PHY.vmax * Math.cos(sa), cut: true };
     }
   }
   if (me.mem.stepped && me.cutUntil) return { vx: me.v[0], vy: me.v[1] };
+  // No read on: he runs. With scanning on (C-ATT-SCAN-01) he runs at the best gap, the play's line his preference.
+  const SC = (R['C-ATT-SCAN-01'] && R['C-ATT-SCAN-01'].settings) || {};
+  if (SC.on !== false) return scan(W, me, prefer ? prefer(W, me) : null);
   return line ? line(W, me) : { vx: 0, vy: -PHY.vmax };
 }
 

@@ -4,7 +4,7 @@ tier: coaching
 title: "Read the defenders' actions (core decision making)"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 2.5, chase_m: 6, chase_ms: 2.5, look_deg: 45, look_m: 6, pass_window_s: 0.35, step_back_s: 0.5, step_face_s: 0.8, in_front_m: 0.3 }
+settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 2.5, chase_m: 6, chase_ms: 2.5, look_deg: 45, look_m: 6, pass_window_s: 0.35, step_back_s: 0.5, step_face_s: 0.8, in_front_m: 0.3, decide_s: 1.0, better_m: 1, decide_margin_m: 0.6, step_angle_deg: 60 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: the decision making in 32 Short should be core to the model"
@@ -28,3 +28,7 @@ Every carrier runs his play's line, its first port of call (for 32 Short: the sp
 **The defender he is looking at (Pete, 14 Dec 2026):** a defender biting in right in front of the carrier (within 45 degrees of his run and 6 m) is a trigger, and the first read: the easiest, the carrier slips the pass to the man outside him (32 Short: their touching-side link bites in, slip it to the dumper). With several defenders committed, he reads the one most straight ahead first.
 
 **Pass or step (Pete, 14 Dec 2026):** the window is the time before the committed defender reaches him. A slip pass needs at least 0.35 s; a step needs more: 0.5 s across the back of a man chasing across, 0.8 s across the face of a man coming square. With a free man and time to pass, he passes; with nobody free, he steps (a planted cut, E-HIPS-01) if the window allows; otherwise he takes the touch. Only defenders in front of him trigger a read: one chasing from behind is beaten while he keeps running.
+
+**The decision point (Pete, 14 Dec 2026: against corner–hold the wrapper got too close; he should step harder or earlier, or pass):** a defender who will be within touching distance (reach plus 0.6 m) within 1.0 s on their present courses has committed on him ('closes on him'), even if he is only holding his ground or coming out to meet him. Both men's speeds count, here and in the pass and step windows: a link standing still closes as fast as the carrier runs at him. So the carrier makes his call a second out: pass if a man is free, otherwise step if the window allows. The step is a hard plant, 60 degrees off straight (was about 53), mostly across.
+
+**Only to a man better off (14 Dec 2026):** he passes only to a free man with at least 1 m more room (from every defender who has not committed) than he has from the defender he is reading. Otherwise the pass just moves the problem: with the decision point, carriers passed it back and forth against press until it was intercepted.

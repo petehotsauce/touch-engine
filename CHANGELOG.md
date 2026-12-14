@@ -4,6 +4,8 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Scanning is core (Pete): every carrier runs at the best gap in front of him, at the heels of the defenders either side, re-scanning as he goes; the play's line is a preference. Decision point (Pete: the wrapper got too close against corner–hold): a defender who will be within touching distance inside 1 s on present courses forces the call, pass or a harder step (60 degrees); passes only to a man with 1 m more room than the carrier. 32 Short tries: corner–shut 14, corner–hold 12, man on 16, squeeze 14, press 9, channel 10 | C-ATT-SCAN-01, C-ATT-READ-01 |
+| 2026-12-14 | Wrapper aims at the gap behind their far link; passes to a man coming round lead him forward and across (E-PASS-04). Tries: corner–hold 9, channel 10 | B-32-SHORT-01, E-PASS-04 |
 | 2026-12-14 | Defenders start cornering as they drop for the imminent touch, not straight back (Pete): the line drifts about 4 m towards the corner by the line. 32 Short tries: corner–shut 14, corner–hold 4, man on 16, squeeze 12, press 8, channel 2 | C-DEF-CORNER-01 |
 | 2026-12-14 | Everyone corners on the touch (Pete): the whole line retires on the toucher's angle towards his corner. 32 Short tries: corner–shut 16, corner–hold 5, man on 16, squeeze 12, press 16, channel 6 | C-DEF-CORNER-01 |
 | 2026-12-14 | Links and wingers on both sides corner (Pete), starting as they drop for the imminent touch (about 3 m out by the line); 32 Short tries: corner–shut 16, corner–hold 13, man on 16, squeeze 12, press 13, channel 15 | C-DEF-CORNER-01 |
