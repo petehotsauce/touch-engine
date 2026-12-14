@@ -71,7 +71,19 @@ export function play32Short(W, me) {
         return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
       } });
       if (id === 'RM') return readAndPlay(W, me, { options: ['RW'], line: straight });
-      if (id === 'RL') return readAndPlay(W, me, { options: ['LL', 'LW'], line: straight });
+      if (id === 'RL') {
+        // The dummy half fed the wrap (Pete, 14 Dec 2026): carries on away from the ruck, beats their other middle
+        // on his outside, and either forces their far link to shut (then the 3 v 2: to our link or wing) or, if
+        // the link stays out, scores. A dummy to our link can fix their link when he is holding.
+        const away = Math.sign(me.p[0] - W.ruck.mark[0]) || -1, far = P['d' + (away < 0 ? 'LL' : 'RL')];
+        if (far && far.onside && !me.mem.dummy && len(far.p[0] - me.p[0], far.p[1] - me.p[1]) < (S.dummy_m ?? 4) && !far.mem.bit && Math.abs(far.v[0]) < 1) {
+          me.mem.dummy = true; far.mem.hes = W.t + (S.dummy_hesitate_s ?? 0.3); W.log('dummy', { who: id, on: far.id });
+        }
+        return readAndPlay(W, me, { options: away < 0 ? ['LL', 'LW'] : ['RL', 'RW'], line: () => {
+          if (me.p[1] > dLM.p[1] - 0.5 && Math.abs(me.p[0] - dLM.p[0]) < 3) { const tx = dLM.p[0] + away * (S.beat_mid_m ?? 1.8), ty = dLM.p[1] - 1.5, dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
+          return { vx: away * (S.away_ms ?? 2), vy: -PHY.vmax };
+        } });
+      }
       return readAndPlay(W, me, { line: straight });
     }
     const ref = carrier || lm;

@@ -4,7 +4,7 @@ tier: block
 title: "32 Short"
 fit_ref: null
 scope: { phases: [midfield], roles: [attack], defences: [all] }
-settings: { fix_outside_m: 1.5, half_heels_m: 1.5, runner_side_m: 2.5, strike_depth_m: 3, catch_behind_m: -0.5, catch_inside_m: 1.5, flight_s: 0.25, heels_inside_m: 0.8, heels_behind_m: 2.5, wrap_side_m: 2.5, wrap_depth_m: 2.5, split_m: 6, split_outside_m: 2.5, hard_corner_ms: 3, hard_corner_m: 4, step_in_m: 5, step_in_speed_ms: 1.5, bit_in_m: 4, wrap_space_m: 3, hand_coded: false }
+settings: { fix_outside_m: 1.5, half_heels_m: 1.5, runner_side_m: 2.5, strike_depth_m: 3, catch_behind_m: -0.5, catch_inside_m: 1.5, flight_s: 0.25, heels_inside_m: 0.8, heels_behind_m: 2.5, wrap_side_m: 2.5, wrap_depth_m: 2.5, split_m: 6, split_outside_m: 2.5, hard_corner_ms: 3, hard_corner_m: 4, step_in_m: 5, step_in_speed_ms: 1.5, bit_in_m: 4, wrap_space_m: 3, hand_coded: false, dummy_m: 4, dummy_hesitate_s: 0.3, beat_mid_m: 1.8, away_ms: 2 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026; Lions playbook 32 Short"
@@ -24,3 +24,5 @@ From a 32 (our middle dumps for our link): the middle (RM) accelerates into the 
 **In the model:** a defender "steps in" when he is onside, within 1.8 m of the carrier, or within 5 m and coming across at him at more than 1.5 m/s; a winger has "bitten in" when he is more than 4 m inside his man or moving in at more than 1.5 m/s; "corners very hard" = closing on the runner at more than 3 m/s within 4 m. Every pass goes only to a man at least 0.3 m behind the passer. Each read is logged ("read" in the lab).
 
 **Now on the core read (C-ATT-READ-01, Pete: the decision making should be core to the model):** the play gives each carrier his line and his order of options (LM: the dumper, the wing, the wrapper, our left link, our left wing; the dumper: the wing; the wrapper: our left link, our left wing); the core read decides when and to whom.
+
+**The wrapper (Pete, 14 Dec 2026):** the dummy half fed the wrap carries on running away from the ruck, beats their other middle on his outside, and either forces their far link to shut (then the 3 v 2: to our link or wing) or, if the link stays out, scores. A dummy to our link when their link is holding makes him hesitate (0.3 s). A defender who has already committed on the passer (their middle who came hard at LM) is beaten: he no longer triggers a pass (C-ATT-READ-01).

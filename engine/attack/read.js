@@ -42,7 +42,9 @@ export function readAndPlay(W, me, { line, options } = {}) {
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
   // as gone when he looks for the free man.
   const gone = new Map();
-  for (const id of W.D) { const why = committed(W, W.P[id], me); if (why) gone.set(id, why); }
+  // A defender who has already committed on the man who passed to him is beaten: he counts as gone, not as a trigger.
+  const used = W._readUsed && W.t - W._readUsed.t < (RD.used_s ?? 1.5) ? W._readUsed.ids : new Set();
+  for (const id of W.D) { if (used.has(id)) { gone.set(id, 'bites in'); continue; } const why = committed(W, W.P[id], me); if (why) gone.set(id, why); }
   const onMe = [...gone.values()].some(w => w !== 'bites in');
   // Close to the line with nobody square in front of him: he goes for it (dives when it is on).
   const square = W.D.some(id => { const d = W.P[id]; return d.onside && d.p[1] < me.p[1] && Math.abs(d.p[0] - me.p[0]) < (RD.square_m ?? 1.0) && me.p[1] - d.p[1] < 2.5; });
@@ -59,6 +61,7 @@ export function readAndPlay(W, me, { line, options } = {}) {
     if (pick) {
       if (!me.mem.read || me.mem.read !== pick.id) { me.mem.read = pick.id; W.log('read', { who: me.id, why: `${did.replace(/^d/, 'their ')} ${why}: to ${pick.id}`, to: pick.id }); }
       pick.mem.from = me.id; pick.mem.fromT = W.t;
+      W._readUsed = { t: W.t, ids: new Set([...gone.entries()].filter(e => e[1] !== 'bites in').map(e => e[0])) };
       return { vx: 0, vy: -PHY.vmax, pass: pick.id };
     }
   }

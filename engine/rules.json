@@ -35,7 +35,8 @@
    "open_m": 2.5,
    "no_return_s": 1.5,
    "go_line_m": 5,
-   "square_m": 1
+   "square_m": 1,
+   "used_s": 1.5
   }
  },
  "C-DEF-BLADE-01": {
@@ -614,7 +615,11 @@
    "step_in_speed_ms": 1.5,
    "bit_in_m": 4,
    "wrap_space_m": 3,
-   "hand_coded": false
+   "hand_coded": false,
+   "dummy_m": 4,
+   "dummy_hesitate_s": 0.3,
+   "beat_mid_m": 1.8,
+   "away_ms": 2
   }
  }
 }
