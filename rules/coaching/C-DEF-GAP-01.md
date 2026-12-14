@@ -7,7 +7,7 @@ scope: { phases: [line], roles: [defence], defences: [all] }
 settings: { gap_share: 0.5, off_line_m: { M: 1.0, L: 2.5, W: 3.5 } }
 exceptions: []
 tests: []
-source: "Touch Screen and England Touch, see research/defence-sources.md; 14 Dec 2026"
+source: "Touch Screen, see research/defence-sources.md; 14 Dec 2026"
 since: null
 status: in-new-engine
 ---

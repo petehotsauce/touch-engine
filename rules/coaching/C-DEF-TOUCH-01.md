@@ -7,7 +7,7 @@ scope: { phases: [line], roles: [defence], defences: [all] }
 settings: {}
 exceptions: []
 tests: []
-source: "Touch Screen and England Touch, see research/defence-sources.md; 14 Dec 2026"
+source: "Touch Screen, see research/defence-sources.md; 14 Dec 2026"
 since: null
 status: not-modelled
 ---

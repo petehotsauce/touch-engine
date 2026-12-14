@@ -1,22 +1,5 @@
 # Defence research notes (started 14 Dec 2026)
 
-## What the sources say, in numbers (summary)
-
-| Question | Answer from the sources | Source |
-| --- | --- | --- |
-| Where does a set defender stand? | **In the gap** on the inside of his man, not in front of him; responsible for his man, positioned in the channel | Touch Screen: Pre & Post Touch; Channel Defence; Pulling a Corner |
-| How far off the onside line? | Middles about **1 m**; links **2-4 m** (4 m in a channel defence); wingers **3-4 m** (about halfway to the 7 m line when defending the try line) | Touch Screen: Channel Defence (Origin ~1 m, link ~4 m); Defending as a Winger |
-| How fast does the line come up? | **Line defence: it doesn't rush.** Step off the line and hold; show the gap; reach in late when the carrier is about level. England Touch: don't rush off your line. **Press / midfield: shoot** to make touches beyond the attack's 7 m; 4 up on touch 1 | Touch Screen: Pre & Post Touch; Press Defence; Midfield Defence; England Touch: Effecting the Touch |
-| When can they retreat? | When the touch is **imminent**; referee drill uses the defender reaching **6 m** as the imminent point; aim to be onside as the ball is played | Touch Screen: Pre & Post Touch; TFA referee grids and drills |
-| What does the toucher do? | Inside-hand touch; **pulls a corner** to the short side (3 v 3 short side, 4 v 3 open side), sharp for elite, hard (45°, 5 m back) against a sweeper or in shut-down; eye on the ball; **flips** 180° if the ball goes away; calls **release** about 1.5 m from the half | Touch Screen: Pulling a Corner; Skateboard; Body Positioning; England Touch: Corner/Shut |
-| Body shape of the open side | Tight in the gaps, hips turned **about 45° out** towards the pass that is left | Touch Screen: Body Positioning |
-| Touch style | Midfield: dominant touch (square, body weight) to slow the roll ball; on the line: light touch, upright, already retreating | Touch Screen: Don't do this when defending your try line |
-
-Not found anywhere: wave and piston as named systems (they are the Lions' own terms, defined in the playbook); measured line speeds. Video measurement was not possible from the broadcast footage in these breakdowns: the cameras are behind the play and zoomed, with no pitch lines in shot (Touch Screen says so too). Measuring needs a wide, high camera with the lines visible, such as your own filmed games.
-
-
-Sources read for level 1 (defensive policies). Paraphrased; short quotes only. Each note ends with what it means for the engine.
-
 ## Touch Screen: Pre & Post Touch (line defence)
 https://www.youtube.com/watch?v=tTpujWY4uqs (10 min, transcript read)
 
@@ -99,14 +82,6 @@ https://www.youtube.com/watch?v=A1dlvCZDVw8 (transcript read)
 
 Engine: hip angle of set open-side defenders about 45° outwards from facing up-field (instead of square); toucher's hips towards his corner at the touch (inside-hand touch). With E-REACH-02 (180° arc) a 45° turn still lets them reach in.
 
-## England Touch: Corner / Shut defence policy (PDF)
-https://www.englandtouch.org.uk/media/wp-content/uploads/2016/07/Corner-and-Shut-defence-Policy.pdf
-
-- Shut-down defence about 20 m out. Short side = the side with fewer defenders. The short-side defenders, including the toucher, **retreat 5 m at roughly 45° towards the corner** (try line meets touchline).
-- If the toucher can't come back up to touch his man, he calls **"shut"**: the long-side defenders leave their men and each blitzes the man covered by the defender on his inside; the attacking winger is left free, so the only option is a long risky pass. A shutter who makes a touch pulls a corner himself.
-
-Engine: shut-down policy for level 1: corner = 5 m back at 45° (a hard corner; Touch Screen prefers sharper for elite); 'shut' call → each long-side defender takes the man inside his own.
-
 ## Touch Screen: Being Big when defending your line
 https://www.youtube.com/watch?v=kuN-3-FAxSM (transcript read)
 
@@ -144,3 +119,58 @@ https://www.youtube.com/watch?v=u9RC9M6YiUQ (transcript read)
 - A deliberate dominant touch can be used to slow a second-phase ruck or buy a beaten middle time (risking a penalty).
 
 Engine: links to C-DUMP-01 (winning the ruck). A 'dominant' touch (square, body weight) slows the roll ball but costs the toucher his retreat start (from standstill, hips forward); a 'light' touch keeps the retreat. Midfield defences use dominant touches, line defences light ones.
+
+## Touch Screen: Double Touch (line defence)
+https://www.youtube.com/watch?v=sWSh6Mia2qY (transcript read)
+
+- Against a middle-middle sweeper set-up: the up middle reads the sweep starting, and **shuffles across to make the touch on the other middle**, while the middle who would have been touched drops back early (the touch is imminent) towards onside. The sweeper then sweeps into a defender who is already onside, so it's 3 v 3 man-on.
+- It only works if the dropping middle gets back urgently when it's called; holding too long leaves him offside.
+- Attack's answers: split hard after the dump and go 4 v 3 open side, or gun it short side from dummy half.
+
+Engine: a sweeper read for level 1: up middle switches his touch to the other middle; the other drops early.
+
+## Touch Screen: Active Links
+https://www.youtube.com/watch?v=s0Ed-ZqJv9o (transcript read)
+
+- When the attack's links are its main ball players (in most play-the-balls, e.g. fading a 32 with a scoop), the **defending link makes the touch** and signals his middles to drop back. Only one attacker is left outside (1 v 1 with the winger), so the link pulls corner, mirroring the dumper.
+- The middles gain about **3-5 m** of extra distance from the ball ("a 4 m head start"), are onside much sooner, step up off the line and go man-on; wingers man-on each other.
+- If the attacking link bounces out instead of dumping, the defending link chases (his body is already turned for it) and with no dummy half the middle steps up.
+- Risk: a punish leaves a long short side to cover. Needs the open side in sync, or their link drifts into the channel as in a shut-down.
+
+Engine: active-link policy (with the Man On video): link touches on middle-link dumps, middles drop early, then man-on.
+
+
+## Other sources read (appendix, not used)
+
+- England Touch, Effecting the Touch: touch in front of the carrier; near your own line, inside arm on his outside shoulder and hips towards your line; don't rush off your line.
+- England Touch, Core skills and principles: move forward to deny time and space; retire 7 m (10 m for a penalty).
+- Touch Football Australia referee drills: the touch is treated as imminent when the defender reaches 6 m.
+- Touch Football History, tactics: early one-on-one marking; the squeeze (three middles sliding, far winger free).
+
+### What the sources say, in numbers (summary)
+
+| Question | Answer from the sources | Source |
+| --- | --- | --- |
+| Where does a set defender stand? | **In the gap** on the inside of his man, not in front of him; responsible for his man, positioned in the channel | Touch Screen: Pre & Post Touch; Channel Defence; Pulling a Corner |
+| How far off the onside line? | Middles about **1 m**; links **2-4 m** (4 m in a channel defence); wingers **3-4 m** (about halfway to the 7 m line when defending the try line) | Touch Screen: Channel Defence (Origin ~1 m, link ~4 m); Defending as a Winger |
+| How fast does the line come up? | **Line defence: it doesn't rush.** Step off the line and hold; show the gap; reach in late when the carrier is about level. **Press / midfield: shoot** to make touches beyond the attack's 7 m; 4 up on touch 1 | Touch Screen: Pre & Post Touch; Press Defence; Midfield Defence |
+| When can they retreat? | When the touch is **imminent**; aim to be onside as the ball is played. No distance given (the 'What is an imminent touch?' video has no transcript) | Touch Screen: Pre & Post Touch |
+| What does the toucher do? | Inside-hand touch; **pulls a corner** to the short side (3 v 3 short side, 4 v 3 open side): sharp (more straight back) so he can recover, hard only against a sweeper; eye on the ball; **flips** 180° if the ball goes away; calls **release** about 1.5 m from the half | Touch Screen: Pulling a Corner; Skateboard; Body Positioning |
+| Body shape of the open side | Tight in the gaps, hips turned **about 45° out** towards the pass that is left | Touch Screen: Body Positioning |
+| Who touches | Against middle-link dumps the defending **link** can make the touch (active link) so the middles drop early and gain 3-5 m; against a middle-middle sweeper the up middle switches to the other middle (double touch) | Touch Screen: Active Links; Man On; Double Touch |
+| Touch style | Midfield: dominant touch (square, body weight) to slow the roll ball; on the line: light touch, upright, already retreating | Touch Screen: Don't do this when defending your try line |
+
+**Source policy (Pete, 14 Dec 2026): numbers and rules come from Touch Screen only.** Other sources read are kept in the appendix for reference and are not used.
+
+Not found in Touch Screen: wave and piston as named systems (they are the Lions' own terms, defined in the playbook); measured line speeds. Video measurement was not possible from the broadcast footage in these breakdowns: the cameras are behind the play and zoomed, with no pitch lines in shot (Touch Screen says so too). Measuring needs a wide, high camera with the lines visible, such as your own filmed games.
+
+
+Sources read for level 1 (defensive policies). Paraphrased; short quotes only. Each note ends with what it means for the engine.
+
+### England Touch: Corner / Shut defence policy (PDF)
+https://www.englandtouch.org.uk/media/wp-content/uploads/2016/07/Corner-and-Shut-defence-Policy.pdf
+
+- Shut-down defence about 20 m out. Short side = the side with fewer defenders. The short-side defenders, including the toucher, **retreat 5 m at roughly 45° towards the corner** (try line meets touchline).
+- If the toucher can't come back up to touch his man, he calls **"shut"**: the long-side defenders leave their men and each blitzes the man covered by the defender on his inside; the attacking winger is left free, so the only option is a long risky pass. A shutter who makes a touch pulls a corner himself.
+
+Engine: shut-down policy for level 1: corner = 5 m back at 45° (a hard corner; Touch Screen prefers sharper for elite); 'shut' call → each long-side defender takes the man inside his own.

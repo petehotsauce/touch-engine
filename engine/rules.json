@@ -31,7 +31,6 @@
   "status": "in-new-engine",
   "settings": {
    "corner_deg": 30,
-   "hard_corner_deg": 45,
    "release_m": 1.5
   }
  },

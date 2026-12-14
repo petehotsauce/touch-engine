@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Research limited to Touch Screen (Pete): other sources moved to an appendix and dropped from the rules; Double Touch and Active Links added | research, C-DEF-* |
 | 2026-12-14 | Defence research (Touch Screen, England Touch, TFA): set defence now stands in the gaps, off the line by role, holds instead of coming up, toucher pulls a corner, open side bladed | C-DEF-GAP-01, C-DEF-CORNER-01, C-DEF-BLADE-01, C-DEF-TOUCH-01, C-DEF-MARK-01 |
 | 2026-12-14 | Proposed: diving for the line (Pete). Research notes on defence started (research/defence-sources.md) | E-DIVE-01 |
 | 2026-12-14 | New engine started: physics, ball, world, level 1 set defence, basic attack, drills, 8 tests, lab page. Rule files fixed to valid YAML; engine reads its settings from them. 3 on 2 trigger tightened (step in from 3 m at 2 m/s) | E-*, L-*, C-DEF-MARK-01, C-ATT-FIX-01, C-DEF-RETIRE-01, C-ATT-3V2-01, C-DUMP-01 |

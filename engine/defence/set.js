@@ -5,7 +5,7 @@
 // Individual systems (wave, pistons, ...) will be built on top of this.
 import { PHY, len, dirFactor, inFront, clamp } from '../physics.js';
 
-// Values from the research notes (research/defence-sources.md), mostly Touch Screen and England Touch.
+// Values from the research notes (research/defence-sources.md): Touch Screen only (Pete, 14 Dec 2026).
 export const SET = {
   // Post-touch: stand in the gap on the inside of your man, a step off the line (Pre & Post Touch; Channel Defence).
   gap: 0.5,         // share of the way from your man to the next attacker inside him (0.5 = middle of the gap)
@@ -14,7 +14,7 @@ export const SET = {
   lineSpeed: 3.0,   // press only: how fast the line comes up once the ball is played (m/s)
   meet: 1.5,        // press only: stop coming up about this far in front of your man
   blade: 45,        // degrees: open-side defenders turn their hips outwards, towards the pass that is left (Body Positioning)
-  corner: 30,       // degrees off straight back that the toucher pulls towards the short-side corner (sharp corner; England Touch: 45)
+  corner: 30,       // degrees off straight back that the toucher pulls towards the short-side corner (a sharp corner, so he can recover)
   doubt: 0.25,      // s: when two defenders' times to the carrier are this close, the outside one hesitates
   hesitate: 0.3,    // s: how long a hesitation lasts
   imminent: 1.6,    // m: a touch is imminent when the biting defender is this close
