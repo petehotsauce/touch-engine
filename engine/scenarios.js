@@ -3,6 +3,7 @@ import { createWorld, run } from './world.js';
 import { setDefence } from './defence/set.js';
 import { basicAttack, shouldDive, driveAttack } from './attack/basic.js';
 import { SYSTEMS } from './defence/systems.js';
+import { play32Short } from './attack/plays.js';
 
 const A = (id, x, y, o = {}) => ({ id, team: 'A', p: [x, y], lane: x, brain: basicAttack, ...o });
 const D = (id, x, y, o = {}) => ({ id, team: 'D', p: [x, y], brain: setDefence(o.cfg), ...o });
@@ -45,5 +46,17 @@ export const driveSet = (seed = 1, { system = 'hold', start = 63, back = 7 } = {
   return createWorld({ seed, onY: start - back, ball: 'LM', players: [
     ...ids.map((id, i) => ({ id, team: 'A', p: [xs[i] + j(i), (id === 'LM' ? start : start + 1.5) + j(i + 9)], lane: xs[i], brain: driveAttack })),
     ...ids.map((id, i) => ({ id: 'd' + id, team: 'D', p: [xs[i] + 1 + j(i + 20), start - back], brain: SYSTEMS[system].make() })),
+  ] });
+};
+
+/** B-32-SHORT-01 (Pete, 14 Dec 2026): our right middle fixes and dumps for our link in the 32 channel; the link
+ * passes to the opposite middle, who attacks the space behind their touching middle towards their link's heels.
+ * Midfield, 6 a side, the defence set 7 m back in the given system. Read the result at the second touch. */
+export const play32 = (seed = 1, { system = 'hold', y = 42 } = {}) => {
+  const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
+  const at = { LW: [5, 2], LL: [13, 2], LM: [21, 3], RM: [29, 0], RL: [37, 2], RW: [45, 2] };
+  return createWorld({ seed, onY: y - 7, ball: 'RM', players: [
+    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain: play32Short })),
+    ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] + 1 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
 };

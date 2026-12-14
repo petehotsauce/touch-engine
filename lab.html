@@ -62,7 +62,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
 </main>
 
 <script type="module">
-import { runScenario, threeOnTwo, fix32, diveDrill, driveSet } from './engine/scenarios.js';
+import { runScenario, threeOnTwo, fix32, diveDrill, driveSet, play32 } from './engine/scenarios.js';
 {
 const DRILLS = [
   { id: '3v2', name: '3 on 2', what: 'The middle runs at the line. When a defender bites he gives it to the open man, who attacks the pass at full speed (C-ATT-3V2-01).', make: threeOnTwo },
@@ -73,6 +73,7 @@ const DRILLS = [
   { id: 'diveon', name: 'Dive: on the line', what: 'The defender stands on his try line. The carrier dives ball first; the defender can only react after the dive, so the ball is down first (E-DIVE-01).', make: s => diveDrill(s, { off: 0 }) },
   { id: 'diveoff', name: 'Dive: off the line', what: 'The defender stands 2 m off his line, so he meets the carrier before the dive is on (Touch Screen: get off the line).', make: s => diveDrill(s, { off: 2 }) },
   ...['hold', 'press', 'wave', 'piston'].map(k => ({ id: 'drive-' + k, name: 'Drive v ' + ({ hold: 'line hold', press: 'press', wave: 'wave', piston: 'piston' })[k], what: 'A three-man drive from our own 7 m line against the ' + k + ' defence. Roles rotate: the dumper comes forward behind the carrier to be the next half; the half passes and wraps round the runner to strike outside him next. The runner times his strike to take it level with the ball and keeps hitting the hole the toucher left. Targets (Pete): the piston gives about 3.5 m a touch for three touches; a good drive beats the wave more than 75% of the time.', make: s => driveSet(s, { system: k }) })),
+  ...['hold', 'piston', 'wave'].map(k => ({ id: 'drive32-' + k, name: '32 Short v ' + ({ hold: 'line hold', piston: 'piston', wave: 'wave' })[k], what: 'Our right middle fixes in the 32 channel and dumps for our link. The link has one option: the opposite middle, who attacks the space behind their touching middle, aiming for the heels of their link. The link wraps round behind him; the dumper splits (B-32-SHORT-01).', make: s => play32(s, { system: k }) })),
 ];
 const WORDS = {
   bite: e => `${e.who} bites on ${e.on}`, hesitate: e => `${e.who} hesitates`, stepin: e => `${e.who} steps in for ${e.for}`,

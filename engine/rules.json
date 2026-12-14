@@ -552,5 +552,24 @@
    "hole_max_m": 3,
    "edge_m": 10
   }
+ },
+ "B-32-SHORT-01": {
+  "tier": "block",
+  "title": "32 Short",
+  "status": "in-new-engine",
+  "settings": {
+   "fix_outside_m": 1.5,
+   "half_heels_m": 1.5,
+   "runner_side_m": 2.5,
+   "strike_depth_m": 3,
+   "catch_behind_m": -0.5,
+   "catch_inside_m": 1.5,
+   "flight_s": 0.25,
+   "heels_inside_m": 0.8,
+   "heels_behind_m": 2.5,
+   "wrap_side_m": 2.5,
+   "wrap_depth_m": 2.5,
+   "split_m": 6
+  }
  }
 }
