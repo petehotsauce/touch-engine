@@ -16,3 +16,5 @@ The toucher touches with his inside hand, then retires towards the short-side co
 **In the model:** retires at 30° off straight back towards the short side, facing that corner; flips to face the ball when it goes away. Release call not yet.
 
 **Links and wingers on both sides (Pete, 14 Dec 2026):** the links and wingers corner too, each towards his own corner (away from the ruck), starting as they drop for the imminent touch: they retire on the same angle, out towards the corner, until they hit the line; only then do they make the call whether to step in.
+
+**Everyone corners (Pete, 14 Dec 2026, replaces the line above):** the touch is the trigger for the whole line to retire on the same angle as the toucher, towards his corner, until they hit the line; then each decides whether to step in.

@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Everyone corners on the touch (Pete): the whole line retires on the toucher's angle towards his corner. 32 Short tries: corner–shut 16, corner–hold 5, man on 16, squeeze 12, press 16, channel 6 | C-DEF-CORNER-01 |
 | 2026-12-14 | Links and wingers on both sides corner (Pete), starting as they drop for the imminent touch (about 3 m out by the line); 32 Short tries: corner–shut 16, corner–hold 13, man on 16, squeeze 12, press 13, channel 15 | C-DEF-CORNER-01 |
 | 2026-12-14 | Corner side link and wing corner (Pete): retire on the toucher's angle until they hit the line, then decide whether to step in. 32 Short tries: corner–shut 16, corner–hold 13, man on 16, squeeze 12, press 5, channel 10. Lab now publishes the engine under a versioned folder so browsers can't run stale files | C-DEF-CORNER-01 |
 | 2026-12-14 | Passes placed into the receiver's running line; he runs it flat out while the ball is in the air (Pete; E-PASS-04). 32 Short tries: corner–shut 15, corner–hold 11, man on 16, squeeze 12, press 16, channel 9. Drives: piston 3.9 m a touch (was 3.3), second touch square 2 of 16 (was 13): test marked to do; wave and line hold targets still met | E-PASS-04 |
