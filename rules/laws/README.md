@@ -14,7 +14,7 @@ Status: **in-engine** applied as written; **partial** applied in part; **differs
 | L-TOUCH-01 | A touch is any contact between ball carrier and defender | Definitions (Touch), 10.4, 10.5 | in-engine |
 | L-SIX-01 | Six touches, then changeover | 9.1–9.3 | partial |
 | L-ROLLBALL-01 | Rollball on the mark, then the half plays the ball | 13.1–13.5, 13.8–13.10 | in-engine |
-| L-HALF-01 | The half may not be touched with the ball, and cannot score | 10.7, 14.2 | partial |
+| L-HALF-01 | The half may not be touched with the ball, and cannot score | 10.7, 14.2 | in-engine |
 | L-FORWARD-01 | No forward pass, knock or kick | 11.1, 9.6 | in-engine |
 | L-INTERCEPT-01 | Defenders may intercept; count resets | 12.1–12.7, 9.2 | not-modelled |
 | L-TRY-01 | A try is the ball placed on or over the try line untouched | 14.1–14.3 | in-engine |

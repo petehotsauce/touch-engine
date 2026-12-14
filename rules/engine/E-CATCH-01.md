@@ -7,7 +7,7 @@ scope: { phases: [all], roles: [all], defences: [all] }
 settings: { clean_window_m: 0.5, reach_window_m: 1.2, slowed_factor: 0.7, behind_catch_slowed_factor: 0.5 }
 exceptions: []
 tests: []
-source: Pete asked 14 Dec 2026; values proposed by Claude from research, to agree
+source: Pete asked 14 Dec 2026; values proposed by Claude from research; agreed by Pete 14 Dec 2026
 since: null
 status: proposed
 ---

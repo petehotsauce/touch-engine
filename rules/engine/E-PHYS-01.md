@@ -7,9 +7,9 @@ scope: { phases: [all], roles: [all], defences: [all] }
 settings: { top_speed_ms: 8.0, max_accel_ms2: 7.0 }
 exceptions: []
 tests: []
-source: Pete, 14 Dec 2026; values proposed by Claude from research, to agree
-since: null
-status: proposed
+source: Pete, 14 Dec 2026; values proposed by Claude from research; agreed by Pete 14 Dec 2026
+since: v300
+status: behind-switch
 ---
 Every player, attacker or defender, has the same top speed and acceleration. Acceleration falls in a straight line as speed rises: a = A0 × (1 − v / Vmax). A player starting from still gets about 7 m/s² and can't add speed once at 8 m/s.
 

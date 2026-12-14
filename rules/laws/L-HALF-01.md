@@ -9,10 +9,10 @@ exceptions: []
 tests: []
 source: FIT 5th edition rulebook, read 14 Dec 2026; confirmed by Pete, 14 Dec 2026
 since: null
-status: partial
+status: in-engine
 ---
 If the half is touched while holding the ball, possession changes at that spot. The half cannot score a try.
 
 **Why:** Law of the game.
 
-**In the model:** A try is never given to the current half: the try check skips him (`c !== halfWho`), so a half who carries over the line scores nothing. A touch on the half with the ball is not turned into a changeover; the plays never have him carry into a defender, so it has not come up. Needed when the attack starts choosing its own options (level 4 on), so a dummy-half dart is scored as a risk.
+**In the model:** Both parts are in the engine. A try is never given to the current half (the try check skips him), and a defender reaching the half while he still has the ball is a turnover at that spot (found 14 Dec 2026 while building the physics switch).

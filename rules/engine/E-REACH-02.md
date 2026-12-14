@@ -8,8 +8,8 @@ settings: { reach_m: 1.32, reach_arc_deg: 180 }
 exceptions: []
 tests: []
 source: Pete, 14 Dec 2026
-since: null
-status: proposed
+since: v300
+status: behind-switch
 ---
 A defender can touch the carrier only if the carrier is within 1.32 m and in front of or level with his hips (a half-circle of 180°). A carrier who has stepped past him, behind his hips, can't be touched until the defender turns and chases.
 

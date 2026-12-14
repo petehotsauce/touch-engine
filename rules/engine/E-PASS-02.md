@@ -7,9 +7,9 @@ scope: { phases: [all], roles: [all], defences: [all] }
 settings: { pop: { range_m: [0, 5], ball_ms: 7, release_s: 0.1 }, flat: { range_m: [4, 12], ball_ms: [9, 13], release_s: 0.25 }, long: { range_m: [10, 20], ball_ms: 15, release_s: 0.4 }, lob: { range_m: [5, 15], ball_ms: 8, apex_m: 3.0, release_s: 0.3 }, max_range_m: 20 }
 exceptions: []
 tests: []
-source: Pete asked 14 Dec 2026; values proposed by Claude from research, to agree
-since: null
-status: proposed
+source: Pete asked 14 Dec 2026; values proposed by Claude from research; agreed by Pete 14 Dec 2026
+since: v300
+status: behind-switch
 ---
 Four kinds of pass, each with its own range, ball speed and time to get it away:
 
