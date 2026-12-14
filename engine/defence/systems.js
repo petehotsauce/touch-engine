@@ -174,7 +174,11 @@ export const SYSTEMS = {
           if (W.ball.state === 'air') { const f = W.ball.flight; return { ...to(f.p1[0] + aim, f.p1[1] - 1.0, v), face, noReact: true }; }
           if (half && W.ball.who === half.id) return { ...to(sx, half.p[1] - 1.5, v), face, noReact: true };
           const c = W.ball.who && W.P[W.ball.who];
-          if (c && !W.D.includes(c.id)) { const lead = P.shoot_lead_s ?? 0.3; return { ...to(c.p[0] + c.v[0] * lead + aim, c.p[1] + c.v[1] * lead - 0.5, v), face }; }
+          if (c && !W.D.includes(c.id)) {
+            // Shoot through him: full speed at where he will be, no easing off, so the touch is square (C-DUMP-01).
+            const lead = P.shoot_lead_s ?? 0.3, tx = c.p[0] + c.v[0] * lead + aim, ty = c.p[1] + c.v[1] * lead - 0.5, dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1;
+            return !P.shoot_through ? { ...to(tx, ty, v), face } : { vx: dx / d * v, vy: dy / d * v, face, style: 'dominant' };
+          }
           return null;
         },
         // Everyone else (the next line): set on the onside line, squeezed towards the ruck.

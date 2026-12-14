@@ -99,12 +99,11 @@ export function driveAttack(W, me) {
   }
   if (W.ball.state === 'ground' && W.ruck && D) {
     if (!W.ruck.half) W.ruck.half = D.half;
-    // The dumper goes to the side of the toucher (Pete, 14 Dec 2026): past the defender's shoulder, away from
-    // him, still moving forward a little, so he is in position to come round as the next half (C-DUMP-02).
+    // The dumper goes to the side of the toucher (Pete, 14 Dec 2026): past the defender's shoulder to the mark,
+    // which is forward and to the side when he wins the ruck, so the defence has further to go back (C-DUMP-02).
     if (me.id === W.ruck.dumper) {
-      const t = W.ruck.toucher && W.P[W.ruck.toucher], m = W.ruck.mark;
-      const sd = t ? Math.sign(m[0] - t.p[0]) || D.side : D.side;
-      const tx = m[0] + sd * (DUMP.side_m ?? 1.2), ty = m[1] - (DUMP.forward_m ?? 0.6);
+      // He places the ball where he gets to: the mark (C-DUMP-01: a won ruck is forward and to the side of the toucher).
+      const m = W.ruck.mark, tx = m[0], ty = m[1] + (DUMP.behind_m ?? 0.3);
       return { vx: clamp((tx - me.p[0]) * 4, -(DUMP.speed_ms ?? 4), DUMP.speed_ms ?? 4), vy: clamp((ty - me.p[1]) * 4, -(DUMP.speed_ms ?? 4), DUMP.speed_ms ?? 4) };
     }
     if (me.id === D.runner) {

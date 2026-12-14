@@ -139,7 +139,9 @@ function touch(W, c, d) {
   // defender, or one the runner has had time to read, is stepped to the side. In between, geometry decides.
   const dx = d ? c.p[0] - d.p[0] : 1, dd = d ? len(dx, c.p[1] - d.p[1]) || 1 : 1;
   const close = d ? (d.v[0] * dx + d.v[1] * (c.p[1] - d.p[1])) / dd : 0, since = W.t - (W.heldSince ?? 0); // time the runner has had with the ball to read him
-  const contest = !d ? 'none' : close >= RUCK.shoot_ms && since < RUCK.adjust_s ? 'shot' : close < RUCK.flat_ms || since >= RUCK.adjust_s ? 'read' : 'even';
+  // Square on and closing hard (a piston shooter running through him) is square even if the runner has had the ball a while.
+  const front = d ? (c.p[1] - d.p[1]) / dd : 0;
+  const contest = !d ? 'none' : (close >= RUCK.shoot_ms && since < RUCK.adjust_s) || (close >= (RUCK.hard_close_ms ?? 99) && front >= Math.cos((RUCK.hard_angle_deg ?? 30) * Math.PI / 180)) ? 'shot' : close < RUCK.flat_ms || since >= RUCK.adjust_s ? 'read' : 'even';
   const square = contest === 'shot' || (contest === 'even' && Math.abs(dx) < RUCK.square_m * (dom ? 2 : 1) && d.p[1] < c.p[1]);
   if (dom) d.v = [0, 0];
   const sd = Math.sign(dx) || 1;

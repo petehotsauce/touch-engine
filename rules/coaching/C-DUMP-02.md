@@ -4,7 +4,7 @@ tier: coaching
 title: The dumper keeps his momentum
 fit_ref: null
 scope: { phases: [all], roles: [], defences: [all] }
-settings: { side_m: 0.8, forward_m: 0, speed_ms: 3 }
+settings: { behind_m: 0.3, speed_ms: 3 }
 exceptions: []
 tests: []
 source: Pete, 14 Dec 2026
@@ -17,4 +17,4 @@ The dumper keeps moving with his momentum. In a drive he puts the ball down and 
 
 **In the model:** Partly: the forward-and-out step on rucks 1–3 (pop and wrap) and the 'dumper holds outside' rule. To be extended to every ruck.
 
-**In the new engine (14 Dec 2026, Pete: dump to the side of the defender):** once touched, the dumper steps to the side of the toucher, away from him: 0.8 m to the side of the mark, at up to 3 m/s, then comes round as the next half. Gives the curved, non-linear path you see in a real ruck.
+**In the new engine (14 Dec 2026, Pete: dump to the side of the defender):** once touched, the dumper steps past the toucher's shoulder to the mark and places the ball there (Pete: a side dump rewards the attacker, as it puts the onside line further back). When he wins the ruck the mark is 0.8 m forward and 0.5 m to the side away from the toucher (C-DUMP-01); when the touch is square there is no gain. Up to 3 m/s; then he comes round as the next half. Gives the curved, non-linear path you see in a real ruck.
