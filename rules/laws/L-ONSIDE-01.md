@@ -1,18 +1,18 @@
 ---
 id: L-ONSIDE-01
 tier: law
-title: Defenders retire to the onside line after a touch
-fit_ref: "FIT 5th ed. (rule number to be confirmed from the rulebook)"
-scope: { phases: [tap, midfield, line], roles: [all defenders], defences: [all] }
+title: Defenders retire 7 m at a rollball, or to their try line
+fit_ref: "FIT Playing Rules, 5th edition: 15.1, 15.3–15.4, Definitions (Offside, Defender)"
+scope: { phases: [all], roles: [all], defences: [all] }
 settings: { retire_m: 7, try_line_y_m: 0 }
 exceptions: []
-tests: [onside-near-try-line]
-source: FIT rulebook as written; try-line limit raised by Pete, 14 Dec 2026
+tests: []
+source: FIT 5th edition rulebook, read 14 Dec 2026 (wording paraphrased; check against the rulebook)
 since: v287
 status: in-engine
 ---
-After a touch, defenders must retire 7 m from the mark, or to their own try line if that is nearer, before they are onside.
+At a rollball, defenders retire 7 m from the mark, or to their own try line if that is nearer, and must not retire an unreasonable distance beyond it.
 
 **Why:** Law of the game.
 
-**In the model:** Onside line = max(mark − 7 m, try line). Before v287 midfield and tap play had no try-line limit, so defenders could retire behind their own line.
+**In the model:** Onside line = max(mark − 7 m, try line), all phases, since v287. Taps should use 10 m (see L-TAP-01). Defenders stay onside until the half touches the ball, unless the half is more than 1 m away (13.12): the engine releases them at the half's pick-up, which matches.
