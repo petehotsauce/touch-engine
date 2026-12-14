@@ -4,7 +4,7 @@ tier: block
 title: "32 Short"
 fit_ref: null
 scope: { phases: [midfield], roles: [attack], defences: [all] }
-settings: { fix_outside_m: 1.5, half_heels_m: 1.5, runner_side_m: 2.5, strike_depth_m: 3, catch_behind_m: -0.5, catch_inside_m: 1.5, flight_s: 0.25, heels_inside_m: 0.8, heels_behind_m: 2.5, wrap_side_m: 2.5, wrap_depth_m: 2.5, split_m: 6 }
+settings: { fix_outside_m: 1.5, half_heels_m: 1.5, runner_side_m: 2.5, strike_depth_m: 3, catch_behind_m: -0.5, catch_inside_m: 1.5, flight_s: 0.25, heels_inside_m: 0.8, heels_behind_m: 2.5, wrap_side_m: 2.5, wrap_depth_m: 2.5, split_m: 6, split_outside_m: 2.5, hard_corner_ms: 3, hard_corner_m: 4, step_in_m: 5, step_in_speed_ms: 1.5, bit_in_m: 4, wrap_space_m: 3 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026; Lions playbook 32 Short"
@@ -15,4 +15,10 @@ From a 32 (our middle dumps for our link): the middle (RM) accelerates into the 
 
 **Why:** Pete, 14 Dec 2026.
 
-**In the model:** LM's own options (beat the toucher short side, step across the shutting middle, step back, quick release to the wrapping half: Lions sheet) are not modelled yet; he runs the line.
+**The reads (Pete, 14 Dec 2026):** this play is all about reading defenders' actions.
+1. The runner's first port of call: the space behind the touch, aiming for the heels of their link, diving in to score.
+2. Their link steps in to shut it: pass to the dumper, who has split out to the outside of their link. If their winger then bites in, the former dumper passes to the wing.
+3. Their link and winger both bite in: the runner throws long to the wing.
+4. Their non-touching middle corners very hard to catch the runner: pass to the wrapper. With enough space the wrapper goes for the line; if the shut comes in from their link and/or winger, he passes to whichever of our link or winger is open.
+
+**In the model:** a defender "steps in" when he is onside, within 1.8 m of the carrier, or within 5 m and coming across at him at more than 1.5 m/s; a winger has "bitten in" when he is more than 4 m inside his man or moving in at more than 1.5 m/s; "corners very hard" = closing on the runner at more than 3 m/s within 4 m. Every pass goes only to a man at least 0.3 m behind the passer. Each read is logged ("read" in the lab).

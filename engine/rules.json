@@ -585,7 +585,14 @@
    "heels_behind_m": 2.5,
    "wrap_side_m": 2.5,
    "wrap_depth_m": 2.5,
-   "split_m": 6
+   "split_m": 6,
+   "split_outside_m": 2.5,
+   "hard_corner_ms": 3,
+   "hard_corner_m": 4,
+   "step_in_m": 5,
+   "step_in_speed_ms": 1.5,
+   "bit_in_m": 4,
+   "wrap_space_m": 3
   }
  }
 }

@@ -17,6 +17,18 @@ function runTime(d, v0 = 0) {
 }
 const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
 
+/** How fast defender d is closing on attacker a (m/s). */
+const closing = (d, a) => { const dx = a.p[0] - d.p[0], dy = a.p[1] - d.p[1], L = len(dx, dy) || 1; return (d.v[0] * dx + d.v[1] * dy) / L; };
+/** A defender stepping in on the carrier: onside, close, and coming across at him (C-ATT-3V2-01 numbers). */
+const R3 = R['C-ATT-3V2-01'].settings;
+const stepsIn = (d, a) => d && d.onside && d.p[1] < a.p[1] + 1 && (len(d.p[0] - a.p[0], d.p[1] - a.p[1]) < R3.bite_m || (len(d.p[0] - a.p[0], d.p[1] - a.p[1]) < (S.step_in_m ?? 5) && Math.sign(a.p[0] - d.p[0]) * d.v[0] > (S.step_in_speed_ms ?? 1.5)));
+/** A winger who has bitten in: well inside his man, or moving in. */
+const bitIn = (W, d, man) => d && W.P[man] && (Math.abs(W.P[man].p[0] - d.p[0]) > (S.bit_in_m ?? 4) || Math.sign(W.P[man].p[0] - d.p[0]) * -d.v[0] > (S.step_in_speed_ms ?? 1.5));
+/** A receiver who is behind the passer (a pass to him is not forward). */
+const behind = (W, a, me) => a && a.p[1] >= me.p[1] + 0.3;
+/** Room: distance to the nearest onside defender. */
+const room = (W, a) => Math.min(99, ...W.D.filter(id => W.P[id].onside).map(id => len(W.P[id].p[0] - a.p[0], W.P[id].p[1] - a.p[1])));
+
 export function play32Short(W, me) {
   const id = me.id, P = W.P, c = W.carrier(), dRM = P.dRM, dRL = P.dRL, dLM = P.dLM;
   const phase = W.touches; // 0: the fix; 1: the 32 short; 2+: play on
@@ -46,19 +58,44 @@ export function play32Short(W, me) {
     }
     // The link's one option: pass to LM.
     if (W.half === id && W.ball.who === id) return { vx: 0, vy: 0, pass: 'LM' };
-    if (c && c.id === 'LM' && id === 'LM') {
+    const lm = P.LM, carrier = c && !W.D.includes(c.id) ? c : null;
+    // The reads (Pete, 14 Dec 2026). Whoever has the ball reads the defender's actions:
+    if (carrier && carrier.id === id) {
       if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
-      // At the heels of their link: through the space their touching middle left.
-      if (me.p[1] > dRL.p[1] - 0.5) {
-        const ax = dRL.p[0] - (S.heels_inside_m ?? 0.8), ay = dRL.p[1] - (S.heels_behind_m ?? 2.5), dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1;
-        return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+      const read = (k, to2) => { if (!me.mem['read' + k]) { me.mem['read' + k] = true; W.log('read', { who: id, why: k, to: to2 }); } return { vx: 0, vy: -PHY.vmax, pass: to2 }; };
+      if (id === 'LM') {
+        // Their other middle corners very hard to catch him: the wrapper is on.
+        if (closing(dLM, me) > (S.hard_corner_ms ?? 3) && len(dLM.p[0] - me.p[0], dLM.p[1] - me.p[1]) < (S.hard_corner_m ?? 4) && behind(W, P.RL, me)) return read('their middle corners hard: to the wrapper', 'RL');
+        // Their link steps in: to the dumper, split outside him; if their winger has bitten in too, long to the winger.
+        if (stepsIn(dRL, me)) {
+          if (bitIn(W, P.dRW, 'RW') && behind(W, P.RW, me)) return read('link and winger step in: long to the wing', 'RW');
+          if (behind(W, P.RM, me)) return read('their link steps in: to the dumper outside him', 'RM');
+        }
+        // First port of call: the space behind the toucher, aiming for the heels of their link, diving in to score.
+        if (me.p[1] > dRL.p[1] - 0.5) {
+          const ax = dRL.p[0] - (S.heels_inside_m ?? 0.8), ay = dRL.p[1] - (S.heels_behind_m ?? 2.5), dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1;
+          return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+        }
+        return { vx: 0, vy: -PHY.vmax };
       }
-      return { vx: 0, vy: -PHY.vmax };
+      if (id === 'RM') {
+        // The former dumper: if their winger bites in, to the wing; else for the line.
+        if (stepsIn(P.dRW, me) || bitIn(W, P.dRW, 'RW')) { if (behind(W, P.RW, me)) return read('their winger bites in: to the wing', 'RW'); }
+        return { vx: 0, vy: -PHY.vmax };
+      }
+      if (id === 'RL') {
+        // The wrapper: go for the line if there is space; if the shut is coming from their link or winger, to the open man.
+        const shut = ['dLL', 'dLW'].filter(d => stepsIn(P[d], me) || len(P[d].p[0] - me.p[0], P[d].p[1] - me.p[1]) < (S.wrap_space_m ?? 3));
+        if (shut.length) { const open = ['LL', 'LW'].filter(a => behind(W, P[a], me)).sort((a, b) => room(W, P[b]) - room(W, P[a]))[0]; if (open) return read('shut coming on the wrapper: to the open man', open); }
+        return { vx: 0, vy: -PHY.vmax };
+      }
+      return { vx: 0, vy: -PHY.vmax }; // a winger with the ball: for the line
     }
-    const lm = P.LM;
-    if (id === 'RL') return to(me, lm.p[0] - (S.wrap_side_m ?? 2.5), lm.p[1] + (S.wrap_depth_m ?? 2.5)); // wraps round behind LM
-    if (id === 'RM') return to(me, m[0] + (S.split_m ?? 6), m[1] + 1.5); // splits right
-    return to(me, me.lane ?? me.p[0], lm.p[1] + 3, 6, 1);
+    const ref = carrier || lm;
+    if (id === 'RL') return to(me, lm.p[0] - (S.wrap_side_m ?? 2.5), Math.max(lm.p[1] + (S.wrap_depth_m ?? 2.5), ref.p[1] + 1)); // wraps round behind LM, inside him
+    if (id === 'RM') return to(me, Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3), ref.p[1] + 1.5); // splits to the outside of their link
+    if (id === 'RW' || id === 'LW' || id === 'LL') return to(me, me.lane ?? me.p[0], ref.p[1] + 2, PHY.vmax, 1.5);
+    return to(me, me.lane ?? me.p[0], ref.p[1] + 3, 6, 1);
   }
   // After LM's touch: hold (the scenario ends at the second touch).
   return { vx: 0, vy: 0 };

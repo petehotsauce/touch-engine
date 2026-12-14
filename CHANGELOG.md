@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | 32 Short reads (Pete): heels of their link and dive; link steps in: to the dumper split outside him (winger bites in: to the wing); link and winger in: long to the wing; their other middle corners hard: to the wrapper, who goes or gives to the open man. 12 m out, 16 runs, tries: corner–shut 5, corner–hold 7, man on 10, squeeze 15, press 16, channel 11 | B-32-SHORT-01 |
 | 2026-12-14 | Line defence: four core policies with variants (Pete): corner–shut and squeeze added (shut in on the man inside your own; squeeze with no corner), man on retires straight back, press goes corner–shut after the touch. 32 Short 12 m out, 16 runs: tries v corner–shut 2, corner–hold 0, man on 0, squeeze 5, press 0, channel 0. Lab drills for all six | D-SHUT-01, D-SQUEEZE-01, D-HOLD-01, D-MANON-01, D-PRESS-01, D-CHANNEL-01 |
 | 2026-12-14 | Level 3 started: 32 Short (Pete): mid fixes and dumps for the link; the link's one option is the opposite middle, who attacks behind their touching middle towards their link's heels; link wraps, dumper splits. Midfield, 16 runs: LM gains 5.6 m v line hold, 4.0 v piston, 5.9 v wave; no breaks; their other middle makes the touch every time. Lab drills added | B-32-SHORT-01 |
 | 2026-12-14 | Square touch rewarded with a slower ruck (Pete): roll delayed 0.6 s (was 0.3). Pick-up about 1.0 s after a square touch v 0.7-0.8 s after a read. Piston 3.3 m a touch; wave and line hold unchanged | C-DUMP-01, D-PISTON-01 |
