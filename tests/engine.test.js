@@ -83,12 +83,6 @@ test('D-PISTON-01: the piston holds a drive to about 30 m', { todo: 'the piston 
   const piston = await driveGain('piston'), wave = await driveGain('wave');
   assert.ok(piston < wave && piston <= 40, `wave ${wave.toFixed(0)} m, piston ${piston.toFixed(0)} m`);
 });
-test('old drive test (removed)', { skip: true }, async () => {
-  const { driveSet } = await import('../engine/scenarios.js');
-  const gain = system => { let g = 0; for (let s = 1; s <= 5; s++) { const W = runScenario(sd => driveSet(sd, { system }), s, 40); const t = W.events.filter(e => e.k === 'touch'); g += W.outcome.k === 'try' ? 55 : 55 - (t.length ? t[t.length - 1].y : 55); } return g / 5; };
-  const wave = gain('wave'), piston = gain('piston');
-  assert.ok(wave >= 50 && piston < wave && piston <= 45, `wave ${wave.toFixed(0)} m, piston ${piston.toFixed(0)} m`);
-});
 
 test('C-DUMP-01: getting square is a contest against time', async () => {
   const { createWorld, run } = await import('../engine/world.js');
