@@ -4,19 +4,21 @@ Touch rugby play engine: FIT laws, coaching rules and building blocks for simula
 
 Roadmap: see the plan document "20261200 Dutch Lions Playbook – Roadmap to a play engine".
 
-## How it is organised
+## How it is organised: seven levels
 
-| Folder | Holds |
-| --- | --- |
-| `rules/laws/` | The laws of the game, from the FIT Playing Rules, 5th edition, as written. One file per law that affects play. |
-| `rules/coaching/` | How our players should play: the tactical rules coaches set. |
-| `rules/engine/` | Engine settings: speeds, reach, reaction times. |
-| `blocks/` | Attack building blocks (32 Short, 32 Long, 33, back door, splitter, drives). From stage 1. |
-| `defences/` | Defensive systems as behaviours (Wave, piston, press...). From stage 2. |
-| `plays/` | Plays as sequences of blocks. |
-| `engine/` | The simulation code. |
-| `tests/` | Scenarios and targets. Every test names the rule it checks. |
-| `site/` | The page coaches use. `site/legacy/playbook.html` is the current playbook (v299), kept as the reference. |
+Rules and build order follow seven levels of play; each uses the ones below it.
+
+| Level | What it defines | Folder |
+| --- | --- | --- |
+| 0 Laws, physics, vocabulary | FIT 5th edition laws as written; player physics for all (speed, acceleration, turning, reach, reaction); glossary of channels and roles | `rules/laws/`, `rules/engine/`, `rules/glossary.md` |
+| 1 Defensive policies | Set-up, roles, positions, defensive channels, reads, reactions, defender handicaps | `defences/`, `rules/coaching/` |
+| 2 Driving patterns | Roles, running lines, speeds, timing, reads, options in drives | `blocks/drives/` |
+| 3 Attacking frameworks | 33, 32, 23, 21 platforms: toucher, dummy half, runner | `blocks/platforms/` |
+| 4 Line attack | Platforms that create vulnerabilities, plays from them, passes, decision framework | `blocks/line/` |
+| 5 Tap-offs and finishing sets | Strings of plays from levels 2–4 to the try line | `plays/` |
+| 6 Box-on, box-off | Substitution sequences that keep making ground | `plays/box/` |
+
+Also: `engine/` (simulation code), `tests/` (scenarios and targets; every test names the rule it checks), `site/` (the coaches' page; `site/legacy/playbook.html` is playbook v299, the reference).
 
 ## Ground rules
 
