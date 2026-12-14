@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | v302: 3 on 2 read for every carrier after a line play's drawn move, rolling start (physics switch); engaging rules from Pete added | C-DEF-MARK-01, C-ATT-FIX-01, C-DEF-RETIRE-01, C-ATT-3V2-01, E-ROLL-01 |
 | 2026-12-14 | v301: winning the ruck behind the physics switch. Dumper and half rules from Pete added | C-DUMP-01, C-DUMP-02, C-HALF-01 to 04 |
 | 2026-12-14 | v300: new physics behind a switch (one set of physics, hips, front-only reach, pass types, interceptions); forward pass judged by the hands; L-HALF-01 found fully in engine; comparison in tests/results-20261214-physics-v2.md | E-*, L-FORWARD-01, L-HALF-01 |
 | 2026-12-14 | Proposed: pass types, passing limits, catching, interceptions. Physics proposals (E-PHYS-01 etc.) agreed in principle by Pete | E-PASS-02, E-PASS-03, E-CATCH-01, E-INTERCEPT-01 |
