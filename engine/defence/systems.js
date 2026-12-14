@@ -50,12 +50,11 @@ export const SYSTEMS = {
     },
   },
 
-  // D-PISTON-01 (Lions 4-2, as Pete describes it, 14 Dec 2026): the defence works in two halves, each a
-  // middle, a link and a winger. On each touch one half goes: the middle opposite the ball carrier and
-  // his link shoot as the dummy half lifts the ball, and that side's winger steps up and in a little.
-  // The other half is the next line: it gets set on the onside line and goes on the next touch. On the
-  // first and third touches the other link goes up too, to cover the attack's box. After the third
-  // touch the line goes flat.
+  // D-PISTON-01 (Lions 4-2, as Pete describes it, 14 Dec 2026): every other man in the line goes up,
+  // e.g. LW LM RL, then LL RM RW on the next touch. The middle opposite the ball carrier and the link on
+  // the far side shoot as the dummy half lifts the ball; the winger on the middle's side steps up and in
+  // a little. The other three are the next line, set on the onside line. On the first and third touches
+  // the near link goes up too, to cover the attack's box. After the third touch the line goes flat.
   piston: {
     name: '4-2 piston', make: () => {
       const P = S('D-PISTON-01');
@@ -70,7 +69,7 @@ export const SYSTEMS = {
         if (!W._pis) { const l = of('M', -1), r = of('M', 1); sd = Math.abs(W.P[l].p[0] - mark[0]) <= Math.abs(W.P[r].p[0] - mark[0]) ? -1 : 1; }
         else sd = -W._pis.sd;
         const phase = key + 1, extra = (P.extra_link_touches ?? [1, 3]).includes(phase);
-        const shooters = [of('M', sd), of('L', sd), extra ? of('L', -sd) : null].filter(Boolean);
+        const shooters = [of('M', sd), of('L', -sd), extra ? of('L', sd) : null].filter(Boolean); // every other man: e.g. LW LM RL
         return (W._pis = { key, sd, mark, shooters: new Set(shooters), stepper: of('W', sd), phase });
       };
       return setDefence({
