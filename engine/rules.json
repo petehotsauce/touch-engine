@@ -83,8 +83,12 @@
  "C-DUMP-02": {
   "tier": "coaching",
   "title": "The dumper keeps his momentum",
-  "status": "not-modelled",
-  "settings": {}
+  "status": "in-new-engine",
+  "settings": {
+   "side_m": 0.8,
+   "forward_m": 0,
+   "speed_ms": 3
+  }
  },
  "C-HALF-01": {
   "tier": "coaching",

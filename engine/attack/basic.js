@@ -6,6 +6,7 @@ import { PHY, len, clamp } from '../physics.js';
 const R3 = R['C-ATT-3V2-01'].settings;
 const DV = R['E-DIVE-01'].settings;
 const ARROWS = R['B-ARROWS-01'].settings;
+const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
 
 /** E-DIVE-01: would a dive now ground the ball on or over the line? And is there a defender close enough to make it worth it? */
 export function shouldDive(W, me) {
@@ -98,6 +99,14 @@ export function driveAttack(W, me) {
   }
   if (W.ball.state === 'ground' && W.ruck && D) {
     if (!W.ruck.half) W.ruck.half = D.half;
+    // The dumper goes to the side of the toucher (Pete, 14 Dec 2026): past the defender's shoulder, away from
+    // him, still moving forward a little, so he is in position to come round as the next half (C-DUMP-02).
+    if (me.id === W.ruck.dumper) {
+      const t = W.ruck.toucher && W.P[W.ruck.toucher], m = W.ruck.mark;
+      const sd = t ? Math.sign(m[0] - t.p[0]) || D.side : D.side;
+      const tx = m[0] + sd * (DUMP.side_m ?? 1.2), ty = m[1] - (DUMP.forward_m ?? 0.6);
+      return { vx: clamp((tx - me.p[0]) * 4, -(DUMP.speed_ms ?? 4), DUMP.speed_ms ?? 4), vy: clamp((ty - me.p[1]) * 4, -(DUMP.speed_ms ?? 4), DUMP.speed_ms ?? 4) };
+    }
     if (me.id === D.runner) {
       // Timed strike: hold at strike depth, then go so he takes the pass just behind the ball, at pace,
       // not past it (Pete, 14 Dec 2026). Pick ~ when the ball can be played and the half is over it.
