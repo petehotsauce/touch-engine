@@ -518,7 +518,7 @@
    "meet_m": 4.5,
    "curve": 0.3,
    "line_speed_ms": 3.5,
-   "retreat_ms": 4.5,
+   "retreat_ms": 3.7,
    "sweep_x_m": 0,
    "sweep_back_m": 1.5,
    "squeeze": 0.25,

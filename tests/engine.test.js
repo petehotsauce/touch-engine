@@ -75,9 +75,15 @@ const driveGain = async system => {
   const { driveSet } = await import('../engine/scenarios.js');
   let g = 0; for (let s = 1; s <= 5; s++) { const W = runScenario(sd => driveSet(sd, { system }), s, 40); const t = W.events.filter(e => e.k === 'touch'); g += W.outcome.k === 'try' ? 63 : 63 - (t.length ? t[t.length - 1].y : 63); } return g / 5;
 };
-test('B-ARROWS-01 / D-WAVE-01: a good drive gains more against the wave than the piston', { todo: 'Pete agreed about 12 tries in 16 against the wave; since the dumper places the ball at the mark it is 1 in 16 (try counts swing with small attack changes)' }, async () => {
-  const wave = await driveGain('wave');
-  assert.ok(wave >= 50, `wave ${wave.toFixed(0)} m`);
+test('B-ARROWS-01 / D-WAVE-01: a good drive beats the wave > 75% and is within 12 m by the fourth touch > 90% (Pete)', async () => {
+  const { driveSet } = await import('../engine/scenarios.js');
+  let tries = 0, near = 0;
+  for (let s = 1; s <= 16; s++) {
+    const W = runScenario(sd => driveSet(sd, { system: 'wave' }), s, 40), t = W.events.filter(e => e.k === 'touch');
+    if (W.outcome.k === 'try') tries++;
+    if (t.slice(0, 4).some(e => e.y <= 12) || (W.outcome.k === 'try' && (!t[4] || W.outcome.t < t[4].t))) near++;
+  }
+  assert.ok(tries / 16 > 0.75 && near / 16 > 0.9, `${tries} tries, ${near} within 12 m by touch 4, of 16`);
 });
 const perTouch = async system => {
   const { driveSet } = await import('../engine/scenarios.js');
