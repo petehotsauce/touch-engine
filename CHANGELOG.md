@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Proposed: diving for the line (Pete). Research notes on defence started (research/defence-sources.md) | E-DIVE-01 |
 | 2026-12-14 | New engine started: physics, ball, world, level 1 set defence, basic attack, drills, 8 tests, lab page. Rule files fixed to valid YAML; engine reads its settings from them. 3 on 2 trigger tightened (step in from 3 m at 2 m/s) | E-*, L-*, C-DEF-MARK-01, C-ATT-FIX-01, C-DEF-RETIRE-01, C-ATT-3V2-01, C-DUMP-01 |
 | 2026-12-14 | v302: 3 on 2 read for every carrier after a line play's drawn move, rolling start (physics switch); engaging rules from Pete added | C-DEF-MARK-01, C-ATT-FIX-01, C-DEF-RETIRE-01, C-ATT-3V2-01, E-ROLL-01 |
 | 2026-12-14 | v301: winning the ruck behind the physics switch. Dumper and half rules from Pete added | C-DUMP-01, C-DUMP-02, C-HALF-01 to 04 |

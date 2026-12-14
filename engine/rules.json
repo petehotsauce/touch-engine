@@ -92,6 +92,19 @@
    "sideways_max_ms": 4.8
   }
  },
+ "E-DIVE-01": {
+  "tier": "engine",
+  "title": "Diving for the line",
+  "status": "proposed",
+  "settings": {
+   "flight_s": 0.35,
+   "ball_ahead_m": 0.8,
+   "keep_speed": 0.9,
+   "low_reach_m": 0.8,
+   "get_low_s": 0.15,
+   "decide_m": 4
+  }
+ },
  "E-FIX-01": {
   "tier": "engine",
   "title": "A defender is fixed when his hips are turned 90°",
