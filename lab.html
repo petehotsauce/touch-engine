@@ -70,7 +70,7 @@ const DRILLS = [
   { id: 'fixread', name: 'Fix with a read', what: 'The same run, but he reads the bite and passes when a defender commits.', make: s => fix32(s, { read: true }) },
   { id: 'diveon', name: 'Dive: on the line', what: 'The defender stands on his try line. The carrier dives ball first; the defender can only react after the dive, so the ball is down first (E-DIVE-01).', make: s => diveDrill(s, { off: 0 }) },
   { id: 'diveoff', name: 'Dive: off the line', what: 'The defender stands 2 m off his line, so he meets the carrier before the dive is on (Touch Screen: get off the line).', make: s => diveDrill(s, { off: 2 }) },
-  ...['hold', 'press', 'wave', 'piston'].map(k => ({ id: 'drive-' + k, name: 'Drive v ' + ({ hold: 'line hold', press: 'press', wave: 'wave', piston: 'piston' })[k], what: 'A set of arrows drives from 55 m out against the ' + k + ' defence. Work in progress: the defences are not yet tuned, so the drive gets through too easily.', make: s => driveSet(s, { system: k }) })),
+  ...['hold', 'press', 'wave', 'piston'].map(k => ({ id: 'drive-' + k, name: 'Drive v ' + ({ hold: 'line hold', press: 'press', wave: 'wave', piston: 'piston' })[k], what: 'A set of arrows drives from 55 m out against the ' + k + ' defence. First tuning: about 30 m against the piston, more against the wave.', make: s => driveSet(s, { system: k }) })),
 ];
 const WORDS = {
   bite: e => `${e.who} bites on ${e.on}`, hesitate: e => `${e.who} hesitates`, stepin: e => `${e.who} steps in for ${e.for}`,
