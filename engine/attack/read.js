@@ -142,10 +142,17 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false } =
     const plan = a => W.planPass ? W.planPass(me.id, a.id) : null;
     const legal = (a, f) => !f || f.p1[1] >= f.p0[1] - (RF.fwd_tol_m ?? 0.5);
     const paceAt = (a, T) => { let v = Math.max(0, -a.v[1], len(a.v[0], a.v[1]) * 0.7); for (let t = 0; t < T; t += 0.02) v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; return v; };
-    const keeps = (a, f) => platform || (a.v[1] <= 0.5 && a.p[1] - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (RD.min_pace_ms ?? 5));
+    const keeps = (a, f) => platform || (a.v[1] <= (RD.max_back_ms ?? 0.5) && a.p[1] - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (RD.min_pace_ms ?? 5));
     // Room when and where the ball lands: every defender gets there at recover_ms after reacting to the pass.
     const roomAt = f => Math.min(99, ...W.D.filter(id => W.P[id].onside || W.P[id].p[1] < me.p[1]).map(id => { const d = W.P[id]; return len(d.p[0] - f.p1[0], d.p[1] - f.p1[1]) - PHY.reach - (RD.recover_ms ?? 5) * Math.max(0, f.T - PHY.react); }));
-    const ok = a => { const f = plan(a); return legal(a, f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
+    // E-PASS-03 (Pete, 14 Dec 2026: a pass straight back against the way he is running is not realistic): a pass
+    // goes across the body and somewhat back, never far back against his run. A short pop (a wrapper coming round)
+    // may go further back than a longer pass.
+    const P3 = (R['E-PASS-03'] && R['E-PASS-03'].settings) || {};
+    const natural = f => { if (!f) return true; const sp = len(me.v[0], me.v[1]); if (sp < 2) return true; const dx = f.p1[0] - f.p0[0], dy = f.p1[1] - f.p0[1], d = len(dx, dy) || 1;
+      const ang = Math.acos(Math.max(-1, Math.min(1, (dx * me.v[0] + dy * me.v[1]) / (d * sp)))) * 180 / Math.PI;
+      return ang <= (d <= (P3.pop_m ?? 3) ? (P3.pop_max_back_deg ?? 150) : (P3.max_back_deg ?? 115)); };
+    const ok = a => { const f = plan(a); return legal(a, f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
     const pick = open.find(a => room(W, a, g) > myRoom + (RD.better_m ?? 1) && ok(a));
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
@@ -189,7 +196,8 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false } =
 export function passDepth(c, dx) {
   const SP = (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
   const pd = Math.abs(dx), pt = passType(pd), flight = pt.rel + pd / pt.v;
-  return Math.max(0, -c.v[1]) * flight * (SP.flight_depth_k ?? 1);
+  const tol = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings && R['L-FORWARD-01'].settings.fwd_tol_m) ?? 0.5;
+  return Math.max(0, Math.max(0, -c.v[1]) * flight * (SP.flight_depth_k ?? 1) - tol);
 }
 
 export function support(W, me, c, slot) {

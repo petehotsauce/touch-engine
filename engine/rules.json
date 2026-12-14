@@ -307,8 +307,11 @@
  "E-PASS-03": {
   "tier": "engine",
   "title": "Passing limits: direction, body and accuracy",
-  "status": "proposed",
+  "status": "partial (direction limit in the new engine)",
   "settings": {
+   "max_back_deg": 115,
+   "pop_m": 3,
+   "pop_max_back_deg": 150,
    "against_hips_extra_s": 0.15,
    "out_the_back_extra_s": 0.2,
    "accuracy_sd_m": {
@@ -428,7 +431,7 @@
   "title": "No forward pass, knock or kick",
   "status": "in-engine",
   "settings": {
-   "fwd_tol_m": 0.5
+   "fwd_tol_m": 1.5
   }
  },
  "L-HALF-01": {
