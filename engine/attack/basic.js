@@ -1,7 +1,7 @@
 // Basic attacking behaviours used until the level 2-4 blocks exist: run the line,
 // support, the 3 on 2 read (C-ATT-3V2-01), and playing the ball at a ruck.
 import R from '../rules.json' with { type: 'json' };
-import { PHY, len } from '../physics.js';
+import { PHY, len, clamp } from '../physics.js';
 
 const R3 = R['C-ATT-3V2-01'].settings;
 const DV = R['E-DIVE-01'].settings;
@@ -18,7 +18,7 @@ export function shouldDive(W, me) {
 export function carrierRead(W, me) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   const near = W.D.map(id => W.P[id]).filter(d => d.onside).map(d => ({ d, dist: len(d.p[0] - me.p[0], d.p[1] - me.p[1]) })).sort((a, b) => a.dist - b.dist);
-  const bite = near.find(({ d, dist }) => dist < R3.bite_m || (dist < R3.step_in_m && ((d.v[0] - me.v[0]) * (me.p[0] - d.p[0]) + (d.v[1] - me.v[1]) * (me.p[1] - d.p[1])) / (dist || 1) > R3.step_in_speed_ms));
+  const bite = near.find(({ d, dist }) => d.p[1] < me.p[1] - 0.3 && dist < R3.bite_m || d.p[1] < me.p[1] - 0.3 && (dist < R3.step_in_m && ((d.v[0] - me.v[0]) * (me.p[0] - d.p[0]) + (d.v[1] - me.v[1]) * (me.p[1] - d.p[1])) / (dist || 1) > R3.step_in_speed_ms));
   if (bite) {
     const open = W.A.map(id => W.P[id]).filter(a => a !== me && a.p[1] >= me.p[1] - 0.2 && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < R3.receiver_max_m)
       .filter(a => W.D.every(id => id === bite.d.id || len(W.P[id].p[0] - a.p[0], W.P[id].p[1] - a.p[1]) > R3.open_m))
@@ -33,8 +33,8 @@ export function carrierRead(W, me) {
 /** Support runner: hold his lane, a couple of metres behind the ball, at the ball's pace. */
 export function support(W, me) {
   const c = W.carrier(), by = c ? c.p[1] : W.ball.state === 'ground' ? W.ball.pos[1] : me.p[1];
-  const ty = by + (me.depth ?? 2);
-  return { vx: ((me.lane ?? me.p[0]) - me.p[0]) * 1.5, vy: Math.max(-PHY.vmax, (ty - me.p[1]) * 2) };
+  const ty = by + (me.depth ?? 2), cv = c ? Math.min(0, c.v[1]) : 0; // keep pace with the ball, a little behind it
+  return { vx: ((me.lane ?? me.p[0]) - me.p[0]) * 1.5, vy: clamp(cv + (ty - me.p[1]) * 1.5, -PHY.vmax, PHY.vmax * 0.5) };
 }
 
 /** Default attacking brain: carrier reads, others support; at a ruck the nearest man is half and plays it immediately. */
@@ -65,7 +65,7 @@ export function driveAttack(W, me) {
   const c = W.carrier();
   if (c && c.id === me.id && W.half !== me.id) {
     if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
-    return { vx: ((me.lane ?? me.p[0]) - me.p[0]) * 1.5, vy: -PHY.vmax };
+    return { vx: 0, vy: -PHY.vmax }; // arrows: straight up from where he took it
   }
   // Plan the next ruck once per carry: half = nearest team-mate, runner = next nearest.
   const key = (W.ruck ? W.ruck.n : 0) + ':' + (c ? c.id : '');
@@ -75,7 +75,7 @@ export function driveAttack(W, me) {
   }
   const D = W._drive;
   if (D && c && W.half !== c.id) {
-    if (me.id === D.half) return { vx: (c.p[0] - me.p[0]) * 2 + c.v[0], vy: Math.min(PHY.vmax, (c.p[1] + 1.5 - me.p[1]) * 2) * Math.sign(c.p[1] + 1.5 - me.p[1]) + c.v[1] * 0.9 };
+    if (me.id === D.half) return { vx: (c.p[0] - me.p[0]) * 2 + c.v[0], vy: clamp((c.p[1] + 1.5 - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + c.v[1] * 0.9 }; // on his heels, 1.5 m behind
     if (me.id === D.runner) { const tx = c.p[0] + D.side * 2.5, ty = c.p[1] + 6; return { vx: (tx - me.p[0]) * 1.5, vy: (ty - me.p[1]) * 1.5 + c.v[1] }; }
   }
   if (W.ball.state === 'ground' && W.ruck && D) {

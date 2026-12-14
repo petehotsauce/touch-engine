@@ -4,7 +4,7 @@ tier: defence
 title: "4-2 piston (Lions)"
 fit_ref: null
 scope: { phases: [line, midfield], roles: [defence], defences: [D-PISTON-01] }
-settings: { hold_back_m: 7.5, shoot_speed_ms: 6, flat_after_touch: 3 }
+settings: { hold_back_m: 7.5, shoot_speed_ms: 6, flat_after_touch: 3, squeeze: 0.3 }
 exceptions: []
 tests: []
 source: "Lions playbook (Pete, 13-14 Dec 2026): 4-2 piston in the policy library"

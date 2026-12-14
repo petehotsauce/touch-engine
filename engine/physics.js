@@ -51,11 +51,21 @@ export function steer(pl, want, dt) {
   let tx = ux * s, ty = uy * s;
   if (want.cut && !pl.cutUntil) { pl.v[0] *= PHY.cut; pl.v[1] *= PHY.cut; pl.cutUntil = pl.t + 0.35; }
   // Acceleration falls as speed rises (E-PHYS-01); braking and a planted cut get full grip.
+  // Split the change of velocity into along his run (speeding up: falls with speed; braking: full)
+  // and across it (turning: limited by grip), as E-PHYS-01 and E-HIPS-01 say.
   const sp = len(pl.v[0], pl.v[1]);
   const cutting = pl.cutUntil && pl.t < pl.cutUntil;
-  const lim = (cutting ? PHY.a0 + PHY.grip : len(tx, ty) > sp ? Math.max(0.8, PHY.a0 * (1 - sp / PHY.vmax)) : PHY.a0) * dt;
-  const ax = tx - pl.v[0], ay = ty - pl.v[1], a = len(ax, ay), f = a > lim ? lim / a : 1;
-  pl.v[0] += ax * f; pl.v[1] += ay * f;
+  const ax = tx - pl.v[0], ay = ty - pl.v[1];
+  if (sp < 0.5 || cutting) {
+    const lim = (cutting ? PHY.a0 + PHY.grip : PHY.a0) * dt, a = len(ax, ay), f = a > lim ? lim / a : 1;
+    pl.v[0] += ax * f; pl.v[1] += ay * f;
+  } else {
+    const ux2 = pl.v[0] / sp, uy2 = pl.v[1] / sp;
+    let along = ax * ux2 + ay * uy2, across = -ax * uy2 + ay * ux2;
+    const accLim = (along > 0 ? Math.max(0.8, PHY.a0 * (1 - sp / PHY.vmax)) : PHY.a0) * dt, latLim = Math.max(PHY.grip, PHY.a0) * dt;
+    along = clamp(along, -accLim, accLim); across = clamp(across, -latLim, latLim);
+    pl.v[0] += along * ux2 - across * uy2; pl.v[1] += along * uy2 + across * ux2;
+  }
   pl.p[0] += pl.v[0] * dt; pl.p[1] += pl.v[1] * dt;
   pl.t += dt;
   if (pl.cutUntil && pl.t >= pl.cutUntil) pl.cutUntil = 0;

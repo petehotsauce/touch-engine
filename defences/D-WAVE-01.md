@@ -4,7 +4,7 @@ tier: defence
 title: "Wave (Lions)"
 fit_ref: null
 scope: { phases: [line, midfield], roles: [defence], defences: [D-WAVE-01] }
-settings: { meet_m: 4.5, curve: 0.3, line_speed_ms: 3.5, retreat_ms: 3.4, sweep_x_m: 4.5, sweep_back_m: 3.0 }
+settings: { meet_m: 4.5, curve: 0.3, line_speed_ms: 3.5, retreat_ms: 3.4, sweep_x_m: 4.5, sweep_back_m: 3.0, squeeze: 0.25 }
 exceptions: []
 tests: []
 source: "Lions playbook (Pete, 13-14 Dec 2026): WAVE settings and the policy library"

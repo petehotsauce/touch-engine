@@ -36,7 +36,7 @@ export const SYSTEMS = {
       return setDefence({
         hold: false, style: 'dominant', lateReach: false, retreat: P.retreat_ms ?? 3.4,
         slot: (W, me, { bp, roles, marks }) => {
-          if (W.ball.state === 'ground') return null;
+          if (W.ball.state === 'ground') { const m = W.P[marks[me.id]]; return m ? { x: m.p[0] + (bp[0] - m.p[0]) * (P.squeeze ?? 0.25), y: W.onY } : null; } // set, squeezed towards the ruck
           // The sweeper: the middle who did not make the touch sits behind the line, off the ruck on the side away from the toucher.
           if (otherMiddle(W, roles) === me.id && W.ruck) {
             const t = W.P[W.ruck.toucher], sd = Math.sign(W.ruck.mark[0] - (t ? t.p[0] : 25)) || 1;
@@ -44,7 +44,7 @@ export const SYSTEMS = {
           }
           const man = W.P[marks[me.id]]; if (!man) return null;
           const curve = (P.curve ?? 0.3) * Math.abs(man.p[0] - bp[0]);
-          return { x: man.p[0] + Math.sign(bp[0] - man.p[0]) * 0.5, y: clamp(bp[1] - (P.meet_m ?? 4.5) - curve, W.onY, Math.max(W.onY, man.p[1] - 1.5)), cap: P.line_speed_ms ?? 3.5 };
+          return { x: man.p[0] + (bp[0] - man.p[0]) * (P.squeeze ?? 0.25), y: clamp(bp[1] - (P.meet_m ?? 4.5) - curve, W.onY, Math.max(W.onY, man.p[1] - 1.5)), cap: P.line_speed_ms ?? 3.5 };
         },
       });
     },
@@ -58,7 +58,8 @@ export const SYSTEMS = {
       return setDefence({
         style: 'dominant', lateReach: false,
         slot: (W, me, { bp, marks }) => {
-          if (W.ball.state === 'ground' || W.touches >= (P.flat_after_touch ?? 3)) return null;
+          if (W.touches >= (P.flat_after_touch ?? 3)) return null;
+          if (W.ball.state === 'ground') { const m = W.P[marks[me.id]]; return m ? { x: m.p[0] + (bp[0] - m.p[0]) * (P.squeeze ?? 0.3), y: W.onY } : null; } // set, squeezed towards the ruck
           // Holders, chosen once per ruck: the last toucher and the defender furthest from the ball (the next second line).
           const key = W.ruck ? W.ruck.n : 0;
           if (!W._pis || W._pis.key !== key) {
@@ -69,7 +70,7 @@ export const SYSTEMS = {
           const holders = W._pis.holders;
           if (holders.has(me.id)) { const i = [...holders].indexOf(me.id); return { x: clamp(bp[0] + (i ? 4 : -4), 2, 48), y: Math.max(W.onY - (P.hold_back_m ?? 7.5) + 1, bp[1] - (P.hold_back_m ?? 7.5)) }; }
           const man = W.P[marks[me.id]]; if (!man) return null;
-          return { x: man.p[0] + Math.sign(bp[0] - man.p[0]) * 0.5, y: Math.max(W.onY, man.p[1] - 1.0), cap: P.shoot_speed_ms ?? 6 };
+          return { x: man.p[0] + (bp[0] - man.p[0]) * (P.squeeze ?? 0.3), y: Math.max(W.onY, man.p[1] - 1.0), cap: P.shoot_speed_ms ?? 6 };
         },
       });
     },

@@ -12,14 +12,14 @@ export const SET = {
   hold: true,       // hold and react; false = come up to meet (press)
   lineSpeed: 3.0,   // when coming up: how fast (m/s)
   meet: 1.5,        // when coming up: stop about this far in front of your man
-  lateReach: true,  // line defence: the biter holds and reaches in late, when the carrier is about level (Pre & Post Touch)
+  lateReach: true,  // against a running dummy half: hold, show the hole, reach in late when he is about level (Pre & Post Touch); against a live runner the middles stay tight
   blade: 45,        // degrees: open-side hips turned out (C-DEF-BLADE-01)
   corner: 30,       // degrees off straight back for the toucher's corner (C-DEF-CORNER-01)
   retreat: null,    // cap on getting back onside (m/s); the wave is slow getting back
   style: 'zone',    // touch style: 'dominant', 'light', or 'zone' (dominant in midfield, light near the line) (C-DEF-TOUCH-01)
   doubt: 0.25,      // s: two defenders' times to the carrier this close: the outside one hesitates
   hesitate: 0.3,    // s
-  imminent: 1.6,    // m: the biter this close to the carrier means the touch is imminent
+  imminentS: 0.6,   // s: the biter this close (in time) to the carrier means the touch is imminent
   slot: null,       // a system's own standing position: (W, me, ctx) => { x, y, cap?, face? } or null
 };
 
@@ -70,18 +70,43 @@ export function setDefence(opt = {}) {
         const w = to(me.p[0] + sd * Math.tan(a) * dy, W.onY - 0.3, C.retreat ?? undefined);
         return { ...w, face: away ? face : Math.atan2(-1, sd * Math.tan(a)) + Math.PI };
       }
-      return to(me.p[0], W.onY - 0.3, C.retreat ?? undefined);
+      // Everyone else retires towards where he will stand once onside (squeezing in with the system), not straight back.
+      let hx = me.p[0];
+      if (C.slot) { const sl = C.slot(W, me, { C, bp, face, roles: roles(W), marks: marks(W), retiring: true }); if (sl) hx = sl.x; }
+      else { const man = W.P[marks(W)[me.id]]; if (man) hx = man.p[0] + (bp[0] - man.p[0]) * 0.15; }
+      return to(hx, W.onY - 0.3, C.retreat ?? undefined);
     }
     if (me.mem.hes && W.t < me.mem.hes) return { vx: 0, vy: 0, face, style };
     const c = W.carrier();
-    if (c && W.half !== c.id) {
+    if (c) {
       const on = W.D.map(id => W.P[id]).filter(d => d.onside).map(d => ({ d, t: tti(d, c) })).sort((a, b) => a.t - b.t);
-      const first = on[0], second = on[1];
-      const go = () => { const T = 0.25; return to(c.p[0] + c.v[0] * T, c.p[1] + c.v[1] * T); };
+      // Commit: once a defender has bitten on this carrier he stays the biter until the ball moves on,
+      // unless he is beaten or off his feet in the wrong place; nobody else takes the job off him.
+      const bk = c.id + ':' + (W.ruck ? W.ruck.n : 0) + ':' + (W._bchg ?? 0);
+      if (!W._bite || W._bite.k !== bk) W._bite = { k: bk, d: on[0] ? on[0].d.id : null };
+      let b = W._bite.d && W.P[W._bite.d];
+      if (!b || !b.onside || c.p[1] < b.p[1] - 0.5) { W._bite.d = on[0] ? on[0].d.id : null; b = W._bite.d && W.P[W._bite.d]; }
+      const firstI = on.findIndex(o => o.d === b);
+      const first = firstI >= 0 ? on[firstI] : on[0], second = on.find(o => o !== first);
+      // Go for him. If he is coming at you, get into his path: be where he will be when he reaches
+      // your line, square to him, so he runs into your hands. If he is past you, turn and chase.
+      const go = () => {
+        const fc = Math.atan2(c.p[1] - me.p[1], c.p[0] - me.p[0]);
+        const coming = c.v[1] < -1 && c.p[1] > me.p[1] + 0.3 && inFront(me, c.p[0], c.p[1]);
+        if (coming) {
+          const tY = (c.p[1] - me.p[1]) / -c.v[1];
+          const tx = clamp(c.p[0] + c.v[0] * tY, 0.5, 49.5), ty = me.p[1] + Math.min(1.5, (c.p[1] - me.p[1]) * 0.3);
+          const dx = tx - me.p[0], dy = ty - me.p[1], dd = len(dx, dy) || 1e-6;
+          return { ...to(tx, ty, PHY.vmax * dirFactor(fc, dx / dd, dy / dd)), face: fc };
+        }
+        let T = 0.25;
+        for (let k = 1; k <= 25; k++) { const t = k * 0.1, px = c.p[0] + c.v[0] * t, py = c.p[1] + c.v[1] * t; T = t; if (len(px - me.p[0], py - me.p[1]) - PHY.reach <= PHY.vmax * 0.7 * Math.max(0, t - 0.2)) break; }
+        return to(c.p[0] + c.v[0] * T, c.p[1] + c.v[1] * T);
+      };
       if (first && first.d === me) {
         if (!me.mem.bit) { me.mem.bit = true; W.log('bite', { who: me.id, on: c.id }); }
         // Line defence: hold your ground across his line and reach in late, when he is about level.
-        if (C.hold && C.lateReach && c.p[1] - me.p[1] > 1.2 && inFront(me, c.p[0], c.p[1])) return to(c.p[0] + c.v[0] * 0.3, me.p[1]);
+        if (C.lateReach && W.half === c.id && c.p[1] - me.p[1] > 1.2 && inFront(me, c.p[0], c.p[1])) return to(c.p[0] + c.v[0] * 0.3, me.p[1]); // against a running dummy half only: show him the hole, reach in late (a touch on him is a turnover)
         return go();
       }
       if (second && second.d === me && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < 7) {
@@ -90,8 +115,10 @@ export function setDefence(opt = {}) {
         if (second.t - first.t < C.doubt && !me.mem.hesDone) { me.mem.hesDone = true; me.mem.hes = W.t + C.hesitate; W.log('hesitate', { who: me.id, on: c.id }); return { vx: 0, vy: 0, face, style }; }
       }
       // A touch is about to be made: the rest may start getting back (C-DEF-RETIRE-01).
-      if (first && first.d !== me && len(c.p[0] - first.d.p[0], c.p[1] - first.d.p[1]) < C.imminent && inFront(first.d, c.p[0], c.p[1]))
-        return to(me.p[0], Math.min(me.p[1], c.p[1] - 7 + 1), PHY.vmax * PHY.back);
+      if (first && first.d !== me && first.t < C.imminentS && inFront(first.d, c.p[0], c.p[1])) {
+        const ty = Math.max(0, c.p[1] + c.v[1] * first.t - 7); // where the next onside line will be
+        if (me.p[1] > ty) return to(me.p[0], ty, C.retreat ?? undefined);
+      }
     }
     // A system's own shape (wave, piston, ...), if it has one for this moment.
     if (C.slot) { const s = C.slot(W, me, { C, bp, face, roles: roles(W), marks: marks(W) }); if (s) return { ...to(s.x, s.y, s.cap), face: s.face ?? face }; }

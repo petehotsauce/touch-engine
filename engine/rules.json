@@ -4,8 +4,8 @@
   "title": "3 on 2: engage, and pass when a defender bites",
   "status": "behind-switch",
   "settings": {
-   "bite_m": 2.4,
-   "step_in_m": 3,
+   "bite_m": 1.8,
+   "step_in_m": 2.2,
    "step_in_speed_ms": 2,
    "receiver_max_m": 12,
    "open_m": 2.5
@@ -469,7 +469,8 @@
   "settings": {
    "hold_back_m": 7.5,
    "shoot_speed_ms": 6,
-   "flat_after_touch": 3
+   "flat_after_touch": 3,
+   "squeeze": 0.3
   }
  },
  "D-PRESS-01": {
@@ -490,7 +491,8 @@
    "line_speed_ms": 3.5,
    "retreat_ms": 3.4,
    "sweep_x_m": 4.5,
-   "sweep_back_m": 3
+   "sweep_back_m": 3,
+   "squeeze": 0.25
   }
  }
 }
