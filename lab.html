@@ -1,5 +1,5 @@
 <title>Touch engine lab</title>
-<meta name="claude:search" content="A test bench for a touch rugby play engine. Pick a drill such as a 3 on 2 or a middle fixing before a 32, press play and watch attackers and defenders move under shared physics and rules, with each read (bite, step in, hesitate, draw and pass) listed as it happens. Looks like a top-down tactics board in matchday broadcast colours.">
+<meta name="claude:search" content="A test bench for a touch rugby play engine. Pick a drill such as a 3 on 2, a middle fixing before a 32, a dive for the line or a drive against a defensive system, press play and watch attackers and defenders move under shared physics and rules, with each read (bite, step in, hesitate, draw and pass) listed as it happens. Looks like a top-down tactics board in matchday broadcast colours.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
@@ -62,28 +62,32 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
 </main>
 
 <script type="module">
-import { runScenario, threeOnTwo, fix32 } from './engine/scenarios.js';
+import { runScenario, threeOnTwo, fix32, diveDrill, driveSet } from './engine/scenarios.js';
 {
 const DRILLS = [
   { id: '3v2', name: '3 on 2', what: 'The middle runs at the line. When a defender bites he gives it to the open man (C-ATT-3V2-01).', make: threeOnTwo },
   { id: 'fix', name: 'Fix before a 32', what: 'Our right middle accelerates into the gap outside their right middle and takes the touch on the outside of him (C-ATT-FIX-01, C-DUMP-01).', make: s => fix32(s, { read: false }) },
   { id: 'fixread', name: 'Fix with a read', what: 'The same run, but he reads the bite and passes when a defender commits.', make: s => fix32(s, { read: true }) },
+  { id: 'diveon', name: 'Dive: on the line', what: 'The defender stands on his try line. The carrier dives ball first; the defender can only react after the dive, so the ball is down first (E-DIVE-01).', make: s => diveDrill(s, { off: 0 }) },
+  { id: 'diveoff', name: 'Dive: off the line', what: 'The defender stands 2 m off his line, so he meets the carrier before the dive is on (Touch Screen: get off the line).', make: s => diveDrill(s, { off: 2 }) },
+  ...['hold', 'press', 'wave', 'piston'].map(k => ({ id: 'drive-' + k, name: 'Drive v ' + ({ hold: 'line hold', press: 'press', wave: 'wave', piston: 'piston' })[k], what: 'A set of arrows drives from 55 m out against the ' + k + ' defence. Work in progress: the defences are not yet tuned, so the drive gets through too easily.', make: s => driveSet(s, { system: k }) })),
 ];
 const WORDS = {
   bite: e => `${e.who} bites on ${e.on}`, hesitate: e => `${e.who} hesitates`, stepin: e => `${e.who} steps in for ${e.for}`,
   draw: e => `${e.who} draws ${e.by} and passes`, pass: e => `${e.from} to ${e.to}, ${e.type} pass`, catch: e => `${e.who} takes it`,
   risk: e => `${e.by} gets close to the pass`, touch: e => `Touch on ${e.who} by ${e.by}: ruck ${e.won ? 'won' : 'lost'}`,
-  pick: e => `${e.who} picks up`, try: e => `Try ${e.who}`, intercept: e => `Intercepted by ${e.by}`, turnover: e => `Half touched: turnover`,
+  pick: e => `${e.who} picks up`, dive: e => `${e.who} dives`, short: e => `${e.who} grounds it short`, release: e => `${e.by} calls release`, try: e => `Try ${e.who}`, intercept: e => `Intercepted by ${e.by}`, turnover: e => `Half touched: turnover`,
 };
-const RULE = { bite: 'C-ATT-3V2-01', hesitate: 'C-ATT-FIX-01', stepin: 'C-ATT-FIX-01', draw: 'C-ATT-3V2-01', touch: 'C-DUMP-01', risk: 'E-INTERCEPT-01', intercept: 'E-INTERCEPT-01' };
+const RULE = { bite: 'C-ATT-3V2-01', hesitate: 'C-ATT-FIX-01', stepin: 'C-ATT-FIX-01', draw: 'C-ATT-3V2-01', touch: 'C-DUMP-01', risk: 'E-INTERCEPT-01', intercept: 'E-INTERCEPT-01', dive: 'E-DIVE-01', release: 'C-DEF-CORNER-01' };
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 let drill = DRILLS[0], W = null, ft = 0, playing = false, last = 0;
-const Y0 = -2, Y1 = 34; // metres shown: from just past the try line to 34 m out
+let Y0 = -2, Y1 = 34; // metres shown: from just past the try line to 34 m out (60 m for drives)
 $('drills').innerHTML = DRILLS.map(d => `<button data-id="${d.id}" aria-pressed="${d === drill}">${d.name}</button>`).join('');
 $('drills').onclick = e => { const b = e.target.closest('button'); if (!b) return; drill = DRILLS.find(d => d.id === b.dataset.id); [...$('drills').children].forEach(x => x.setAttribute('aria-pressed', x === b)); load(); };
 function load() {
-  W = runScenario(drill.make, +$('seed').value, 12, true);
+  W = runScenario(drill.make, +$('seed').value, drill.id.startsWith('drive') ? 40 : 12, true);
+  Y1 = drill.id.startsWith('drive') ? 60 : 34; cv.parentElement.style.aspectRatio = drill.id.startsWith('drive') ? '50/62' : '50/36'; size();
   ft = 0; $('dname').textContent = drill.name; $('dwhat').textContent = drill.what;
   const o = W.outcome; $('res').hidden = false;
   $('res').textContent = o.k === 'try' ? `Try at ${o.t.toFixed(1)} s` : o.k === 'touch' ? `Touch at ${o.t.toFixed(1)} s` : o.k === 'intercept' ? 'Intercepted' : o.k;

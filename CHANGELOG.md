@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Level 1 systems in the new engine (hold, channel, press, man on, wave, piston); release call, late reach, dominant/light touch, diving (agreed); arrows drive stand-in; drills and lab. 3 on 2 test now >= 7/10 against the holding defence. Drives still beat every system: defences not yet tuned | D-*, E-DIVE-01, C-DEF-* |
 | 2026-12-14 | Research limited to Touch Screen (Pete): other sources moved to an appendix and dropped from the rules; Double Touch and Active Links added | research, C-DEF-* |
 | 2026-12-14 | Defence research (Touch Screen, England Touch, TFA): set defence now stands in the gaps, off the line by role, holds instead of coming up, toucher pulls a corner, open side bladed | C-DEF-GAP-01, C-DEF-CORNER-01, C-DEF-BLADE-01, C-DEF-TOUCH-01, C-DEF-MARK-01 |
 | 2026-12-14 | Proposed: diving for the line (Pete). Research notes on defence started (research/defence-sources.md) | E-DIVE-01 |

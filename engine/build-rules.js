@@ -18,5 +18,6 @@ const walk = d => readdirSync(d).forEach(f => {
   out[fm.id] = { tier: fm.tier, title: fm.title, status: fm.status, settings: fm.settings || {} };
 });
 walk(join(root, 'rules'));
+walk(join(root, 'defences'));
 writeFileSync(join(root, 'engine', 'rules.json'), JSON.stringify(out, null, 1));
 console.log(`rules.json: ${Object.keys(out).length} rules`);

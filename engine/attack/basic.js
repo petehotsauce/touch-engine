@@ -4,16 +4,27 @@ import R from '../rules.json' with { type: 'json' };
 import { PHY, len } from '../physics.js';
 
 const R3 = R['C-ATT-3V2-01'].settings;
+const DV = R['E-DIVE-01'].settings;
+
+/** E-DIVE-01: would a dive now ground the ball on or over the line? And is there a defender close enough to make it worth it? */
+export function shouldDive(W, me) {
+  if (W.half === me.id || me.p[1] > DV.decide_m) return false;
+  const vy = -me.v[1], reachY = vy * DV.keep_speed * DV.flight_s + DV.ball_ahead_m;
+  if (me.p[1] > reachY) return false;
+  return W.D.some(id => { const d = W.P[id]; return d.onside && Math.hypot(d.p[0] - me.p[0], d.p[1] - me.p[1]) < 3.5; });
+}
 
 /** The man with the ball: run at the line in his lane; pass to the open man when a defender bites. */
 export function carrierRead(W, me) {
+  if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   const near = W.D.map(id => W.P[id]).filter(d => d.onside).map(d => ({ d, dist: len(d.p[0] - me.p[0], d.p[1] - me.p[1]) })).sort((a, b) => a.dist - b.dist);
   const bite = near.find(({ d, dist }) => dist < R3.bite_m || (dist < R3.step_in_m && ((d.v[0] - me.v[0]) * (me.p[0] - d.p[0]) + (d.v[1] - me.v[1]) * (me.p[1] - d.p[1])) / (dist || 1) > R3.step_in_speed_ms));
   if (bite) {
     const open = W.A.map(id => W.P[id]).filter(a => a !== me && a.p[1] >= me.p[1] - 0.2 && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < R3.receiver_max_m)
       .filter(a => W.D.every(id => id === bite.d.id || len(W.P[id].p[0] - a.p[0], W.P[id].p[1] - a.p[1]) > R3.open_m))
       .filter(a => W.D.every(id => { const d = W.P[id]; const ax = a.p[0] - me.p[0], ay = a.p[1] - me.p[1], L2 = ax * ax + ay * ay || 1, u = Math.max(0, Math.min(1, ((d.p[0] - me.p[0]) * ax + (d.p[1] - me.p[1]) * ay) / L2)); return id === bite.d.id && u < 0.45 || len(me.p[0] + ax * u - d.p[0], me.p[1] + ay * u - d.p[1]) > 1.5; }))
-      .sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0];
+      .map(a => ({ a, room: Math.min(99, ...W.D.filter(id => id !== bite.d.id).map(id => len(W.P[id].p[0] - a.p[0], W.P[id].p[1] - a.p[1]))) }))
+      .sort((x, y) => y.room - x.room)[0]?.a; // the most open man: furthest from every defender except the one who bit
     if (open) { W.log('draw', { who: me.id, by: bite.d.id, to: open.id }); return { vx: 0, vy: -PHY.vmax, pass: open.id }; }
   }
   return { vx: ((me.lane ?? me.p[0]) - me.p[0]) * 1.5, vy: -PHY.vmax };
@@ -39,7 +50,38 @@ export function basicAttack(W, me) {
   if (W.ball.state === 'ground' && W.ruck) {
     if (me.id === W.ruck.dumper) return { vx: 0, vy: 0 }; // rolls the ball (to become: keeps his momentum, C-DUMP-02)
     if (!W.ruck.half) W.ruck.half = W.A.filter(id => id !== W.ruck.dumper).sort((a, b) => len(W.P[a].p[0] - W.ball.pos[0], W.P[a].p[1] - W.ball.pos[1]) - len(W.P[b].p[0] - W.ball.pos[0], W.P[b].p[1] - W.ball.pos[1]))[0];
-    if (me.id === W.ruck.half) { const dx = W.ball.pos[0] - me.p[0], dy = W.ball.pos[1] + 0.3 - me.p[1], d = len(dx, dy) || 1; const s = Math.min(PHY.vmax, d * 3); return { vx: dx / d * s, vy: dy / d * s }; }
+    if (me.id === W.ruck.half) { const dx = W.ball.pos[0] - me.p[0], dy = W.ball.pos[1] + 0.3 - me.p[1], d = len(dx, dy) || 1; const s = Math.min(PHY.vmax, Math.sqrt(2 * PHY.a0 * 0.6 * d)); return { vx: dx / d * s, vy: dy / d * s }; } // arrives under control, not past the ball
   }
   return support(W, me);
+}
+
+/**
+ * Arrows drive (level 2 stand-in, from the playbook's FAST RUCK and TIMED STRIKE rules):
+ * the next half runs on the carrier's heels so he is over the ball as it is rolled; the next
+ * runner holds a strike-run behind the ball, a couple of metres to the side, and hits the
+ * pass at pace; the carrier runs straight at the line (diving if it is on).
+ */
+export function driveAttack(W, me) {
+  const c = W.carrier();
+  if (c && c.id === me.id && W.half !== me.id) {
+    if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
+    return { vx: ((me.lane ?? me.p[0]) - me.p[0]) * 1.5, vy: -PHY.vmax };
+  }
+  // Plan the next ruck once per carry: half = nearest team-mate, runner = next nearest.
+  const key = (W.ruck ? W.ruck.n : 0) + ':' + (c ? c.id : '');
+  if (c && W.half !== c.id && (!W._drive || W._drive.key !== key)) {
+    const others = W.A.filter(id => id !== c.id).sort((a, b) => len(W.P[a].p[0] - c.p[0], W.P[a].p[1] - c.p[1]) - len(W.P[b].p[0] - c.p[0], W.P[b].p[1] - c.p[1]));
+    W._drive = { key, half: others[0], runner: others[1], side: Math.sign(W.P[others[1]].p[0] - c.p[0]) || 1 };
+  }
+  const D = W._drive;
+  if (D && c && W.half !== c.id) {
+    if (me.id === D.half) return { vx: (c.p[0] - me.p[0]) * 2 + c.v[0], vy: Math.min(PHY.vmax, (c.p[1] + 1.5 - me.p[1]) * 2) * Math.sign(c.p[1] + 1.5 - me.p[1]) + c.v[1] * 0.9 };
+    if (me.id === D.runner) { const tx = c.p[0] + D.side * 2.5, ty = c.p[1] + 6; return { vx: (tx - me.p[0]) * 1.5, vy: (ty - me.p[1]) * 1.5 + c.v[1] }; }
+  }
+  if (W.ball.state === 'ground' && W.ruck && D) {
+    if (!W.ruck.half) W.ruck.half = D.half;
+    if (me.id === D.runner) { const bx = W.ball.pos[0] + D.side * 2, by = W.ball.pos[1]; const dx = bx - me.p[0], dy = by - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax * 0.8, vy: dy / d * PHY.vmax * 0.8 }; }
+  }
+  if (W.half === me.id && D && W.P[D.runner]) return { vx: 0, vy: 0, pass: D.runner };
+  return basicAttack(W, me);
 }

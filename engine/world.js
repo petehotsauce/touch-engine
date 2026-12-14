@@ -2,12 +2,14 @@
 // Brains (attack and defence behaviours) decide what each player wants; the world
 // applies physics and the laws.
 import R from './rules.json' with { type: 'json' };
-import { PHY, steer, canTouch, len, clamp } from './physics.js';
+import { PHY, steer, canTouch, inFront, len, clamp } from './physics.js';
 import { leadPass, flightPos, INTERCEPT } from './ball.js';
 
 const RETIRE = R['L-ONSIDE-01'].settings.retire_m;   // L-ONSIDE-01
 const RUCK = R['C-DUMP-01'].settings;                 // C-DUMP-01
 const TOUCHES = R['L-SIX-01'].settings.touches;       // L-SIX-01
+const DIVE = R['E-DIVE-01'].settings;                 // E-DIVE-01
+const CORNER = R['C-DEF-CORNER-01'].settings;         // C-DEF-CORNER-01 (release)
 
 /**
  * players: [{ id, team: 'A'|'D', p: [x, y], role?, brain }]
@@ -62,6 +64,14 @@ export function step(W) {
   }
   for (const id of [...W.A, ...W.D]) {
     const pl = W.P[id];
+    pl.style = wants[id].style ?? pl.style;
+    // E-DIVE-01: a carrier who dives is committed: no steering, no pass, ball first.
+    if (wants[id].dive && !pl.dive && W.ball.state === 'hold' && W.ball.who === id && W.half !== id) {
+      const sp = len(pl.v[0], pl.v[1]) || 1;
+      pl.dive = { t0: W.t, v: [pl.v[0] * DIVE.keep_speed, pl.v[1] * DIVE.keep_speed], dir: [pl.v[0] / sp, pl.v[1] / sp] };
+      W.log('dive', { who: id, y: +pl.p[1].toFixed(1) });
+    }
+    if (pl.dive) { pl.p[0] += pl.dive.v[0] * dt; pl.p[1] += pl.dive.v[1] * dt; pl.v = pl.dive.v.slice(); pl.t += dt; continue; }
     steer(pl, wants[id], dt);
     pl.p[0] = clamp(pl.p[0], -1, 51);
     if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) W.pass(id, wants[id].pass);
@@ -92,28 +102,47 @@ export function step(W) {
   }
   // 5. Touches (L-TOUCH-01, E-REACH-02) and tries (L-TRY-01).
   const c = W.carrier();
-  if (c) {
+  if (c && c.dive) {
+    // E-DIVE-01: low, so only a low reach, once the defender has reacted and got his hands down.
+    const el = W.t - c.dive.t0;
+    const toucher = W.D.map(id => W.P[id]).find(d => d.onside && len(c.p[0] - d.p[0], c.p[1] - d.p[1]) <= DIVE.low_reach_m && inFront(d, c.p[0], c.p[1])
+      && el >= PHY.react + (d.low ? 0 : DIVE.get_low_s));
+    if (toucher) { c.dive = null; return touch(W, c, toucher); }
+    if (el >= DIVE.flight_s) {
+      const bx = c.p[0] + c.dive.dir[0] * DIVE.ball_ahead_m, by = c.p[1] + c.dive.dir[1] * DIVE.ball_ahead_m;
+      c.dive = null; c.v = [0, 0];
+      if (by <= 0) { W.outcome = { k: 'try', who: c.id, t: W.t, x: bx, dive: true }; W.log('try', { who: c.id, dive: true }); return; }
+      W.log('short', { who: c.id, y: +by.toFixed(1) }); return touch(W, c, null); // grounded short: played as a touch at that spot
+    }
+  } else if (c) {
     if (c.p[1] <= 0 && W.half !== c.id) { W.outcome = { k: 'try', who: c.id, t: W.t, x: c.p[0] }; W.log('try', { who: c.id }); return; }
     const toucher = W.D.map(id => W.P[id]).find(d => d.onside && canTouch(d, c));
     if (toucher) touch(W, c, toucher);
+    // C-DEF-CORNER-01: the toucher, back onside and within reach of the half, calls release.
+    if (W.ruck && !W.ruck.released && W.half === c.id) { const tc = W.P[W.ruck.toucher]; if (tc && tc.onside && len(tc.p[0] - c.p[0], tc.p[1] - c.p[1]) <= CORNER.release_m) { W.ruck.released = true; W.log('release', { by: tc.id }); } }
   }
+  // Defenders crouched ready on their own line (for dives): still, and within 1.5 m of the try line.
+  for (const id of W.D) { const d = W.P[id]; d.low = d.p[1] < 1.5 && len(d.v[0], d.v[1]) < 1; }
 }
 
 function touch(W, c, d) {
-  if (W.half === c.id) { W.outcome = { k: 'turnover', by: d.id, t: W.t, half: true }; W.log('turnover', { by: d.id, who: c.id }); return; } // L-HALF-01
+  if (d && W.half === c.id) { W.outcome = { k: 'turnover', by: d.id, t: W.t, half: true }; W.log('turnover', { by: d.id, who: c.id }); return; } // L-HALF-01
   W.touches++;
   // C-DUMP-01: the dumper wins the ruck unless the toucher is square on in front of him.
-  const dx = c.p[0] - d.p[0], square = Math.abs(dx) < RUCK.square_m && d.p[1] < c.p[1];
+  // C-DEF-TOUCH-01: a dominant touch (midfield) is square more often but leaves the toucher standing.
+  const dom = d && d.style === 'dominant';
+  const dx = d ? c.p[0] - d.p[0] : 1, square = !!d && Math.abs(dx) < RUCK.square_m * (dom ? 2 : 1) && d.p[1] < c.p[1];
+  if (dom) d.v = [0, 0];
   const sd = Math.sign(dx) || 1;
   const mark = [c.p[0], c.p[1]];
   if (!square) { mark[1] -= RUCK.won_forward_m; mark[0] = clamp(mark[0] + sd * RUCK.won_side_m, 1, 49); }
   W.onY = Math.max(mark[1] - RETIRE, 0);
   for (const id of W.D) { const q = W.P[id]; if (q.p[1] > W.onY + 0.25) q.onside = false; }
   for (const id of W.D) W.P[id].mem = {}; // a new phase: fresh reads
-  W.ruck = { n: W.touches, mark, toucher: d.id, dumper: c.id, won: !square, rollAt: W.t + 0.35 + (square ? RUCK.lost_delay_s : 0), half: null };
+  W.ruck = { n: W.touches, mark, toucher: d ? d.id : null, dumper: c.id, won: !square, rollAt: W.t + 0.35 + (square ? RUCK.lost_delay_s : 0), half: null };
   W.ball = { state: 'ground', who: null, flight: null, pos: [mark[0], mark[1] + 0.5] };
-  W.log('touch', { n: W.touches, who: c.id, by: d.id, won: !square, x: +mark[0].toFixed(1), y: +mark[1].toFixed(1) });
-  if (W.endOnTouch) { W.outcome = { k: 'touch', who: c.id, by: d.id, t: W.t, y: mark[1] }; return; }
+  W.log('touch', { n: W.touches, who: c.id, by: d ? d.id : null, won: !square, ...(dom ? { dominant: true } : {}), x: +mark[0].toFixed(1), y: +mark[1].toFixed(1) });
+  if (W.endOnTouch) { W.outcome = { k: 'touch', who: c.id, by: d ? d.id : null, t: W.t, y: mark[1] }; return; }
   if (W.touches >= TOUCHES) { W.outcome = { k: 'changeover', t: W.t }; W.log('changeover'); }
 }
 

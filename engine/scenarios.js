@@ -1,7 +1,8 @@
 // Small scenarios used by the tests and the lab page.
 import { createWorld, run } from './world.js';
 import { setDefence } from './defence/set.js';
-import { basicAttack } from './attack/basic.js';
+import { basicAttack, shouldDive, driveAttack } from './attack/basic.js';
+import { SYSTEMS } from './defence/systems.js';
 
 const A = (id, x, y, o = {}) => ({ id, team: 'A', p: [x, y], lane: x, brain: basicAttack, ...o });
 const D = (id, x, y, o = {}) => ({ id, team: 'D', p: [x, y], brain: setDefence(o.cfg), ...o });
@@ -28,3 +29,19 @@ export const fix32 = (seed = 1, { read = true } = {}) => createWorld({ seed, onY
   A('LM', 21, 22), A('RM', 27, 21, { lane: 31.5, ...(read ? {} : { brain: (W, me) => ({ vx: (31.5 - me.p[0]) * 1.5, vy: -8 }) }) }), A('RL', 36, 22),
   D('dLM', 22, 14), D('dRM', 28, 14), D('dRL', 35, 14),
 ] });
+
+/** Diving for the line (E-DIVE-01): a carrier 6 m out runs at a defender who stands `off` metres in front of his try line. */
+export const diveDrill = (seed = 1, { off = 0 } = {}) => createWorld({ seed, onY: off, ball: 'A1', endOnTouch: true, players: [
+  { id: 'A1', team: 'A', p: [25, 7], lane: 25, brain: (W, me) => (shouldDive(W, me) ? { vx: 0, vy: -8, dive: true } : { vx: 0, vy: -8 }) },
+  { id: 'D1', team: 'D', p: [25.6, off], brain: (W, me) => { const c = W.carrier(); if (!c) return { vx: 0, vy: 0 }; const dx = c.p[0] - me.p[0], dy = c.p[1] - me.p[1], d = Math.hypot(dx, dy) || 1; return d < 2.2 ? { vx: dx / d * 4, vy: dy / d * 4, face: Math.PI / 2 } : { vx: 0, vy: 0, face: Math.PI / 2 }; } },
+] });
+
+/** A set of six drives from 55 m out against one defensive system: metres gained tell the systems apart. */
+export const driveSet = (seed = 1, { system = 'hold' } = {}) => {
+  const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
+  const xs = [5, 13, 21, 29, 37, 45], ids = ['LW', 'LL', 'LM', 'RM', 'RL', 'RW'];
+  return createWorld({ seed, onY: 45, ball: 'LM', players: [
+    ...ids.map((id, i) => ({ id, team: 'A', p: [xs[i] + j(i), 55 + j(i + 9)], lane: xs[i], brain: driveAttack })),
+    ...ids.map((id, i) => ({ id: 'd' + id, team: 'D', p: [xs[i] + 1 + j(i + 20), 45], brain: SYSTEMS[system].make() })),
+  ] });
+};

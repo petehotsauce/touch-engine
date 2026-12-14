@@ -131,7 +131,7 @@
  "E-DIVE-01": {
   "tier": "engine",
   "title": "Diving for the line",
-  "status": "proposed",
+  "status": "in-new-engine",
   "settings": {
    "flight_s": 0.35,
    "ball_ahead_m": 0.8,
@@ -440,6 +440,57 @@
   "status": "in-engine",
   "settings": {
    "points": 1
+  }
+ },
+ "D-CHANNEL-01": {
+  "tier": "defence",
+  "title": "Line defence: channel",
+  "status": "in-new-engine",
+  "settings": {
+   "link_off_m": 4
+  }
+ },
+ "D-HOLD-01": {
+  "tier": "defence",
+  "title": "Line defence: hold",
+  "status": "in-new-engine",
+  "settings": {}
+ },
+ "D-MANON-01": {
+  "tier": "defence",
+  "title": "Line defence: man on",
+  "status": "in-new-engine",
+  "settings": {}
+ },
+ "D-PISTON-01": {
+  "tier": "defence",
+  "title": "4-2 piston (Lions)",
+  "status": "in-new-engine",
+  "settings": {
+   "hold_back_m": 7.5,
+   "shoot_speed_ms": 6,
+   "flat_after_touch": 3
+  }
+ },
+ "D-PRESS-01": {
+  "tier": "defence",
+  "title": "Line defence: press",
+  "status": "in-new-engine",
+  "settings": {
+   "line_speed_ms": 4
+  }
+ },
+ "D-WAVE-01": {
+  "tier": "defence",
+  "title": "Wave (Lions)",
+  "status": "in-new-engine",
+  "settings": {
+   "meet_m": 4.5,
+   "curve": 0.3,
+   "line_speed_ms": 3.5,
+   "retreat_ms": 3.4,
+   "sweep_x_m": 4.5,
+   "sweep_back_m": 3
   }
  }
 }

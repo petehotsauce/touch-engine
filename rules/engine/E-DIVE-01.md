@@ -7,9 +7,9 @@ scope: { phases: [line], roles: [attack, defence], defences: [all] }
 settings: { flight_s: 0.35, ball_ahead_m: 0.8, keep_speed: 0.9, low_reach_m: 0.8, get_low_s: 0.15, decide_m: 4 }
 exceptions: []
 tests: []
-source: "Pete, 14 Dec 2026 (many tries are scored by diving: it cuts the toucher's reach); values proposed by Claude, to agree"
+source: "Pete, 14 Dec 2026 (many tries are scored by diving: it cuts the toucher's reach); values proposed by Claude, agreed by Pete 14 Dec 2026"
 since: null
-status: proposed
+status: in-new-engine
 ---
 A carrier near the line can dive, ball first. Once he leaves his feet he can't change direction or pass. He travels for about 0.35 s at 90% of his speed, and the ball grounds about 0.8 m in front of his chest, so at 7 m/s a dive from about 3 m out grounds the ball on the line.
 

@@ -36,9 +36,11 @@ test('E-REACH-02: no touch on a carrier behind the defender', () => {
 });
 
 test('C-ATT-3V2-01: drawing a defender and passing to the open man scores a 3 on 2', () => {
-  let tries = 0;
-  for (let s = 1; s <= 10; s++) if (runScenario(threeOnTwo, s).outcome.k === 'try') tries++;
-  assert.ok(tries >= 8, `${tries}/10 tries`);
+  // Against a holding line defence that reaches in late (D-HOLD-01) the 3 on 2 is harder:
+  // most runs score and none is stopped by a touch (the rest are still passing at the end).
+  let tries = 0, touched = 0;
+  for (let s = 1; s <= 10; s++) { const k = runScenario(threeOnTwo, s).outcome.k; if (k === 'try') tries++; if (k === 'touch') touched++; }
+  assert.ok(tries >= 7 && touched === 0, `${tries}/10 tries, ${touched} touched`);
 });
 
 test('C-DEF-MARK-01: a set defence marks one to one across the pitch', () => {
@@ -59,4 +61,12 @@ test('L-FORWARD-01: no pass goes forward out of the hands', () => {
     // every pass's catch point is level with or behind where the passer's own speed carries him
     assert.ok(!W.events.some(e => e.k === 'pass' && e.fwd), 'forward pass');
   }
+});
+
+test('E-DIVE-01: a dive beats a defender standing on his line, not one standing off it', async () => {
+  const { diveDrill } = await import('../engine/scenarios.js');
+  const onLine = runScenario(s => diveDrill(s, { off: 0 }), 1);
+  const offLine = runScenario(s => diveDrill(s, { off: 2 }), 1);
+  assert.equal(onLine.outcome.k, 'try', JSON.stringify(onLine.events));
+  assert.notEqual(offLine.outcome.k, 'try', JSON.stringify(offLine.events));
 });
