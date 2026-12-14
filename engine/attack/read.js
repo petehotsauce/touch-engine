@@ -95,7 +95,7 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
  * The carrier's decision. line: (W, me) => want, his play's first port of call. options: attacker ids in the
  * play's order of preference (default: everyone). Returns a want; a pass carries `pass`.
  */
-export function readAndPlay(W, me, { line, prefer, options } = {}) {
+export function readAndPlay(W, me, { line, prefer, options, platform = false } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
   // as gone when he looks for the free man.
@@ -131,7 +131,11 @@ export function readAndPlay(W, me, { line, prefer, options } = {}) {
     // Only pass to a man better off than him (C-ATT-READ-01, 14 Dec 2026): at least better_m more room than the
     // carrier has from the defender he is reading, or the pass just moves the problem (and ping-pongs).
     const myRoom = len(W.P[did].p[0] - me.p[0], W.P[did].p[1] - me.p[1]);
-    const pick = open.find(a => room(W, a, g) > myRoom + (RD.better_m ?? 1));
+    // Momentum (Pete, 14 Dec 2026): a read pass keeps the attack going forward. The receiver must be running
+    // forward at pace and not too deep; a pass that gives ground is only for setting up a platform (a play can
+    // say so with `platform`).
+    const keeps = a => platform || (len(a.v[0], a.v[1]) >= (RD.min_pace_ms ?? 5) && a.v[1] <= 0 && a.p[1] - me.p[1] <= (RD.max_depth_m ?? 6)); // at pace, not going backwards (a wrapper coming round across counts)
+    const pick = open.find(a => room(W, a, g) > myRoom + (RD.better_m ?? 1) && keeps(a));
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
     // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).

@@ -47,6 +47,8 @@
    "in_front_m": 0.3,
    "decide_s": 1,
    "better_m": 1,
+   "min_pace_ms": 5,
+   "max_depth_m": 6,
    "decide_margin_m": 0.6,
    "step_angle_deg": 60
   }
