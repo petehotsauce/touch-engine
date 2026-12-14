@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Piston closed off: 3.7 m a touch while it runs (target ~3.5), second touch square 13/16, flat after the third touch with no breaks; third touch stays a read touch (shooter starts from a standstill) | D-PISTON-01 |
 | 2026-12-14 | Wave target (Pete): a good drive beats it > 75% and is within 12 m by the fourth touch > 90%. Wave gets back at 3.7 m/s (was 4.5): 16 of 16 both. Test added | D-WAVE-01 |
 | 2026-12-14 | Wave (Pete): men tuck in more behind the man opposite (1.5 m behind, 15% across); each goes back 7 to 7.5 m (overrun). 3.7, 5.1, 6.7 m on the first three touches; 3 tries in 16 | D-WAVE-01 |
 | 2026-12-14 | Pete: side dump rewards the attacker: the dumper steps past the toucher to the mark (forward and to the side when won) and places the ball there. A toucher closing at 4 m/s+ from straight in front makes the touch square (piston: second touch square in 13 of 16). Piston 3.7 m a touch while it runs. Wave now holds most drives (1 try in 16, was 9): wave test marked to do | C-DUMP-01, C-DUMP-02, D-PISTON-01, D-WAVE-01 |

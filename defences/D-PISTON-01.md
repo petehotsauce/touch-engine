@@ -9,7 +9,7 @@ exceptions: []
 tests: []
 source: "Lions playbook (Pete, 13-14 Dec 2026): 4-2 piston in the policy library"
 since: null
-status: in-new-engine
+status: in-new-engine (closed off 14 Dec 2026)
 ---
 **How it works (Pete, 14 Dec 2026):** every other man in the line goes up, e.g. LW LM RL, then LL RM RW on the next touch (odds and evens). The middle opposite the ball carrier goes up with the link on the far side; the winger on the middle's side steps up and in slightly. The other three are the next line, set on the onside line, and step up on the next touch. On the first and third touches the near link goes up too (Pete thinks this covers the attack's box better; to confirm). After the third touch the line goes flat (Lions sheet).
 
@@ -22,3 +22,5 @@ status: in-new-engine
 **Why the third touch is weaker (14 Dec 2026):** the group that shot on touch 1 is still about 1 m offside at the third pick. The second ruck is very quick (touch to pick as little as 0.36 s: the half is on the carrier's heels and the ball can be played 0.35 s after the touch). Tried: replacing an offside shooter with an onside middle or link at the pick (kept; nobody else is onside either), turning and running back to the line (kept), the next line setting deeper (worse). A longer roll moves the third touch to about 4 m (0.7 s) but also changes the agreed wave result, so it is left for Pete to decide.
 
 **Square touches (Pete, 14 Dec 2026):** a piston should see mostly square touches: shorter way back for the toucher and a slower ruck. With the C-DUMP-01 hard-close rule, the second touch is square in 13 of 16 runs; the third touch is still read (the shooter is still getting back and arrives at about 2 m/s). Metres per touch while the piston runs: 3.9, 2.7, 4.6 (3.7 average; target about 3.5), 0 tries in 16. Defenders a long way offside already turn and run: the physics turns the hips whenever backing off is too slow (E-HIPS-01).
+
+**Closed off (14 Dec 2026).** Final state, drive from our 7 m line, 16 runs: 3.9, 2.7, 4.6 m on the three piston touches (3.7 average; target about 3.5), then 6.8, 7.2, 7.5 m once the line goes flat; no tries; never within 12 m by the fourth touch. Second touch square in 13 of 16 runs. The third touch stays a read touch: the shooter is back onside at the pick but starts from a standstill on the line, so he only covers about 2.5 m before the runner reaches him. Tried and left out (made it worse or changed nothing): loading 1-2 m deeper for a run-up, setting the shooters closer to the ruck, aiming the middle at the hole, shooting through without easing off, a slower ruck (changes the agreed wave result). Tests: about 3.5 m a touch while it runs, more than the line hold, square touches on the second touch, middles and links only.
