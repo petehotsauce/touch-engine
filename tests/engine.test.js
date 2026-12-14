@@ -112,3 +112,10 @@ test('C-ATT-3V2-01: width makes the 3 on 2 safer: passes are faster than people'
   const narrow = margin(4), wide = margin(10);
   assert.ok(wide > narrow + 4, `closest defender to the receiver: ${narrow.toFixed(1)} m at 4 m apart, ${wide.toFixed(1)} m at 10 m apart`);
 });
+
+test('D-WAVE-01: a good drive beats the wave most of the time, and the middles make the touches (Pete: about right, 14 Dec 2026)', async () => {
+  const { driveSet } = await import('../engine/scenarios.js');
+  let tries = 0, links = 0;
+  for (let s = 1; s <= 16; s++) { const W = runScenario(sd => driveSet(sd, { system: 'wave' }), s, 40); if (W.outcome.k === 'try') tries++; links += W.events.filter(e => e.k === 'touch' && /^d[LR]L$/.test(e.by)).length; }
+  assert.ok(tries >= 9 && tries <= 15 && links === 0, `${tries} tries in 16, ${links} touches by links`);
+});
