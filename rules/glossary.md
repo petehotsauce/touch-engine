@@ -11,14 +11,26 @@ Shared vocabulary for every rule, block and prompt. If a word here changes, ever
 
 ## Channels
 
-Positions are numbered from the touchline in: wing 1, link 2, middle 3. A platform name gives the dumper first and the receiver second, and the play is run in the channel between those two defenders.
+A channel is a gap in the defensive line. Positions are numbered from the touchline in: wing 1, link 2, middle 3. Confirmed by Pete, 14 Dec 2026.
 
-| Term | Meaning |
+| Channel | Where |
 | --- | --- |
-| 33 | A middle dumps for the other middle, in the 33 channel (between their middles). Confirmed by Pete. |
-| 32 | A middle dumps for a link, in the 32 channel (between their middle and link). Confirmed by Pete. |
-| 23 | A link dumps for a middle, in the 32 channel: the reverse of a 32, the middle coming in to be half. *Inferred from the naming pattern; not found in a published source.* |
-| 21 | A link dumps for a wing, in the 21 channel (between their link and wing). *Inferred; not found in a published source.* |
+| 10 | Outside the wing (between their wing and the touchline) |
+| 21 | Between their link and wing |
+| 32 | Between their middle and link |
+| 33 | Between their two middles |
+
+## Platforms
+
+A platform is named by who goes down (dumps) and who comes in as half: dumper first, half second. It is not the same thing as a channel. Confirmed by Pete, 14 Dec 2026.
+
+| Platform | Who dumps, who is half |
+| --- | --- |
+| 33 | A middle dumps for the other middle |
+| 32 | A middle goes down for a link |
+| 23 | A link goes down for a middle |
+| 21 | A link goes down for a wing |
+| 12 | A wing goes down for a link |
 
 ## Roles
 

@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Glossary: channels (10, 21, 32, 33) separated from platforms (33, 32, 23, 21, 12), per Pete | glossary |
 | 2026-12-14 | Proposed: one set of physics, direction and hip rules, fix definition, front-only reach (Pete); 33 and 32 confirmed, 23 and 21 inferred | E-PHYS-01, E-DIR-01, E-HIPS-01, E-FIX-01, E-REACH-02, glossary |
 | 2026-12-14 | Player physics written down (7 engine settings from v299); L-HALF-01 confirmed and set to partial | E-*, L-HALF-01 |
 | 2026-12-14 | Correction: 10 m applies only to tap-offs and penalty taps (Pete); engine already matches, L-TAP-01 now in-engine | L-TAP-01, L-ONSIDE-01 |
