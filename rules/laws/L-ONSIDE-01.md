@@ -15,4 +15,4 @@ At a rollball, defenders retire 7 m from the mark, or to their own try line if t
 
 **Why:** Law of the game.
 
-**In the model:** Onside line = max(mark − 7 m, try line), all phases, since v287. Taps should use 10 m (see L-TAP-01). Defenders stay onside until the half touches the ball, unless the half is more than 1 m away (13.12): the engine releases them at the half's pick-up, which matches.
+**In the model:** Onside line = max(mark − 7 m, try line), all phases, since v287. Tap-offs and penalty taps use 10 m (L-TAP-01). Defenders stay onside until the half touches the ball, unless the half is more than 1 m away (13.12): the engine releases them at the half's pick-up, which matches.

@@ -8,7 +8,7 @@ Status: **in-engine** applied as written; **partial** applied in part; **differs
 | --- | --- | --- | --- |
 | L-FIELD-01 | Field of play 70 m by 50 m, in-goals 7 m deep | 1.1, 1.2 | in-engine |
 | L-PLAYERS-01 | Six on the field, at least four to play | 5.1, 5.2 | in-engine |
-| L-TAP-01 | Tap at the mark; defenders retire 10 m | Definitions (Tap), 7.2, 7.5–7.6, 15.2 | differs |
+| L-TAP-01 | Tap-offs and penalty taps; defenders retire 10 m | Definitions (Tap), 7.2, 7.5–7.6, 15.2 | in-engine |
 | L-ONSIDE-01 | Defenders retire 7 m at a rollball, or to their try line | 15.1, 15.3–15.4, Definitions (Offside, Defender) | in-engine |
 | L-OFFSIDE-ATT-01 | An attacker ahead of the ball is offside | Definitions (Offside, Attacker), 7.5 | partial |
 | L-TOUCH-01 | A touch is any contact between ball carrier and defender | Definitions (Touch), 10.4, 10.5 | in-engine |
