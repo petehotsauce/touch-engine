@@ -7,7 +7,7 @@ scope: { phases: [all], roles: [all], defences: [all] }
 settings: {}
 exceptions: []
 tests: []
-source: FIT 5th edition rulebook, read 14 Dec 2026 (wording paraphrased; check against the rulebook)
+source: FIT 5th edition rulebook, read 14 Dec 2026; confirmed by Pete, 14 Dec 2026
 since: null
 status: to-check
 ---
