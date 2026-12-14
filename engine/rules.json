@@ -271,7 +271,7 @@
      0,
      5
     ],
-    "ball_ms": 7,
+    "ball_ms": 11,
     "release_s": 0.1
    },
    "flat": {
@@ -280,10 +280,10 @@
      12
     ],
     "ball_ms": [
-     9,
-     13
+     11,
+     14
     ],
-    "release_s": 0.25
+    "release_s": 0.15
    },
    "long": {
     "range_m": [

@@ -29,4 +29,4 @@ From a 32 (our middle dumps for our link): the middle (RM) accelerates into the 
 
 **The wrapper runs hard (Pete, 14 Dec 2026):** while the pass is in the air to him he keeps running hard away from the ruck (3.5 m/s across, top speed up the pitch), and the pass leads him.
 
-**The dumper's split (Pete, 14 Dec 2026, man on):** as soon as the ball is played he splits out beyond their link and back, deep enough for a legal pass from the runner at full pace, so he is set and a real option when the runner reads. He gives up some of the forward diagonal for that depth. Against man on the runner's first option is him, not the winger.
+**The half's step and the dumper's split (Pete, 14 Dec 2026, man on):** the dumper splits on his forward diagonal, 1.5 m behind the runner (not deeper). The half takes one step forward (0.3 s at 4 m/s) before passing to the runner, so the runner takes it nearer the dumper's line; with quicker short passes (E-PASS-02) the runner's pass to the dumper reaches him at pace without going forward.

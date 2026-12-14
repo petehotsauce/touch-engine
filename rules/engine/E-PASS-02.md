@@ -4,7 +4,7 @@ tier: engine
 title: "Pass types: speed, release time and range"
 fit_ref: null
 scope: { phases: [all], roles: [all], defences: [all] }
-settings: { pop: { range_m: [0, 5], ball_ms: 7, release_s: 0.1 }, flat: { range_m: [4, 12], ball_ms: [9, 13], release_s: 0.25 }, long: { range_m: [10, 20], ball_ms: 15, release_s: 0.4 }, lob: { range_m: [5, 15], ball_ms: 8, apex_m: 3.0, release_s: 0.3 }, max_range_m: 20 }
+settings: { pop: { range_m: [0, 5], ball_ms: 11, release_s: 0.1 }, flat: { range_m: [4, 12], ball_ms: [11, 14], release_s: 0.15 }, long: { range_m: [10, 20], ball_ms: 15, release_s: 0.4 }, lob: { range_m: [5, 15], ball_ms: 8, apex_m: 3.0, release_s: 0.3 }, max_range_m: 20 }
 exceptions: []
 tests: []
 source: Pete asked 14 Dec 2026; values proposed by Claude from research; agreed by Pete 14 Dec 2026
@@ -25,3 +25,5 @@ Nothing goes further than 20 m.
 **Why:** Pass choice is a decision with costs: longer and faster takes longer to set up; a lob beats a defender's hands but gives the defence time.
 
 **In the model:** Replaces E-PASS-01 (every pass 14 m/s + 0.12 s). Research basis: in rugby spin passes, ball speed rises in a straight line with pass distance and accuracy falls (passes of 4, 8 and 12 m, players running at 60–80% of top speed; Worsfold & Page); exact speeds are only given in graphs, so the values here are estimates to agree.
+
+**Quicker short passes (Pete, 14 Dec 2026: tune the model so the pass to the splitter can be executed quicker, at pace):** pop 7 → 11 m/s; flat 9–13 → 11–14 m/s and release 0.25 → 0.15 s. A 5 m pass to the dumper now takes about 0.55 s instead of 0.8 s, so it reaches him at pace without him sitting deep.
