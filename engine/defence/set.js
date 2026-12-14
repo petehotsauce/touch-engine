@@ -22,6 +22,7 @@ export const SET = {
   doubt: 0.25,      // s: two defenders' times to the carrier this close: the outside one hesitates
   hesitate: 0.3,    // s
   imminentS: 0.6,   // s: the biter this close (in time) to the carrier means the touch is imminent
+  overrun: null,    // (W, me) => metres past the onside line he retires to (default 0.3)
   turnRun: null,    // m: further offside than this, turn and run back (null = always back off facing the ball)
   shoot: false,     // the biter shoots up to meet the carrier early (pressing systems), instead of getting into his path and waiting
   pre: null,        // a system's own move that overrides the shared reads: (W, me, ctx) => want or null
@@ -81,7 +82,7 @@ export function setDefence(opt = {}) {
       let hx = me.p[0];
       if (C.slot) { const sl = C.slot(W, me, { C, bp, face, roles: roles(W), marks: marks(W), retiring: true }); if (sl) hx = sl.x; }
       else { const man = W.P[marks(W)[me.id]]; if (man) hx = man.p[0] + (bp[0] - man.p[0]) * 0.15; }
-      const w = to(hx, W.onY - 0.3, C.retreat ?? undefined);
+      const w = to(hx, W.onY - (C.overrun ? C.overrun(W, me) : 0.3), C.retreat ?? undefined);
       // A system may have its far-offside men turn and run back (faster) instead of backing off facing the ball.
       if (C.turnRun != null && me.p[1] - W.onY > C.turnRun) return { ...w, face: Math.atan2(w.vy, w.vx) };
       return w;

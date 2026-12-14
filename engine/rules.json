@@ -529,8 +529,11 @@
    "opp_meet_m": 1,
    "opp_ahead_m": 3,
    "opp_speed_ms": 5,
-   "tuck_back_m": 1,
+   "tuck_back_m": 1.5,
+   "tuck_in": 0.15,
    "tuck_engage_m": 1.2,
+   "overrun_min_m": 0,
+   "overrun_max_m": 0.5,
    "snipe_after": null,
    "snipe_speed_ms": 7
   }

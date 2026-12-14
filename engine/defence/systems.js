@@ -37,6 +37,8 @@ export const SYSTEMS = {
       const P = S('D-WAVE-01');
       // The line is shaped on the ball, not on the attackers (Pete): the middles either side of it, the links
       // outside them, the wingers keeping their width (but no wider than their man).
+      // Getting back (Pete, 14 Dec 2026): each man goes back between 7 and 7.5 m, as some overrun the line.
+      const ov = (W, me) => { const k = (W.ruck ? W.ruck.n : 0) * 131 + me.id.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), (W.seed || 1) * 7) ; const r = ((Math.sin(k) * 10000) % 1 + 1) % 1; return (P.overrun_min_m ?? 0) + r * ((P.overrun_max_m ?? 0.5) - (P.overrun_min_m ?? 0)); };
       const waveX = (W, me, bp, man) => {
         const r = roles(W)[me.id], sd = sideOf(W, me.id);
         if (r === 'M') return clamp(bp[0] + sd * (P.mid_x_m ?? 1.5), 2, 48);
@@ -46,6 +48,7 @@ export const SYSTEMS = {
       };
       return setDefence({
         hold: false, style: 'dominant', lateReach: false, retreat: P.retreat_ms ?? 3.4, toucherRetreat: P.toucher_retreat_ms ?? null,
+        overrun: ov,
         // Pete, 14 Dec 2026: the man opposite the ball is the furthest forward and makes the touch; the men
         // either side tuck in behind him in the curve and don't bite (a drive through the middle channel is
         // the middle's: he recovers and makes the next one). Only the man opposite goes to the ball.
@@ -74,12 +77,12 @@ export const SYSTEMS = {
           const man = W.P[marks[me.id]], o = W.P[opp]; if (!man) return null;
           const dx = Math.abs(me.p[0] - c.p[0]);
           if (dx < (P.tuck_engage_m ?? 1.2) && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < 2.5) return null; // he runs at me: defend normally
-          const x = waveX(W, me, bp, man);
+          const x0 = waveX(W, me, bp, man), x = x0 + (o.p[0] - x0) * (P.tuck_in ?? 0);
           const y = Math.max(W.onY, Math.min(o.p[1] - (P.tuck_back_m ?? 1) - (P.curve ?? 0.3) * Math.abs(x - o.p[0]), man.p[1] - 1.5));
           return { ...to(x, y, P.line_speed_ms ?? 3.5), face };
         },
         slot: (W, me, { bp, roles, marks }) => {
-          if (W.ball.state === 'ground') { const m = W.P[marks[me.id]]; return m ? { x: waveX(W, me, bp, m), y: W.onY } : null; } // set around the ball
+          if (W.ball.state === 'ground') { const m = W.P[marks[me.id]]; return m ? { x: waveX(W, me, bp, m), y: Math.max(0, W.onY - ov(W, me)) } : null; } // set around the ball, where he got back to
           // The sweeper: the middle who did not make the touch sits behind the line, off the ruck on the side away from the toucher.
           if (otherMiddle(W, roles) === me.id && W.ruck) {
             const t = W.P[W.ruck.toucher], sd = Math.sign(W.ruck.mark[0] - (t ? t.p[0] : 25)) || 1;

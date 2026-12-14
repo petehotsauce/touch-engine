@@ -20,7 +20,7 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
   let x = (seed * 2654435761) >>> 0 || 1;
   const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
   const W = {
-    t: 0, dt, rnd, endOnTouch, events: [], outcome: null, touches: 0,
+    t: 0, dt, rnd, seed, endOnTouch, events: [], outcome: null, touches: 0,
     P: {}, A: [], D: [],
     ball: { state: 'hold', who: ball, flight: null, pos: null },
     ruck: null,               // { mark, toucher, dumper, rollAt, half, won }
