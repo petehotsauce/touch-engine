@@ -62,7 +62,8 @@ export function basicAttack(W, me) {
  * Arrows drive (level 2 stand-in, from the playbook's FAST RUCK and TIMED STRIKE rules):
  * the next half runs on the carrier's heels so he is over the ball as it is rolled; the next
  * runner holds a strike-run behind the ball, a couple of metres to the side, and hits the
- * pass at pace; the carrier runs straight at the line (diving if it is on).
+ * pass at pace; the carrier runs straight at the line (diving if it is on). Roles rotate
+ * dumper -> half -> runner (three-man drive).
  */
 /** Seconds to cover d metres from speed v0 with the E-PHYS-01 acceleration curve (straight run). */
 function runTime(d, v0 = 0) {
@@ -77,11 +78,18 @@ export function driveAttack(W, me) {
     if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
     return { vx: 0, vy: -PHY.vmax }; // arrows: straight up from where he took it
   }
-  // Plan the next ruck once per carry: half = nearest team-mate, runner = next nearest.
+  // Plan the next ruck once per carry. Three-man rotation (Pete, 14 Dec 2026): each player dumps, then
+  // is half, then runs. So the man who just dumped is the next half (he comes forward behind the
+  // carrier), and the half who just passed wraps round the new carrier to be the runner outside him.
+  // The first carry takes the nearest two.
   const key = (W.ruck ? W.ruck.n : 0) + ':' + (c ? c.id : '');
   if (c && W.half !== c.id && (!W._drive || W._drive.key !== key)) {
-    const others = W.A.filter(id => id !== c.id).sort((a, b) => len(W.P[a].p[0] - c.p[0], W.P[a].p[1] - c.p[1]) - len(W.P[b].p[0] - c.p[0], W.P[b].p[1] - c.p[1]));
-    W._drive = { key, half: others[0], runner: others[1], side: Math.sign(W.P[others[1]].p[0] - c.p[0]) || 1 };
+    const near = W.A.filter(id => id !== c.id).sort((a, b) => len(W.P[a].p[0] - c.p[0], W.P[a].p[1] - c.p[1]) - len(W.P[b].p[0] - c.p[0], W.P[b].p[1] - c.p[1]));
+    const P0 = W._drive, rot = P0 && W.ruck && W.ruck.dumper !== c.id && P0.half && P0.half !== c.id;
+    const half = rot ? W.ruck.dumper : near[0], runner = rot ? P0.half : near.find(id => id !== half);
+    let side = rot ? P0.side : Math.sign(W.P[runner].p[0] - c.p[0]) || 1;
+    if ((side > 0 && c.p[0] > 50 - (ARROWS.edge_m ?? 10)) || (side < 0 && c.p[0] < (ARROWS.edge_m ?? 10))) side = -side; // room to go round: turn back near the touchline
+    W._drive = { key, half, runner, side };
   }
   const D = W._drive;
   if (D && c && W.half !== c.id) {

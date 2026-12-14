@@ -65,7 +65,9 @@ export const SYSTEMS = {
         // Next second line: the toucher and the defender furthest from the ball; they drop 7.5 m behind the ball.
         const prev = W._pis ? W._pis.holders : new Set();
         const holders = new Set([W.ruck ? W.ruck.toucher : null].filter(Boolean));
-        for (const id of W.D.filter(id => !holders.has(id)).sort((a, b) => Math.abs(W.P[b].p[0] - mark[0]) - Math.abs(W.P[a].p[0] - mark[0]))) { if (holders.size >= 2) break; holders.add(id); }
+        const hs = id => len(W.P[id].p[0] - mark[0], W.P[id].p[1] - (mark[1] - (P.hold_back_m ?? 7.5))), spot = (a, b) => hs(a) - hs(b);
+        const far = (a, b) => Math.abs(W.P[b].p[0] - mark[0]) - Math.abs(W.P[a].p[0] - mark[0]), deep = (a, b) => W.P[a].p[1] - W.P[b].p[1];
+        for (const id of W.D.filter(id => !holders.has(id) && !prev.has(id)).sort(P.holder_pick === 'deep' ? deep : P.holder_pick === 'far' ? far : spot)) { if (holders.size >= (P.holders ?? 2)) break; holders.add(id); }
         return (W._pis = { key, shooters: null, holders, mark, prev });
       };
       return setDefence({
@@ -74,22 +76,22 @@ export const SYSTEMS = {
           if (!W.ruck || W.touches >= (P.flat_after_touch ?? 3)) return null;
           const pl = plan(W, bp), m = pl.mark, back = P.hold_back_m ?? 7.5;
           // The next second line keeps 7.5 m behind the ball as it is carried, so it is onside when the next touch lands.
-          if (pl.holders.has(me.id)) { const i = [...pl.holders].indexOf(me.id), hx = clamp(bp[0] + (i ? 4 : -4), 2, 48), hy = Math.max(0, bp[1] - back); if (me.p[1] > hy - 0.3 || Math.abs(me.p[0] - hx) > 1) return { ...to(hx, hy), face }; return null; }
+          if (pl.holders.has(me.id)) { const i = [...pl.holders].indexOf(me.id), hx = clamp(bp[0] + (i ? 1 : -1) * (P.hold_x_m ?? 4), 2, 48), hy = Math.max(0, bp[1] - back); if (me.p[1] > hy - 0.3 || Math.abs(me.p[0] - hx) > 1) { const far = len(hx - me.p[0], hy - me.p[1]) > (P.turn_run_m ?? 2.5); return { ...to(hx, hy), face: far ? Math.atan2(hy - me.p[1], hx - me.p[0]) : face }; } return null; }
           // Shooters: chosen at the touch: the two who can be loaded beside the ruck soonest. While the
           // ball is on the ground they load: onside, square, either side of the ruck.
           if (!pl.shooters) {
-            const ly = Math.max(0, W.onY - (P.load_back_m ?? 1)), cost = id => { const q = W.P[id]; return Math.abs(q.p[0] - m[0]) / 6 + Math.max(0, q.p[1] - ly) / 4; };
-            pl.shooters = new Set(W.D.filter(id => !pl.holders.has(id)).sort((a, b) => cost(a) - cost(b)).slice(0, P.shooters ?? 2));
+            const ly = Math.max(0, W.onY - (P.load_back_m ?? 1)), cost = id => { const q = W.P[id]; return Math.abs(q.p[0] - m[0]) / 6 + Math.max(0, q.p[1] - ly) * (P.offside_cost ?? 0.25) + (q.onside ? 0 : (P.offside_flat ?? 0)); };
+            pl.shooters = new Set(W.D.filter(id => !pl.holders.has(id)).sort((a, b) => (P.prev_shoot ?? 1) * ((pl.prev.has(b) && W.P[b].p[1] <= W.onY + 0.5 ? 1 : 0) - (pl.prev.has(a) && W.P[a].p[1] <= W.onY + 0.5 ? 1 : 0)) || cost(a) - cost(b)).slice(0, P.shooters ?? 2));
           }
           if (!pl.shooters.has(me.id)) return null;
-          const i = [...pl.shooters].indexOf(me.id), sx = clamp(m[0] + (i ? (P.load_x_m ?? 2.5) : -(P.load_x_m ?? 2.5)), 2, 48);
+          const i = [...pl.shooters].indexOf(me.id) % 2, k = Math.floor([...pl.shooters].indexOf(me.id) / 2) + 1, sx = clamp(m[0] + (i ? 1 : -1) * k * (P.load_x_m ?? 2.5), 2, 48);
           if (W.ball.state === 'ground') {
             // They load a little deeper than the line and start on the half's hands, so they cross the
             // line at pace as he lifts it (a rolling start); they are watching for it, so no reaction delay.
             const ly = Math.max(0, W.onY - (P.load_back_m ?? 1)), h = W.ruck.half && W.P[W.ruck.half];
             const go = h && len(h.p[0] - W.ruck.mark[0], h.p[1] - W.ruck.mark[1]) <= (P.go_m ?? 1.5) && W.t >= W.ruck.rollAt - (P.go_early_s ?? 0.4);
             if (go) { const dx = sx - me.p[0], v = P.shoot_speed_ms ?? 8, left = Math.max(0.05, W.ruck.rollAt - W.t); return { vx: clamp(dx * 3, -v, v), vy: me.p[1] < W.onY - 0.3 ? Math.min(v, (W.onY - 0.2 - me.p[1]) / left) : 0, face: Math.PI / 2, noReact: true }; }
-            return { ...to(sx, ly), face: Math.PI / 2 };
+            return { ...to(sx, ly), face: Math.PI / 2, noReact: true };
           }
           if (!me.onside) return null;
           const half = W.half && W.P[W.half];

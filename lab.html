@@ -57,7 +57,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
     <h2 id="dname"></h2><p class="what" id="dwhat"></p>
     <div class="result" id="res" hidden></div>
     <ol class="log" id="log"></ol>
-    <p class="foot">Orange: us, running towards the try line at the bottom. Slate: them; hollow while offside. The tick on each player shows which way his hips face.</p>
+    <p class="foot">Orange: us, running towards the try line at the top. Yellow line: their onside line. Slate: them; hollow while offside. The tick on each player shows which way his hips face.</p>
   </aside>
 </main>
 
@@ -72,7 +72,7 @@ const DRILLS = [
   { id: 'fixread', name: 'Fix with a read', what: 'The same run, but he reads the bite and passes when a defender commits.', make: s => fix32(s, { read: true }) },
   { id: 'diveon', name: 'Dive: on the line', what: 'The defender stands on his try line. The carrier dives ball first; the defender can only react after the dive, so the ball is down first (E-DIVE-01).', make: s => diveDrill(s, { off: 0 }) },
   { id: 'diveoff', name: 'Dive: off the line', what: 'The defender stands 2 m off his line, so he meets the carrier before the dive is on (Touch Screen: get off the line).', make: s => diveDrill(s, { off: 2 }) },
-  ...['hold', 'press', 'wave', 'piston'].map(k => ({ id: 'drive-' + k, name: 'Drive v ' + ({ hold: 'line hold', press: 'press', wave: 'wave', piston: 'piston' })[k], what: 'A set of arrows drives from 55 m out against the ' + k + ' defence. The runner strikes from 3 m: a good drive beats the wave. The runner times his strike to catch level with the ball; target: halfway by the third touch.', make: s => driveSet(s, { system: k }) })),
+  ...['hold', 'press', 'wave', 'piston'].map(k => ({ id: 'drive-' + k, name: 'Drive v ' + ({ hold: 'line hold', press: 'press', wave: 'wave', piston: 'piston' })[k], what: 'A three-man drive from our own 7 m line against the ' + k + ' defence. Roles rotate: the dumper comes forward behind the carrier to be the next half; the half passes and wraps round the runner to strike outside him next. The runner times his strike to take it level with the ball. A good piston should give about 3.5 m a touch.', make: s => driveSet(s, { system: k }) })),
 ];
 const WORDS = {
   bite: e => `${e.who} bites on ${e.on}`, hesitate: e => `${e.who} hesitates`, stepin: e => `${e.who} steps in for ${e.for}`,
@@ -84,12 +84,12 @@ const RULE = { bite: 'C-ATT-3V2-01', hesitate: 'C-ATT-FIX-01', stepin: 'C-ATT-FI
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 let drill = DRILLS[0], W = null, ft = 0, playing = false, last = 0;
-let Y0 = -2, Y1 = 34; // metres shown: from just past the try line to 34 m out (60 m for drives)
+let Y0 = -2, Y1 = 34; const X0 = -6, X1 = 56; // metres shown: the whole pitch with both in-goals for drives; the near end for drills
 $('drills').innerHTML = DRILLS.map(d => `<button data-id="${d.id}" aria-pressed="${d === drill}">${d.name}</button>`).join('');
 $('drills').onclick = e => { const b = e.target.closest('button'); if (!b) return; drill = DRILLS.find(d => d.id === b.dataset.id); [...$('drills').children].forEach(x => x.setAttribute('aria-pressed', x === b)); load(); };
 function load() {
   W = runScenario(drill.make, +$('seed').value, drill.id.startsWith('drive') ? 40 : 12, true);
-  Y1 = drill.id.startsWith('drive') ? 60 : 34; cv.parentElement.style.aspectRatio = drill.id.startsWith('drive') ? '50/62' : '50/36'; size();
+  const dr = drill.id.startsWith('drive'); Y0 = dr ? -8 : -2; Y1 = dr ? 78 : 34; cv.parentElement.style.aspectRatio = `${X1 - X0}/${Y1 - Y0}`; size();
   ft = 0; $('dname').textContent = drill.name; $('dwhat').textContent = drill.what;
   const o = W.outcome; $('res').hidden = false;
   $('res').textContent = o.k === 'try' ? `Try at ${o.t.toFixed(1)} s` : o.k === 'touch' ? `Touch at ${o.t.toFixed(1)} s` : o.k === 'intercept' ? 'Intercepted' : o.k;
@@ -99,14 +99,27 @@ function load() {
 function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); draw(); }
 function draw() {
   if (!W || !W.frames.length) return;
-  const w = cv.clientWidth, h = cv.clientHeight, sx = x => x / 50 * w, sy = y => (y - Y0) / (Y1 - Y0) * h, m = w / 50;
+  const w = cv.clientWidth, h = cv.clientHeight, sx = x => (x - X0) / (X1 - X0) * w, sy = y => (y - Y0) / (Y1 - Y0) * h, m = w / (X1 - X0);
   const f = W.frames[Math.min(ft, W.frames.length - 1)];
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#2f8438'; for (let y = 0; y < Y1; y += 10) ctx.fillRect(0, sy(y), w, sy(y + 5) - sy(y));
-  ctx.fillStyle = '#25692d'; ctx.fillRect(0, 0, w, sy(0));
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, sy(0)); ctx.lineTo(w, sy(0)); ctx.stroke();
-  ctx.setLineDash([6, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, sy(7)); ctx.lineTo(w, sy(7)); ctx.stroke(); ctx.setLineDash([]);
-  ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, sy(f.onY)); ctx.lineTo(w, sy(f.onY)); ctx.stroke();
+  // FIT pitch: 70 x 50 m between try lines and sidelines, 7 m in-goals to the dead-ball lines,
+  // 7 m lines, halfway, 10 m marks either side of it, interchange areas 1 m outside the sidelines.
+  ctx.fillStyle = '#25692d'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#2f8438'; for (let y = 0; y < 70; y += 10) ctx.fillRect(sx(0), sy(y), sx(50) - sx(0), sy(y + 5) - sy(y));
+  ctx.fillStyle = '#1f5c27'; ctx.fillRect(sx(0), sy(-7), sx(50) - sx(0), sy(0) - sy(-7)); ctx.fillRect(sx(0), sy(70), sx(50) - sx(0), sy(77) - sy(70));
+  const line = (x0, y0, x1, y1, lw = 2, dash) => { ctx.setLineDash(dash || []); ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(sx(x0), sy(y0)); ctx.lineTo(sx(x1), sy(y1)); ctx.stroke(); ctx.setLineDash([]); };
+  ctx.strokeStyle = 'rgba(255,255,255,.9)';
+  line(0, -7, 0, 77); line(50, -7, 50, 77);            // sidelines
+  line(0, -7, 50, -7); line(0, 77, 50, 77);            // dead-ball lines
+  line(0, 0, 50, 0, 3); line(0, 70, 50, 70, 3);        // try lines
+  line(0, 35, 50, 35, 2);                              // halfway
+  for (const y of [7, 63]) line(0, y, 50, y, 1.5, [8, 6]); // 7 m lines
+  for (const y of [25, 45]) line(0, y, 50, y, 1, [3, 7]);   // 10 m marks either side of halfway
+  ctx.strokeStyle = 'rgba(255,255,255,.6)';
+  for (const [a, b] of [[-6, -1], [51, 56]]) { ctx.lineWidth = 1; ctx.strokeRect(sx(a), sy(25), sx(b) - sx(a), sy(45) - sy(25)); } // interchange areas
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `600 ${Math.max(10, m * 0.9)}px Barlow, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  for (const [y, t] of [[0, 'Try line'], [7, '7 m'], [25, '10 m'], [35, 'Halfway'], [45, '10 m'], [63, '7 m'], [70, 'Our try line']]) if (y > Y0 && y < Y1) ctx.fillText(t, sx(0.6), sy(y) - 2);
+  ctx.strokeStyle = '#ffd400'; line(0, f.onY, 50, f.onY, 2);
   for (const [id, [x, y, hip]] of Object.entries(f.P)) {
     const us = W.P[id].team === 'A', r = Math.max(7, m * 0.55), cx = sx(x), cy = sy(y);
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);

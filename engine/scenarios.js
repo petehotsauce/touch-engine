@@ -37,11 +37,13 @@ export const diveDrill = (seed = 1, { off = 0 } = {}) => createWorld({ seed, onY
 ] });
 
 /** A set of six drives from 55 m out against one defensive system: metres gained tell the systems apart. */
-export const driveSet = (seed = 1, { system = 'hold' } = {}) => {
+// A drive from our own 7 m line (y 63 on a 70 m pitch; Pete, 14 Dec 2026): the ball is played from the
+// line and the defence is 7 m back, as at a rollball.
+export const driveSet = (seed = 1, { system = 'hold', start = 63, back = 7 } = {}) => {
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
   const xs = [5, 13, 21, 29, 37, 45], ids = ['LW', 'LL', 'LM', 'RM', 'RL', 'RW'];
-  return createWorld({ seed, onY: 45, ball: 'LM', players: [
-    ...ids.map((id, i) => ({ id, team: 'A', p: [xs[i] + j(i), 55 + j(i + 9)], lane: xs[i], brain: driveAttack })),
-    ...ids.map((id, i) => ({ id: 'd' + id, team: 'D', p: [xs[i] + 1 + j(i + 20), 45], brain: SYSTEMS[system].make() })),
+  return createWorld({ seed, onY: start - back, ball: 'LM', players: [
+    ...ids.map((id, i) => ({ id, team: 'A', p: [xs[i] + j(i), (id === 'LM' ? start : start + 1.5) + j(i + 9)], lane: xs[i], brain: driveAttack })),
+    ...ids.map((id, i) => ({ id: 'd' + id, team: 'D', p: [xs[i] + 1 + j(i + 20), start - back], brain: SYSTEMS[system].make() })),
   ] });
 };

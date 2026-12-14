@@ -73,21 +73,25 @@ test('E-DIVE-01: a dive beats a defender standing on his line, not one standing 
 
 const driveGain = async system => {
   const { driveSet } = await import('../engine/scenarios.js');
-  let g = 0; for (let s = 1; s <= 5; s++) { const W = runScenario(sd => driveSet(sd, { system }), s, 40); const t = W.events.filter(e => e.k === 'touch'); g += W.outcome.k === 'try' ? 55 : 55 - (t.length ? t[t.length - 1].y : 55); } return g / 5;
+  let g = 0; for (let s = 1; s <= 5; s++) { const W = runScenario(sd => driveSet(sd, { system }), s, 40); const t = W.events.filter(e => e.k === 'touch'); g += W.outcome.k === 'try' ? 63 : 63 - (t.length ? t[t.length - 1].y : 63); } return g / 5;
 };
 test('B-ARROWS-01 / D-WAVE-01: a good drive beats the wave', async () => {
   const wave = await driveGain('wave');
   assert.ok(wave >= 50, `wave ${wave.toFixed(0)} m`);
 });
-const thirdTouch = async system => {
+const perTouch = async system => {
   const { driveSet } = await import('../engine/scenarios.js');
-  const ys = []; let early = 0;
-  for (let s = 1; s <= 8; s++) { const t = runScenario(sd => driveSet(sd, { system }), s, 40).events.filter(e => e.k === 'touch'); if (t[2]) ys.push(t[2].y); else early++; }
-  return { y: ys.reduce((a, b) => a + b, 0) / Math.max(1, ys.length), early };
+  const g = []; let early = 0;
+  for (let s = 1; s <= 8; s++) { const ys = [63, ...runScenario(sd => driveSet(sd, { system }), s, 40).events.filter(e => e.k === 'touch').map(e => e.y)]; if (ys.length < 4) { early++; continue; } for (let i = 1; i <= 3; i++) g.push(ys[i - 1] - ys[i]); }
+  return { m: g.reduce((a, b) => a + b, 0) / Math.max(1, g.length), early };
 };
-test('D-PISTON-01 / B-ARROWS-01: a timed drive gets to about halfway by the third touch against the piston', async () => {
-  const { y, early } = await thirdTouch('piston');
-  assert.ok(early === 0 && y >= 33 && y <= 40, `third touch at y ${y.toFixed(1)} (halfway 35), ${early} tries before it`);
+test('D-PISTON-01: a good piston allows about 3.5 m a touch while it runs (touches 1-3, drive from our 7 m)', async () => {
+  const { m, early } = await perTouch('piston');
+  assert.ok(early === 0 && m >= 2.5 && m <= 4.5, `${m.toFixed(1)} m a touch, ${early} breaks before the third touch`);
+});
+test('B-ARROWS-01: a line hold gives more than the piston', async () => {
+  const p = await perTouch('piston'), h = await perTouch('hold');
+  assert.ok(h.m > p.m + 0.8, `hold ${h.m.toFixed(1)}, piston ${p.m.toFixed(1)} m a touch`);
 });
 
 test('C-DUMP-01: getting square is a contest against time', async () => {
