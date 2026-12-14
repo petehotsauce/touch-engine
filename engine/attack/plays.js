@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -184,25 +184,26 @@ function halfPass(W, me, to2) {
  */
 export function play32Screen(W, me) {
   const SS = (R['B-32-SCREEN-01'] && R['B-32-SCREEN-01'].settings) || {};
-  const id = me.id, P = W.P, dLM = P.dLM, dLL = P.dLL, dRL = P.dRL;
-  // He leaves at the start: the whole fix, dump and pick takes about 2 s, and he has 15 m to come round.
-  if (W.touches === 0 && id === 'RW') { const rm = P.RM, tx = rm.p[0] - (SS.catch_inside_m ?? 2), ty = rm.p[1] + (SS.arc_depth_m ?? 4.5), dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
+  const id = me.id, P = W.P, dLM = P.dLM, dLL = P.dLL, dRL = P.dRL, away = -1;
+  // He leaves at the start for his waiting spot, deep behind where the ruck will be.
+  if (W.touches === 0 && id === 'RW') { const rm = P.RM; return to(me, rm.p[0] + (SS.wait_out_m ?? 2), rm.p[1] + (SS.wait_depth_m ?? 5), PHY.vmax, 1.5); }
   if (W.touches === 1 && W.ruck) {
     const m = W.ruck.mark, rw = P.RW;
-    if (W.ball.state === 'ground' && id === 'RW') {
-      // Holds deep behind the ruck, then times his arc so he passes behind LM at full pace as the half passes.
-      // Arcs behind the half to pass just behind LM, flat out, as the half passes.
-      const cx = W.ball.pos[0] - (SS.catch_inside_m ?? 2), cy = W.ball.pos[1] + (SS.catch_behind_m ?? 2);
-      const dx = cx - me.p[0], dy = cy - me.p[1], d = len(dx, dy) || 1;
-      if (d < 1.5) return { vx: -PHY.vmax * 0.8, vy: -PHY.vmax * 0.6 };
-      return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+    // Take-off (C-ATT-SWEEP-01): from deep behind the ruck he times his run to pass behind LM flat out as the half
+    // passes, then carries on along his arc towards the outside of their non-touching middle.
+    const toRW = W.ball.state === 'air' && W.ball.flight.to === 'RW';
+    if (id === 'RW' && W.ball.who !== 'RW' && !toRW && (W.ball.state === 'ground' || W.ball.who === 'RL')) {
+      const bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
+      if (W.ball.state === 'ground') me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + (SS.pick_s ?? 0.3);
+      const tCatch = (me.mem.tPick ?? W.t) + (S.half_step_s ?? 0.3) + (SS.flight_s ?? 0.3);
+      return takeOff(W, me, [m[0] + (SS.wait_out_m ?? 2), m[1] + (SS.wait_depth_m ?? 5)], [bx - (SS.catch_inside_m ?? 2.5), by + (SS.catch_behind_m ?? 1.5)], tCatch, [dLM.p[0] + away * (SS.outside_m ?? 2.5), dLM.p[1]]);
     }
-    // The half passes to RW coming round behind LM, if he is there (behind the half, within reach); else to LM.
-    if (W.half === id && W.ball.who === id) return halfPass(W, me, rw.p[1] >= me.p[1] + 0.3 && len(rw.p[0] - me.p[0], rw.p[1] - me.p[1]) < (SS.reach_m ?? 9) && rw.p[0] < me.p[0] + 1 ? 'RW' : 'LM');
+    // The half passes to RW when he has taken off and is coming across behind him at pace; otherwise to LM.
+    if (W.half === id && W.ball.who === id) { const on = rw.mem.tookOff && rw.p[1] >= me.p[1] + 0.3 && len(rw.p[0] - me.p[0], rw.p[1] - me.p[1]) < (SS.reach_m ?? 7) && rw.v[0] < -2; return halfPass(W, me, on ? 'RW' : 'LM'); }
     const c = W.carrier(), carrier = c && !W.D.includes(c.id) ? c : null;
     if (carrier && carrier.id === 'RW') {
-      const away = -1;
-      if (id === 'RW') return readAndPlay(W, me, { options: ['LL', 'LW', 'LM'], prefer: () => gapHeels(dLM, dLL) });
+      // He keeps his arc to the outside of their non-touching middle, then the 3 on 2 with LL and LW.
+      if (id === 'RW') return readAndPlay(W, me, { options: ['LL', 'LW', 'LM'], prefer: () => gapHeels(dLM, dLL), arc: sweepArc(dLM, away) });
       // LM keeps running his short line at the hole: the screen that holds their middles.
       if (id === 'LM') { const [ax, ay] = [dRL.p[0] - (S.heels_inside_m ?? 0.8), dRL.p[1] - (S.heels_behind_m ?? 2.5)], dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1; return me.p[1] <= dRL.p[1] - 0.5 ? { vx: 0, vy: -PHY.vmax } : { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
       return outsideSupport(W, me, carrier, away);

@@ -4,7 +4,7 @@
 // the carrier passes to the attacker that leaves free (behind him, a clear lane, room from every
 // defender who has not committed), in the play's order of preference. Each new carrier reads again.
 import R from '../rules.json' with { type: 'json' };
-import { PHY, len } from '../physics.js';
+import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
 import { passType } from '../ball.js';
 
@@ -96,7 +96,7 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
  * The carrier's decision. line: (W, me) => want, his play's first port of call. options: attacker ids in the
  * play's order of preference (default: everyone). Returns a want; a pass carries `pass`.
  */
-export function readAndPlay(W, me, { line, prefer, options, platform = false } = {}) {
+export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
   // as gone when he looks for the free man.
@@ -182,6 +182,8 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false } =
     }
   }
   if (me.mem.stepped && me.cutUntil) return { vx: me.v[0], vy: me.v[1] };
+  // A sweeper keeps his outward arc until he is outside his defender (C-ATT-SWEEP-01); then he scans.
+  if (arc) { const w = arc(W, me); if (w) return w; }
   // No read on: he runs. With scanning on (C-ATT-SCAN-01) he runs at the best gap, the play's line his preference.
   const SC = (R['C-ATT-SCAN-01'] && R['C-ATT-SCAN-01'].settings) || {};
   if (SC.on !== false) return scan(W, me, prefer ? prefer(W, me) : null);
@@ -220,4 +222,34 @@ export function support(W, me, c, slot) {
   if (vx > 0) vx = Math.min(vx, Math.max(0, (50 - tm - me.p[0]) * 3)); else vx = Math.max(vx, -Math.max(0, (me.p[0] - tm) * 3));
   const v = len(vx, vy) || 1, cap = PHY.vmax;
   return v > cap ? { vx: vx / v * cap, vy: vy / v * cap } : { vx, vy };
+}
+
+/**
+ * C-ATT-SWEEP-01 (Pete, 14 Dec 2026): a sweeper (a runner arcing round to collect: the 32 Short screen's winger,
+ * the 33 Backdoor's sweeper) "takes off": he times his run from deep so he collects at full speed, then keeps
+ * his outward arc until he is outside the defender he is beating, then straightens and plays (the 3 on 2).
+ * sweepArc returns his want while he is still inside that defender (null once he is outside him).
+ */
+export function sweepArc(d, side) {
+  const SW = (R['C-ATT-SWEEP-01'] && R['C-ATT-SWEEP-01'].settings) || {};
+  return (W, me) => {
+    if (!d || side * (me.p[0] - d.p[0]) > (SW.outside_m ?? 1.5) || me.p[1] < d.p[1] - 1) return null;
+    // Round him, not past him: a point outside him at about his depth, so the run bends outward.
+    const tx = d.p[0] + side * (SW.outside_m ?? 1.5) * 1.5, ty = Math.min(me.p[1] - 1, d.p[1] + (SW.level_m ?? 4));
+    const dx = tx - me.p[0], dy = ty - me.p[1], L = len(dx, dy) || 1;
+    return { vx: dx / L * PHY.vmax, vy: dy / L * PHY.vmax };
+  };
+}
+/** Take-off: hold at `wait` until he must go to reach `catchPt` at full speed by `tCatch`, then go flat out. */
+export function takeOff(W, me, wait, catchPt, tCatch, aimPast) {
+  let v = len(me.v[0], me.v[1]), x = 0, t = 0; const d = len(catchPt[0] - me.p[0], catchPt[1] - me.p[1]);
+  while (x < d && t < 4) { v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; x += v * 0.02; t += 0.02; }
+  const going = me.mem.tookOff || tCatch - W.t <= t;
+  if (!going) return { vx: clamp((wait[0] - me.p[0]) * 2, -4, 4), vy: clamp((wait[1] - me.p[1]) * 2, -4, 4) };
+  if (!me.mem.tookOff) { me.mem.tookOff = true; W.log('takeoff', { who: me.id }); }
+  // Through the catch point and on along the arc towards aimPast, flat out.
+  const near = len(catchPt[0] - me.p[0], catchPt[1] - me.p[1]) < 1.5 || me.mem.pastCatch;
+  if (near) me.mem.pastCatch = true;
+  const [tx, ty] = near ? aimPast : catchPt, dx = tx - me.p[0], dy = ty - me.p[1], L = len(dx, dy) || 1;
+  return { vx: dx / L * PHY.vmax, vy: dy / L * PHY.vmax };
 }

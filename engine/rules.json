@@ -84,6 +84,15 @@
    "min_speed_ms": 4
   }
  },
+ "C-ATT-SWEEP-01": {
+  "tier": "coaching",
+  "title": "The sweeper takes off: collects at full speed and keeps his arc",
+  "status": "in-new-engine",
+  "settings": {
+   "outside_m": 1.5,
+   "past_m": 1
+  }
+ },
  "C-DEF-BLADE-01": {
   "tier": "coaching",
   "title": "Open side: tight, hips turned out",
