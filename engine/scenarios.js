@@ -8,10 +8,10 @@ const A = (id, x, y, o = {}) => ({ id, team: 'A', p: [x, y], lane: x, brain: bas
 const D = (id, x, y, o = {}) => ({ id, team: 'D', p: [x, y], brain: setDefence(o.cfg), ...o });
 
 /** 3 on 2 (C-ATT-3V2-01): three attackers 7 m apart against two defenders. */
-export const threeOnTwo = (seed = 1) => {
+export const threeOnTwo = (seed = 1, { width = 7 } = {}) => {
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5; // small start differences
   return createWorld({ seed, onY: 12, ball: 'M', endOnTouch: true, players: [
-    A('L', 18 + j(1), 22 + j(2)), A('M', 25 + j(3), 21 + j(4)), A('R', 32 + j(5), 22 + j(6)),
+    A('L', 25 - width + j(1), 22 + j(2)), A('M', 25 + j(3), 21 + j(4)), A('R', 25 + width + j(5), 22 + j(6)),
     D('dL', 21.5 + j(7), 12), D('dR', 28.5 + j(8), 12),
   ] });
 };

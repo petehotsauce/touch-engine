@@ -94,3 +94,11 @@ test('C-DUMP-01: getting square is a contest against time', async () => {
   assert.ok(shot && !shot.won && shot.contest === 'shot', 'a defender shooting up early is square: ' + JSON.stringify(shot));
   assert.ok(read && read.won && read.contest === 'read', 'a flat-footed defender the runner has time to read is stepped: ' + JSON.stringify(read));
 });
+
+test('C-ATT-3V2-01: width makes the 3 on 2 safer: passes are faster than people', async () => {
+  const { run } = await import('../engine/world.js');
+  const { threeOnTwo } = await import('../engine/scenarios.js');
+  const margin = width => { let m = 0; for (let s = 1; s <= 5; s++) { const W = run(threeOnTwo(s, { width }), 12, { frames: true }); const c = W.events.find(e => e.k === 'catch'); let d = 99; for (const f of W.frames.filter(f => c && f.t >= c.t)) for (const k of ['dL', 'dR']) d = Math.min(d, Math.hypot(f.P[k][0] - f.P[c.who][0], f.P[k][1] - f.P[c.who][1])); m += d / 5; } return m; };
+  const narrow = margin(4), wide = margin(10);
+  assert.ok(wide > narrow + 4, `closest defender to the receiver: ${narrow.toFixed(1)} m at 4 m apart, ${wide.toFixed(1)} m at 10 m apart`);
+});
