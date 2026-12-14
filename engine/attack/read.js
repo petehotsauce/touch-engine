@@ -173,7 +173,9 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     }
     // Nobody free (or no time to pass): the step, if the window is big enough. Plant and go behind him: against
     // his momentum if he is chasing across, outside his far shoulder if he is square.
-    if (!pick && !me.mem.stepped && ttc >= stepWin) {
+    // During a kick out (C-ATT-KICK-01) the kick is his move: no step on top of it.
+    const kicking = me.mem.kicked != null && W.t - me.mem.kicked < (((R['C-ATT-KICK-01'] || {}).settings || {}).kick_s ?? 0.7);
+    if (!pick && !me.mem.stepped && !kicking && ttc >= stepWin) {
       me.mem.stepped = true;
       // Step hard (Pete, 14 Dec 2026): a big lateral plant, mostly across, then on.
       const sd = across ? -Math.sign(dd.v[0]) || 1 : -(Math.sign(dd.p[0] - me.p[0]) || 1), sa = (RD.step_angle_deg ?? 60) * Math.PI / 180;
@@ -252,4 +254,23 @@ export function takeOff(W, me, wait, catchPt, tCatch, aimPast) {
   if (near) me.mem.pastCatch = true;
   const [tx, ty] = near ? aimPast : catchPt, dx = tx - me.p[0], dy = ty - me.p[1], L = len(dx, dy) || 1;
   return { vx: dx / L * PHY.vmax, vy: dy / L * PHY.vmax };
+}
+
+/**
+ * C-ATT-KICK-01 (Pete, 14 Dec 2026): the kick out. A runner going from relatively static, hips square, bursts
+ * outward flat out to catch his defender out and take him on the outside. With `swerve` he changes direction
+ * while accelerating: his heading bends towards the target at swerve_deg_s rather than turning in one go (the
+ * 32 Long). The burst itself is the E-PHYS-01 acceleration, highest from a standstill; the defender's
+ * reaction time (E-REACT-01) does the rest.
+ */
+export function kickOut(W, me, target, { swerve = false } = {}) {
+  const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
+  if (!me.mem.kicked) { me.mem.kicked = W.t; W.log('kick', { who: me.id }); }
+  const dx = target[0] - me.p[0], dy = target[1] - me.p[1], L = len(dx, dy) || 1;
+  const sp = len(me.v[0], me.v[1]);
+  if (!swerve || sp < 2) return { vx: dx / L * PHY.vmax, vy: dy / L * PHY.vmax };
+  const h = Math.atan2(me.v[1], me.v[0]), a = Math.atan2(dy, dx);
+  let d = a - h; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  const step = (KK.swerve_deg_s ?? 220) * Math.PI / 180 * (W.dt || 1 / 60), n = h + Math.max(-step, Math.min(step, d));
+  return { vx: Math.cos(n) * PHY.vmax, vy: Math.sin(n) * PHY.vmax };
 }

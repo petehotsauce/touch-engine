@@ -17,6 +17,17 @@
   "status": "in-new-engine",
   "settings": {}
  },
+ "C-ATT-KICK-01": {
+  "tier": "coaching",
+  "title": "The kick out: burst outward to take a defender on the outside",
+  "status": "in-new-engine",
+  "settings": {
+   "kick_s": 0.7,
+   "kick_dist_m": 5,
+   "approach_ms": 3,
+   "swerve_deg_s": 220
+  }
+ },
  "C-ATT-READ-01": {
   "tier": "coaching",
   "title": "Read the defenders' actions (core decision making)",
@@ -90,7 +101,7 @@
   "status": "in-new-engine",
   "settings": {
    "outside_m": 1.5,
-   "past_m": 1
+   "level_m": 4
   }
  },
  "C-DEF-BLADE-01": {
@@ -677,10 +688,14 @@
   "title": "32 Short screen",
   "status": "in-new-engine",
   "settings": {
-   "catch_inside_m": 2,
-   "catch_behind_m": 2,
-   "arc_depth_m": 4.5,
-   "reach_m": 9
+   "wait_out_m": 2,
+   "wait_depth_m": 5,
+   "catch_inside_m": 2.5,
+   "catch_behind_m": 1.5,
+   "pick_s": 0.3,
+   "flight_s": 0.3,
+   "outside_m": 2.5,
+   "reach_m": 7
   }
  },
  "B-32-SHORT-01": {

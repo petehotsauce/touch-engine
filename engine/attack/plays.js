@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -37,7 +37,14 @@ export function play32Short(W, me) {
   if (phase === 0) {
     const rm = P.RM;
     // Into the 32 channel (between their middle and link), arcing out so their middle is on his inside when he takes the touch.
-    if (id === 'RM') { const gx = dRM.p[0] + ((dRL.p[0] - dRM.p[0]) * (S.fix_gap_share ?? 0.5)), tx = Math.max(gx, dRM.p[0] + (S.fix_outside_m ?? 1.5)); return { vx: clamp((tx - me.p[0]) * 2, -(S.fix_lateral_ms ?? 6), S.fix_lateral_ms ?? 6), vy: -PHY.vmax }; }
+    // The kick out (C-ATT-KICK-01, Pete, 14 Dec 2026): RM walks up at their middle square, hips forward, then
+    // within kick distance bursts hard to his outside, into the 32 channel, and takes the touch on his outside.
+    if (id === 'RM') {
+      const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
+      if (!me.mem.kicked && len(dRM.p[0] - me.p[0], dRM.p[1] - me.p[1]) > (KK.kick_dist_m ?? 5)) return { vx: clamp((dRM.p[0] - me.p[0]) * 1.5, -1, 1), vy: -(KK.approach_ms ?? 3), face: -Math.PI / 2 };
+      const gx = dRM.p[0] + ((dRL.p[0] - dRM.p[0]) * (S.fix_gap_share ?? 0.5)), tx = Math.max(gx, dRM.p[0] + (S.fix_outside_m ?? 1.5));
+      return kickOut(W, me, [tx, dRM.p[1] - 1]);
+    }
     if (id === 'RL') return { ...to(me, rm.p[0] + 1, rm.p[1] + (S.half_heels_m ?? 1.5), PHY.vmax, 3), vy: clamp((rm.p[1] + 1.5 - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + rm.v[1] * 0.9 };
     if (id === 'LM') return to(me, rm.p[0] - (S.runner_side_m ?? 2.5), rm.p[1] + (S.strike_depth_m ?? 3), PHY.vmax, 1.5);
     return to(me, me.lane ?? me.p[0], rm.p[1] + 2, 6, 1);
@@ -223,7 +230,8 @@ export function play32Long(W, me) {
   const id = me.id, P = W.P, dLM = P.dLM, dLL = P.dLL, dRL = P.dRL;
   if (W.touches === 1 && W.ruck) {
     const m = W.ruck.mark, half = P.RL;
-    const bounce = () => { const [ax, ay] = gapHeels(dLM, dLL), dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
+    // The kick out with a swerve (C-ATT-KICK-01): from the hard short line he bends outward while accelerating, to take their middle on the outside.
+    const bounce = () => kickOut(W, me, gapHeels(dLM, dLL), { swerve: true });
     // LM: the hard short line until the half has the ball, then the bounce out.
     if (id === 'LM' && ((W.ball.state === 'hold' && W.ball.who === 'RL') || (W.ball.state === 'air' && W.ball.flight.to === 'LM' && !W.ball.flight.dir))) return bounce();
     if (W.half === id && W.ball.who === id) return halfPass(W, me, 'LM');
