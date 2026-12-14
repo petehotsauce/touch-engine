@@ -26,6 +26,12 @@ function outside(W, me, c, side) {
   const fwd = Math.max(3, -c.v[1]), minY = c.p[1] + (S.overlap_behind_m ?? 1.5) * k;
   return { vx: clamp((lx - me.p[0]) * 1.5, -4, 4), vy: me.p[1] < minY ? Math.min(1.5, (minY - me.p[1]) * 2) : -fwd };
 }
+/** Deep support (as built first): the Backdoor family keeps its outside men wide and deep, so the sweeper is on his own. */
+function outsideDeep(W, me, c, side) {
+  if (Math.sign(me.p[0] - c.p[0]) !== side) return support(W, me, c);
+  const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 4)), off = Math.max(Math.abs(me.p[0] - c.p[0]), 4 * k);
+  return support(W, me, c, [side * off, Math.max(1.5 * k, passDepth(c, off))]);
+}
 /** The other middle of theirs (not the toucher). */
 const otherMid = (W) => { const t = W.ruck && W.ruck.toucher; return W.P[t === 'dLM' ? 'dRM' : 'dLM']; };
 
@@ -70,10 +76,10 @@ export function make33(play) {
             if (play === 'backdoor-step') return readAndPlay(W, me, { options: ['LL', 'LW', dumper], arc: (W2, m2) => m2.mem.steppedBack ? null : (len(tch.p[0] - m2.p[0], tch.p[1] - m2.p[1]) < (S.step_back_m ?? 4) ? (m2.mem.steppedBack = true, { ...runAt(m2, (tch.p[0] + om.p[0]) / 2, Math.min(tch.p[1], om.p[1]) - 1), cut: true }) : runAt(m2, tch.p[0] + side * 2, tch.p[1] + 1)) });
             return readAndPlay(W, me, { options: ['LL', 'LW', dumper], arc: sweepArc(tch, side) });
           }
-          return outside(W, me, car, side);
+          return outsideDeep(W, me, car, side);
         }
-        if (play === 'backdoor-qb' && car && car.id === half) { if (id === half) return readAndPlay(W, me, { options: ['RW', 'RL'] }); return outside(W, me, car, 1); }
-        return generic(['LL', 'LW', 'RL', 'RW', dumper, half], side);
+        if (play === 'backdoor-qb' && car && car.id === half) { if (id === half) return readAndPlay(W, me, { options: ['RW', 'RL'] }); return outsideDeep(W, me, car, 1); }
+        if (car && car.id === id) return readAndPlay(W, me, { options: ['LL', 'LW', 'RL', 'RW', dumper, half].filter(x => x !== id) }); if (car) return outsideDeep(W, me, car, side); return to(me, me.lane ?? me.p[0], m[1] + Math.max(2, passDepth({ v: [0, -PHY.vmax] }, (me.lane ?? me.p[0]) - m[0])), 6, 1);
       }
       case 'ml': case 'ml-passive': {
         // LL comes in from the short side as ball player onto the half's pop and attacks the toucher.
