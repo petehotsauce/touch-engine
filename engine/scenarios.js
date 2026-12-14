@@ -57,6 +57,7 @@ export const play32 = (seed = 1, { system = 'hold', y = 42 } = {}) => {
   const at = { LW: [5, 2], LL: [13, 2], LM: [21, 3], RM: [29, 0], RL: [37, 2], RW: [45, 2] };
   return createWorld({ seed, onY: y - 7, ball: 'RM', players: [
     ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain: play32Short })),
-    ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] + 1 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
+    // The defence set in the gaps, on the inside of their man (C-DEF-GAP-01).
+    ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
 };

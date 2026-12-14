@@ -36,7 +36,8 @@ export function play32Short(W, me) {
   // Phase 0: RM accelerates into the gap outside their middle and takes the touch on his outside (C-ATT-FIX-01).
   if (phase === 0) {
     const rm = P.RM;
-    if (id === 'RM') return { vx: clamp((dRM.p[0] + (S.fix_outside_m ?? 1.5) - me.p[0]) * 1.5, -4, 4), vy: -PHY.vmax };
+    // Into the 32 channel (between their middle and link), arcing out so their middle is on his inside when he takes the touch.
+    if (id === 'RM') { const gx = dRM.p[0] + ((dRL.p[0] - dRM.p[0]) * (S.fix_gap_share ?? 0.5)), tx = Math.max(gx, dRM.p[0] + (S.fix_outside_m ?? 1.5)); return { vx: clamp((tx - me.p[0]) * 2, -(S.fix_lateral_ms ?? 6), S.fix_lateral_ms ?? 6), vy: -PHY.vmax }; }
     if (id === 'RL') return { ...to(me, rm.p[0] + 1, rm.p[1] + (S.half_heels_m ?? 1.5), PHY.vmax, 3), vy: clamp((rm.p[1] + 1.5 - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + rm.v[1] * 0.9 };
     if (id === 'LM') return to(me, rm.p[0] - (S.runner_side_m ?? 2.5), rm.p[1] + (S.strike_depth_m ?? 3), PHY.vmax, 1.5);
     return to(me, me.lane ?? me.p[0], rm.p[1] + 2, 6, 1);
@@ -91,8 +92,10 @@ export function play32Short(W, me) {
     // behind; when the wrapper is fed, everyone takes the wrapper's angle and the men outside him angle out
     // to stay good outside options (the overlap).
     if (ref.id === 'LM') {
-      if (id === 'RL') return to(me, lm.p[0] - (S.wrap_side_m ?? 2.5), Math.max(lm.p[1] + (S.wrap_depth_m ?? 2.5), ref.p[1] + 1)); // wraps round behind LM, inside him
+      if (id === 'RL') { const into = Math.abs(me.p[0] - (lm.p[0] - (S.wrap_side_m ?? 2))) < 1.5 && me.p[1] > lm.p[1]; if (into) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, ref, [-(S.wrap_side_m ?? 2), S.wrap_depth_m ?? 1.5]); return to(me, lm.p[0] - (S.wrap_side_m ?? 2), Math.max(lm.p[1] + (S.wrap_depth_m ?? 1.5), ref.p[1] + 1), PHY.vmax, 3); } // wraps round behind LM to his inside, then runs with him at pace, ready
       if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) return to(me, tx, ref.p[1] + 1.5); me.mem.split = true; } // splits to the outside of their link, then runs LM's angle
+      // The far link and wing sit deep enough to be credible options off the wrapper (Pete, 14 Dec 2026).
+      if (id === 'LL' || id === 'LW') { const dx = (me.mem.sup && me.mem.sup.c === 'LM') ? me.mem.sup.off[0] : (me.lane ?? me.p[0]) - ref.p[0]; return support(W, me, ref, [dx, id === 'LL' ? (S.far_link_depth_m ?? 4.5) : (S.far_wing_depth_m ?? 6)]); }
       return support(W, me, ref);
     }
     if (ref.id === 'RL') {

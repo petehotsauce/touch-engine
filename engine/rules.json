@@ -636,7 +636,11 @@
    "beat_mid_m": 1.8,
    "away_ms": 2,
    "outside_gap_m": 4,
-   "outside_depth_m": 1.5
+   "outside_depth_m": 1.5,
+   "far_link_depth_m": 4.5,
+   "far_wing_depth_m": 6,
+   "fix_gap_share": 0.5,
+   "fix_lateral_ms": 6
   }
  }
 }
