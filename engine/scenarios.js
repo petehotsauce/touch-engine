@@ -5,6 +5,7 @@ import { setDefence } from './defence/set.js';
 import { basicAttack, shouldDive, driveAttack } from './attack/basic.js';
 import { SYSTEMS } from './defence/systems.js';
 import { make33, FAMILY as F33 } from './attack/plays33.js';
+import { make23, PLAYS23 } from './attack/plays23.js';
 import { play32Short, play32Screen, play32Long, play32Second, play32Switch, play32Counties, play32Rip } from './attack/plays.js';
 
 const A = (id, x, y, o = {}) => ({ id, team: 'A', p: [x, y], lane: x, brain: basicAttack, ...o });
@@ -81,4 +82,14 @@ export const play33 = (seed = 1, { system = 'hold', y = 14, play = 'backdoor' } 
   ] });
 };
 /** Any line play by name: 32 variants and 33 plays. */
-export const makePlay = (seed, { system, y, play }) => (F33[play] ? play33 : play32)(seed, { system, y, play });
+/** Line attack off a 23 (the link goes down in the 21 channel) about y m out (B-23-01). */
+export const play23 = (seed = 1, { system = 'hold', y = 14, play = 'punish' } = {}) => {
+  const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
+  const at = { LW: [5, 2], LL: [13, 1.5], LM: [21, 1], RM: [29, 1], RL: [37, 0], RW: [45, 1.5] };
+  const brain = make23(play);
+  return createWorld({ seed, onY: y - 7, ball: 'RL', players: [
+    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain })),
+    ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
+  ] });
+};
+export const makePlay = (seed, { system, y, play }) => (F33[play] ? play33 : PLAYS23.includes(play) ? play23 : play32)(seed, { system, y, play });

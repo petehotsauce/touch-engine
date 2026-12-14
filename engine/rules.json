@@ -683,6 +683,12 @@
    "edge_m": 10
   }
  },
+ "B-23-01": {
+  "tier": "block",
+  "title": "23 platform and its plays",
+  "status": "in-new-engine",
+  "settings": {}
+ },
  "B-32-2ND-01": {
   "tier": "block",
   "title": "32 2nd phase",
@@ -765,6 +771,12 @@
  "B-32-SWITCH-01": {
   "tier": "block",
   "title": "32 Fade and late switch",
+  "status": "in-new-engine",
+  "settings": {}
+ },
+ "B-33-01": {
+  "tier": "block",
+  "title": "33 platform and its plays",
   "status": "in-new-engine",
   "settings": {}
  }

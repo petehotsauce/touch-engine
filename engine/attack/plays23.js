@@ -1,0 +1,93 @@
+// Level 3-4: the 23 platform (the link goes down) and the plays off it, on the core rules. RL runs in at their link in
+// the 21 channel and takes the touch about 8 m out; RM comes across to dummy half. Their link is the toucher, so he has
+// to retire, and the short side is narrow: their winger and the toucher.
+import R from '../rules.json' with { type: 'json' };
+import { PHY, len, clamp } from '../physics.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut } from './read.js';
+
+const S = (R['B-23-01'] && R['B-23-01'].settings) || {};
+const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
+const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * sp, vy: dy / d * sp }; };
+const gapHeels = (a, b, behind = 2.5) => [(a.p[0] + b.p[0]) / 2, Math.min(a.p[1], b.p[1]) - behind];
+function outside(W, me, c, side) {
+  if (Math.sign(me.p[0] - c.p[0]) !== side) return support(W, me, c);
+  const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 4)), off = Math.max(Math.abs(me.p[0] - c.p[0]), 4 * k);
+  return support(W, me, c, [side * off, Math.max(1.5 * k, passDepth(c, off))]);
+}
+
+export const PLAYS23 = ['punish', 'ninja', 'cindy', 'fake-punish'];
+export function make23(play) {
+  return function play23(W, me) {
+    const id = me.id, P = W.P, dRL = P.dRL, dRW = P.dRW, dRM = P.dRM, dLM = P.dLM;
+    // Phase 0: RL walks up square at their link, then kicks out into the 21 channel and takes the touch there.
+    if (W.touches === 0) {
+      const rl = P.RL;
+      if (id === 'RL') {
+        if (!me.mem.kicked && len(dRL.p[0] - me.p[0], dRL.p[1] - me.p[1]) > (S.kick_dist_m ?? 5)) return { vx: clamp((dRL.p[0] - me.p[0]) * 1.5, -1, 1), vy: -(S.approach_ms ?? 3), face: -Math.PI / 2 };
+        return kickOut(W, me, [(dRL.p[0] + dRW.p[0]) / 2, Math.min(dRL.p[1], dRW.p[1]) - 1]);
+      }
+      if (id === 'RM') return to(me, rl.p[0] - 1.5, rl.p[1] + 1.5, PHY.vmax, 3); // comes across to dummy half
+      if (id === 'LM') return play === 'fake-punish' ? to(me, rl.p[0] - (S.fp_lm_side_m ?? 9), rl.p[1] + (S.fp_lm_depth_m ?? 4), 6, 1.5) : to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
+      return to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
+    }
+    if (W.touches !== 1 || !W.ruck) return { vx: 0, vy: 0 };
+    const m = W.ruck.mark, c = W.carrier(), car = c && !W.D.includes(c.id) ? c : null, ground = W.ball.state === 'ground';
+    if (!W.ruck.half) W.ruck.half = 'RM';
+    const bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1], rm = P.RM;
+    if (ground && id === 'RM') return to(me, bx, by + 0.3, PHY.vmax, 4);
+    const hold = () => to(me, me.lane ?? me.p[0], m[1] + Math.max(2, passDepth({ v: [0, -PHY.vmax] }, (me.lane ?? me.p[0]) - m[0])), 6, 1);
+    const half = W.half === 'RM' && W.ball.who === 'RM';
+    switch (play) {
+      case 'punish': case 'ninja': {
+        // RL dumps on their link and splits short; RM rolls him on, giving it back as soon as he steps in front.
+        if (id === 'RL' && !(car && car.id === 'RL') && !(W.ball.state === 'air' && W.ball.flight.to === 'RL')) {
+          if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4);
+          if (play === 'ninja' && (W.ball.who === 'RM' || ground) && me.p[0] > m[0] + (S.ninja_out_m ?? 2.5)) { me.mem.back = true; }
+          // Ninja: changes angle back inside, coming across just behind the half's line for his inside ball.
+          if (me.mem.back) return runAt(me, rm.p[0] + (S.ninja_cross_m ?? 1), rm.p[1] + (S.ninja_behind_m ?? 0.8), PHY.vmax);
+          return play === 'ninja' ? runAt(me, m[0] + (S.punish_out_m ?? 3), m[1] + 0.8, 5) : runAt(me, m[0] + (S.punish_out_m ?? 3), m[1] - 1, 6); // splits short
+        }
+        if (half) {
+          if (play === 'punish') { const rl = P.RL; if (rl.p[1] < me.p[1] - 0.2 + 1.2) return { vx: 0, vy: -4, pass: 'RL' }; return { vx: 0, vy: -4 }; } // gives it back as soon as he steps in front
+          // Ninja: RM takes off infield to drag their onside middle, then the inside ball to RL coming back.
+          if (me.mem.stepT == null) me.mem.stepT = W.t;
+          const rl = P.RL; if (W.t - me.mem.stepT > (S.ninja_drag_s ?? 0.5) && rl.mem.back && len(rl.p[0] - me.p[0], rl.p[1] - me.p[1]) < 3 && rl.p[1] >= me.p[1] - 0.3) return { ...runAt(me, me.p[0] - 3, me.p[1] - 1, 5), pass: 'RL' };
+          return runAt(me, me.p[0] - 4, me.p[1] - 1, 5);
+        }
+        if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, play === 'punish' ? { options: ['RM', 'RW'], prefer: () => [dRW.p[0] - 1, dRW.p[1] - 2] } : { options: ['RM', 'LM'], prefer: () => gapHeels(dRM, dRL) }); return outside(W, me, car, play === 'punish' ? 1 : -1); }
+        if (car && car.id !== 'RM') { if (id === car.id) return readAndPlay(W, me, {}); return support(W, me, car); }
+        if (id === 'RW') return to(me, me.lane ?? me.p[0], m[1] + 2, 6, 1);
+        return hold();
+      }
+      case 'cindy': {
+        // LM sweeps round behind RM and attacks the toucher on the outside; RL splits infield; RM takes off infield.
+        if (id === 'RL' && !(car && car.id === 'RL')) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); return to(me, m[0] - (S.cindy_rl_in_m ?? 8), m[1] + 1, 6, 2); }
+        if (id === 'LM' && W.ball.who !== 'LM' && !(W.ball.state === 'air' && W.ball.flight.to === 'LM') && !(car && car.id !== 'RM')) {
+          if (ground) me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + 0.3;
+          const tch = P[W.ruck.toucher] || dRL;
+          return takeOff(W, me, [m[0] - (S.cindy_wait_side_m ?? 4), m[1] + (S.cindy_wait_depth_m ?? 4)], [bx + 1, by + 1.5], (me.mem.tPick ?? W.t) + 0.25 + 0.25, [tch.p[0] + 3, tch.p[1]]);
+        }
+        if (half) { const lm = P.LM, on = lm.mem.tookOff && lm.p[1] >= me.p[1] + 0.3 && len(lm.p[0] - me.p[0], lm.p[1] - me.p[1]) < 6 && lm.v[0] > 2; if (me.mem.stepT == null) me.mem.stepT = W.t; return W.t - me.mem.stepT > 0.25 ? { vx: -2, vy: -3, pass: on ? 'LM' : 'RL' } : { vx: -2, vy: -3 }; }
+        if (car && car.id === 'LM') { if (id === 'LM') return readAndPlay(W, me, { options: ['RW', 'RL'], arc: sweepArc(P[W.ruck.toucher] || dRL, 1) }); if (id === 'RM') return runAt(me, m[0] - 5, m[1] - 2, 5); return outside(W, me, car, 1); }
+        if (car && car.id !== 'RM') { if (id === car.id) return readAndPlay(W, me, {}); return support(W, me, car); }
+        return hold();
+      }
+      case 'fake-punish': {
+        // Set up for the punish: RL splits short and everyone slides to protect their link; RM shapes towards RL, then
+        // twists and throws the out ball to LM, who started behind the 7 and is already running out at pace.
+        if (id === 'RL' && !(car && car.id === 'RL')) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); return runAt(me, m[0] + 3, m[1] - 1, 6); }
+        if (id === 'LM' && !(car && car.id === 'LM') && !(W.ball.state === 'air' && W.ball.flight.to === 'LM')) {
+          if (ground && W.t < W.ruck.rollAt + (S.fp_go_s ?? 0)) return to(me, m[0] - (S.fp_lm_side_m ?? 9), m[1] + (S.fp_lm_depth_m ?? 4), 6, 1.5);
+          return runAt(me, me.p[0] - (S.fp_out_x ?? 4), me.p[1] - (S.fp_out_y ?? 4), PHY.vmax); // running out at pace, 45 degrees
+        }
+        if (half) { if (me.mem.stepT == null) me.mem.stepT = W.t; return W.t - me.mem.stepT > (S.fp_shape_s ?? 0.35) ? { vx: 0, vy: -2, pass: 'LM' } : { vx: 3, vy: -2 }; }
+        // LL and LW wide and a few metres deep, outside LM's run.
+        if ((id === 'LL' || id === 'LW') && !(car && car.id === id)) { const lm = P.LM; if (car && car.id === 'LM') return outside(W, me, car, -1); return to(me, me.lane ?? me.p[0], Math.max(lm.p[1] + (id === 'LL' ? 2 : 4), m[1] + 1), PHY.vmax, 1.5); }
+        if (car && car.id === 'LM') { if (id === 'LM') return readAndPlay(W, me, { options: ['LL', 'LW'] }); return outside(W, me, car, -1); }
+        if (car && car.id !== 'RM') { if (id === car.id) return readAndPlay(W, me, { options: ['LL', 'LW', 'LM'].filter(x => x !== id) }); return outside(W, me, car, -1); }
+        return hold();
+      }
+    }
+    return hold();
+  };
+}
