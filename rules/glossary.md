@@ -11,16 +11,14 @@ Shared vocabulary for every rule, block and prompt. If a word here changes, ever
 
 ## Channels
 
-A channel is the gap between two defenders, named by their position numbers counted from the touchline in (wing = 1, link = 2, middle = 3).
+Positions are numbered from the touchline in: wing 1, link 2, middle 3. A platform name gives the dumper first and the receiver second, and the play is run in the channel between those two defenders.
 
 | Term | Meaning |
 | --- | --- |
-| 33 | Between the two middles |
-| 32 | Between a middle and a link |
-| 23 | The same gap seen from the link's side (used for which player attacks it) |
-| 21 | Between a link and a wing |
-
-*To confirm: whether 32 and 23 are the same gap named from different sides, or different gaps in your system.*
+| 33 | A middle dumps for the other middle, in the 33 channel (between their middles). Confirmed by Pete. |
+| 32 | A middle dumps for a link, in the 32 channel (between their middle and link). Confirmed by Pete. |
+| 23 | A link dumps for a middle, in the 32 channel: the reverse of a 32, the middle coming in to be half. *Inferred from the naming pattern; not found in a published source.* |
+| 21 | A link dumps for a wing, in the 21 channel (between their link and wing). *Inferred; not found in a published source.* |
 
 ## Roles
 

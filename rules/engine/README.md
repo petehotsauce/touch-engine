@@ -11,3 +11,15 @@ Player physics and ball settings, extracted from playbook v299. Values are what 
 | E-REACT-01 | Reaction time | `{ react_s: 0.3 }` |
 | E-TURN-01 | Change of direction costs time | `{ trigger_ms: 4.0, window_s: 1.0, penalty_s: 0.9 }` |
 | E-PASS-01 | Pass flight | `{ ball_ms: 14, release_s: 0.12 }` |
+
+## Proposed (Pete, 14 Dec 2026)
+
+One set of physics for everybody; defenders lose through direction and hips, not speed.
+
+| Rule | What it says |
+| --- | --- |
+| E-PHYS-01 | Same top speed (8 m/s) and acceleration (7 m/s²) for all |
+| E-DIR-01 | Backwards 65%, sideways 60% of top speed |
+| E-HIPS-01 | Hips turn 360°/s; turning circle limited at speed; a cut keeps 70% of speed |
+| E-FIX-01 | Fixed = hips turned 90°; stepping back inside costs him about 0.5 s |
+| E-REACH-02 | Touch only in front or to the side, within 1.32 m |

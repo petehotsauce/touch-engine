@@ -9,7 +9,7 @@ exceptions: []
 tests: []
 source: Extracted from playbook v299 (SPEED), 14 Dec 2026
 since: v299
-status: in-engine
+status: in-engine (to be replaced, see E-PHYS-01, E-DIR-01, E-HIPS-01, E-REACH-02)
 ---
 Defenders run forward at up to 6.6 m/s, backpedal at 4.8, shuffle sideways at 4.6 and run diagonally at 5.8, accelerating at 5 m/s².
 

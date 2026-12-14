@@ -9,7 +9,7 @@ exceptions: []
 tests: []
 source: Extracted from playbook v299 (CHECKD), 14 Dec 2026
 since: v299
-status: in-engine
+status: in-engine (to be replaced, see E-PHYS-01, E-DIR-01, E-HIPS-01, E-REACH-02)
 ---
 A defender running across at more than 4 m/s who has to reverse within a second loses 0.9 s.
 

@@ -9,7 +9,7 @@ exceptions: []
 tests: []
 source: Extracted from playbook v299 (REACH, MREACH, dRead), 14 Dec 2026
 since: v299
-status: in-engine
+status: in-engine (to be replaced, see E-PHYS-01, E-DIR-01, E-HIPS-01, E-REACH-02)
 ---
 A defender makes the touch when within 1.32 m of the carrier (1.6 m in midfield drives; 1.9 m for a named chaser coming from behind in a scripted read).
 

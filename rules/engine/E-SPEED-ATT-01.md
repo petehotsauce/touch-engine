@@ -9,7 +9,7 @@ exceptions: []
 tests: []
 source: Extracted from playbook v299 (SPEED, BDOOR), 14 Dec 2026
 since: v299
-status: in-engine
+status: in-engine (to be replaced, see E-PHYS-01, E-DIR-01, E-HIPS-01, E-REACH-02)
 ---
 Attackers cruise at 5.4 m/s on lines the engine fills in, reach up to 7 m/s on drawn runs, and accelerate at 9 m/s². A back-door sweep runs at 6.5 m/s.
 
