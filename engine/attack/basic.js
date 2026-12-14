@@ -64,6 +64,13 @@ export function basicAttack(W, me) {
  * runner holds a strike-run behind the ball, a couple of metres to the side, and hits the
  * pass at pace; the carrier runs straight at the line (diving if it is on).
  */
+/** Seconds to cover d metres from speed v0 with the E-PHYS-01 acceleration curve (straight run). */
+function runTime(d, v0 = 0) {
+  let x = 0, v = v0, t = 0; const dt = 0.02;
+  while (x < d && t < 3) { v += PHY.a0 * (1 - v / PHY.vmax) * dt; x += v * dt; t += dt; }
+  return t;
+}
+
 export function driveAttack(W, me) {
   const c = W.carrier();
   if (c && c.id === me.id && W.half !== me.id) {
@@ -83,7 +90,16 @@ export function driveAttack(W, me) {
   }
   if (W.ball.state === 'ground' && W.ruck && D) {
     if (!W.ruck.half) W.ruck.half = D.half;
-    if (me.id === D.runner) { const bx = W.ball.pos[0] + D.side * 2, by = W.ball.pos[1]; const dx = bx - me.p[0], dy = by - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax * 0.8, vy: dy / d * PHY.vmax * 0.8 }; }
+    if (me.id === D.runner) {
+      // Timed strike: hold at strike depth, then go so he takes the pass just behind the ball, at pace,
+      // not past it (Pete, 14 Dec 2026). Pick ~ when the ball can be played and the half is over it.
+      const h = W.P[W.ruck.half], bx = W.ball.pos[0] + D.side * (ARROWS.runner_side_m ?? 2.5) * 0.8;
+      const tPick = Math.max(W.ruck.rollAt, W.t + (h ? len(h.p[0] - W.ball.pos[0], h.p[1] - W.ball.pos[1]) / 6 : 0));
+      const catchY = W.ball.pos[1] + (ARROWS.catch_behind_m ?? 1), holdY = W.ball.pos[1] + (W.strikeDepth ?? ARROWS.strike_depth_m);
+      const go = tPick + (ARROWS.flight_s ?? 0.25) - W.t <= runTime(Math.max(0, me.p[1] - catchY), len(me.v[0], me.v[1]));
+      const ty = go ? catchY - 3 : holdY, vy = go ? -PHY.vmax : clamp((ty - me.p[1]) * 2, -PHY.vmax, PHY.vmax);
+      return { vx: clamp((bx - me.p[0]) * 2, -PHY.vmax, PHY.vmax), vy };
+    }
   }
   if (W.half === me.id && D && W.P[D.runner]) return { vx: 0, vy: 0, pass: D.runner };
   return basicAttack(W, me);

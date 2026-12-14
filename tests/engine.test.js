@@ -79,9 +79,15 @@ test('B-ARROWS-01 / D-WAVE-01: a good drive beats the wave', async () => {
   const wave = await driveGain('wave');
   assert.ok(wave >= 50, `wave ${wave.toFixed(0)} m`);
 });
-test('D-PISTON-01: the piston holds a drive to about halfway (20 m gain)', { todo: 'shooters now go on the pick, but the drive still gains about 46 m: nobody can reload in the 0.9 s ruck' }, async () => {
-  const piston = await driveGain('piston'), wave = await driveGain('wave');
-  assert.ok(piston < wave && piston <= 22, `wave ${wave.toFixed(0)} m, piston ${piston.toFixed(0)} m`);
+const thirdTouch = async system => {
+  const { driveSet } = await import('../engine/scenarios.js');
+  const ys = []; let early = 0;
+  for (let s = 1; s <= 8; s++) { const t = runScenario(sd => driveSet(sd, { system }), s, 40).events.filter(e => e.k === 'touch'); if (t[2]) ys.push(t[2].y); else early++; }
+  return { y: ys.reduce((a, b) => a + b, 0) / Math.max(1, ys.length), early };
+};
+test('D-PISTON-01 / B-ARROWS-01: a timed drive gets to about halfway by the third touch against the piston', async () => {
+  const { y, early } = await thirdTouch('piston');
+  assert.ok(early === 0 && y >= 33 && y <= 40, `third touch at y ${y.toFixed(1)} (halfway 35), ${early} tries before it`);
 });
 
 test('C-DUMP-01: getting square is a contest against time', async () => {

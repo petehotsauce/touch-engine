@@ -512,7 +512,9 @@
   "settings": {
    "strike_depth_m": 3,
    "half_heels_m": 1.5,
-   "runner_side_m": 2.5
+   "runner_side_m": 2.5,
+   "catch_behind_m": -0.5,
+   "flight_s": 0.25
   }
  }
 }
