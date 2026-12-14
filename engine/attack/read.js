@@ -182,7 +182,9 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // his momentum if he is chasing across, outside his far shoulder if he is square.
     // During a kick out (C-ATT-KICK-01) the kick is his move: no step on top of it.
     const kicking = me.mem.kicked != null && W.t - me.mem.kicked < (((R['C-ATT-KICK-01'] || {}).settings || {}).kick_s ?? 0.7);
-    if (!pick && !drawing && !me.mem.stepped && !kicking && ttc >= stepWin) {
+    // Step late (overnight 14-15 Dec 2026): as late as the window allows (within step_late_s of its edge), so the
+    // defender is committed and can't re-track; before that he keeps running (his arc, the scan).
+    if (!pick && !drawing && !me.mem.stepped && !kicking && ttc >= stepWin && ttc <= stepWin + (RD.step_late_s ?? 0.2)) {
       me.mem.stepped = true;
       // Step hard (Pete, 14 Dec 2026): a big lateral plant, mostly across, then on.
       const sd = across ? -Math.sign(dd.v[0]) || 1 : -(Math.sign(dd.p[0] - me.p[0]) || 1), sa = (RD.step_angle_deg ?? 60) * Math.PI / 180;

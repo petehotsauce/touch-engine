@@ -101,7 +101,7 @@ export function make33(play) {
         // The dumper splits forward at 45 degrees (short side: along the toucher's line; open side: hard away),
         // the half steps over and runs forward to put him onside, passing within about a second.
         const side = play === 'quickie' ? 1 : -1;
-        if (id === dumper && W.ball.who !== dumper && !(car && car.id !== half)) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); return runAt(me, m[0] + side * (S.q_split_m ?? 2.5), m[1] - (S.q_split_fwd_m ?? 1), 6); }
+        if (id === dumper && W.ball.who !== dumper && !(car && car.id !== half)) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); const a = (S.q_split_deg ?? 45) * Math.PI / 180, sp = S.q_split_ms ?? 6; return { vx: side * Math.sin(a) * sp, vy: -Math.cos(a) * sp }; } // a split is a run, not a spot: forward at 45 degrees
         if (W.half === id && W.ball.who === id) return halfPass(W, me, dumper, play === 'quickie' ? 0.25 : 0.35);
         if (car && car.id === dumper) {
           // Straight at the toucher, then the angle change just before he is onside: the gap between the middles.
