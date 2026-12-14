@@ -1,0 +1,393 @@
+# Coordinates: x = metres from the left touchline (0-50), y = metres from the defending try line (0 = try line).
+play: FUBAR
+id: tap-fubar
+source: Drawn play in the Dutch Lions playbook, v299 (14 Dec 2026)
+status: 'reference: the engine should reach these outcomes from blocks and rules alone'
+tolerance: {touch_position_m: 2.0, touch_time_s: 0.5, outcome: exact}
+defences:
+  4-2 piston:
+    policy_key: pis
+    runs:
+    - run: 0
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.8, 30]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [21.6, 22.1]
+        t_s: 5.75
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.6, 18]
+        t_s: 9.67
+    - run: 1
+      outcome: touch
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.1, 29.6]
+        t_s: 2.03
+      - carrier: RL
+        toucher: dLM
+        at_m: [22, 18.4]
+        t_s: 6
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.7, 14.8]
+        t_s: 10.02
+      - carrier: RM
+        toucher: dRL
+        at_m: [21.2, 9]
+        t_s: 12.37
+      - carrier: LL
+        toucher: dLM
+        at_m: [23.6, 5.3]
+        t_s: 15.5
+      - carrier: RM
+        toucher: dLM
+        at_m: [26.2, 1]
+        t_s: 17.73
+    - run: 2
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.3, 29.3]
+        t_s: 2.03
+      - carrier: RL
+        toucher: dLM
+        at_m: [21.9, 16.8]
+        t_s: 6.25
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.3, 19]
+        t_s: 11.85
+    - run: 3
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.9, 29.8]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [21.7, 21.9]
+        t_s: 5.68
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.7, 17.8]
+        t_s: 9.62
+  33 policy:
+    policy_key: p33
+    runs:
+    - run: 0
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.8, 30]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [21.6, 22.1]
+        t_s: 5.73
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.6, 18]
+        t_s: 9.65
+    - run: 1
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.1, 29.6]
+        t_s: 2.03
+      - carrier: RL
+        toucher: dLM
+        at_m: [22, 18.4]
+        t_s: 6
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.7, 14.8]
+        t_s: 10.02
+      - carrier: RM
+        toucher: dRL
+        at_m: [20.7, 8.7]
+        t_s: 12.43
+      - carrier: RL
+        toucher: dRL
+        at_m: [15.4, 2.8]
+        t_s: 15.12
+    - run: 2
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.3, 29.3]
+        t_s: 2.03
+      - carrier: RL
+        toucher: dLM
+        at_m: [21.9, 16.6]
+        t_s: 6.27
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.3, 18.5]
+        t_s: 12.05
+    - run: 3
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.9, 29.8]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [22.1, 22.8]
+        t_s: 5.4
+      - carrier: LL
+        toucher: dLM
+        at_m: [29, 19.1]
+        t_s: 9.45
+  Wave:
+    policy_key: wave
+    runs:
+    - run: 0
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.8, 30]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [23.2, 26]
+        t_s: 4.72
+      - carrier: LL
+        toucher: dRM
+        at_m: [28.2, 20.7]
+        t_s: 9.87
+    - run: 1
+      outcome: touch
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.1, 29.6]
+        t_s: 2.03
+      - carrier: RL
+        toucher: dLM
+        at_m: [23.5, 24.7]
+        t_s: 4.6
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.7, 21]
+        t_s: 9.5
+      - carrier: RM
+        toucher: dLL
+        at_m: [21.7, 13.4]
+        t_s: 12.62
+      - carrier: RL
+        toucher: dLL
+        at_m: [20, 11.4]
+        t_s: 15.78
+      - carrier: RM
+        toucher: dRM
+        at_m: [17.5, 8]
+        t_s: 17.95
+    - run: 2
+      outcome: touch
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.3, 29.3]
+        t_s: 2.03
+      - carrier: RL
+        toucher: dLM
+        at_m: [23.4, 24.5]
+        t_s: 4.63
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.5, 22.2]
+        t_s: 9.28
+      - carrier: RM
+        toucher: dLL
+        at_m: [21.9, 15.7]
+        t_s: 12.25
+      - carrier: LL
+        toucher: dRM
+        at_m: [25.9, 8.6]
+        t_s: 15.05
+      - carrier: RM
+        toucher: dLL
+        at_m: [23.6, 6.7]
+        t_s: 18.32
+    - run: 3
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.9, 29.8]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [23.1, 25.4]
+        t_s: 4.7
+      - carrier: LL
+        toucher: dLM
+        at_m: [28.2, 23]
+        t_s: 9.5
+  Press:
+    policy_key: pr
+    runs:
+    - run: 0
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.8, 30]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [21.8, 23.7]
+        t_s: 5.37
+    - run: 1
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.1, 29.6]
+        t_s: 2.03
+    - run: 2
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.3, 29.3]
+        t_s: 2.03
+    - run: 3
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.9, 29.8]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [21.7, 23.2]
+        t_s: 5.37
+      - carrier: LL
+        toucher: dLL
+        at_m: [30.2, 14.5]
+        t_s: 10.03
+  Corner-shut:
+    policy_key: cs
+    runs:
+    - run: 0
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.8, 30]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [21.8, 23.7]
+        t_s: 5.37
+    - run: 1
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.1, 29.6]
+        t_s: 2.03
+    - run: 2
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.3, 29.3]
+        t_s: 2.03
+    - run: 3
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.9, 29.8]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [21.7, 23.2]
+        t_s: 5.37
+      - carrier: LL
+        toucher: dLL
+        at_m: [30.2, 14.5]
+        t_s: 10.03
+  2-4 policy:
+    policy_key: e24
+    runs:
+    - run: 0
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.8, 30]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [23.1, 25.6]
+        t_s: 4.92
+      - carrier: LL
+        toucher: dLM
+        at_m: [30.1, 23.6]
+        t_s: 8.73
+    - run: 1
+      outcome: intercept
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.1, 29.6]
+        t_s: 2.03
+      - carrier: RL
+        toucher: dLM
+        at_m: [23.6, 24.7]
+        t_s: 4.75
+      - carrier: LL
+        toucher: dLM
+        at_m: [30.3, 23.9]
+        t_s: 8.37
+    - run: 2
+      outcome: intercept
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [30.3, 29.3]
+        t_s: 2.03
+      - carrier: RL
+        toucher: dLM
+        at_m: [23.5, 24.4]
+        t_s: 4.77
+      - carrier: LL
+        toucher: dLM
+        at_m: [30.3, 23.6]
+        t_s: 8.47
+    - run: 3
+      outcome: try
+      touches:
+      - carrier: RM
+        toucher: dRM
+        at_m: [29.9, 29.8]
+        t_s: 1.87
+      - carrier: RL
+        toucher: dLM
+        at_m: [23.1, 25.2]
+        t_s: 4.88
+      - carrier: LL
+        toucher: dLM
+        at_m: [30.3, 23.1]
+        t_s: 8.73
+      - carrier: RM
+        toucher: dLM
+        at_m: [21.2, 5.8]
+        t_s: 14.48
