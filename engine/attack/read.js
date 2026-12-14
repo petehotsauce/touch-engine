@@ -142,9 +142,11 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false } =
     const plan = a => W.planPass ? W.planPass(me.id, a.id) : null;
     const legal = (a, f) => !f || f.p1[1] >= f.p0[1] - (RF.fwd_tol_m ?? 0.5);
     const paceAt = (a, T) => { let v = Math.max(0, -a.v[1], len(a.v[0], a.v[1]) * 0.7); for (let t = 0; t < T; t += 0.02) v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; return v; };
-    const keeps = (a, f) => platform || (a.v[1] <= (RD.max_back_ms ?? 0.5) && a.p[1] - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (RD.min_pace_ms ?? 5));
+    const keeps = (a, f) => platform || (a.p[1] - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (RD.min_pace_ms ?? 5));
     // Room when and where the ball lands: every defender gets there at recover_ms after reacting to the pass.
-    const roomAt = f => Math.min(99, ...W.D.filter(id => W.P[id].onside || W.P[id].p[1] < me.p[1]).map(id => { const d = W.P[id]; return len(d.p[0] - f.p1[0], d.p[1] - f.p1[1]) - PHY.reach - (RD.recover_ms ?? 5) * Math.max(0, f.T - PHY.react); }));
+    // A defender carries on his present course for his reaction time (a man committed on the carrier keeps going
+    // at him), then turns for the landing point at recover_ms.
+    const roomAt = f => Math.min(99, ...W.D.filter(id => W.P[id].onside || W.P[id].p[1] < me.p[1]).map(id => { const d = W.P[id], r = Math.min(PHY.react, f.T), qx = d.p[0] + d.v[0] * r, qy = d.p[1] + d.v[1] * r; return len(qx - f.p1[0], qy - f.p1[1]) - PHY.reach - (RD.recover_ms ?? 5) * Math.max(0, f.T - PHY.react); }));
     // E-PASS-03 (Pete, 14 Dec 2026: a pass straight back against the way he is running is not realistic): a pass
     // goes across the body and somewhat back, never far back against his run. A short pop (a wrapper coming round)
     // may go further back than a longer pass.
@@ -209,8 +211,13 @@ export function support(W, me, c, slot) {
   // to him; the wider he is, the longer the flight, the deeper he sits.
   const needDepth = passDepth(c, off[0]);
   // The carrier's angle; the slot turns with him across, but always stays behind him (never offside for a pass).
-  const tx = c.p[0] + off[0], ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1], c.p[1] + needDepth);
-  const k = SP.hold_k ?? 1.5, vx = ux * Math.max(s, SP.min_speed_ms ?? 4) + (tx - me.p[0]) * k, vy = uy * Math.max(s, SP.min_speed_ms ?? 4) + (ty - me.p[1]) * k;
+  // Never past the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
+  const tx = Math.max(SP.touch_m ?? 1.5, Math.min(50 - (SP.touch_m ?? 1.5), c.p[0] + off[0])), ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1], c.p[1] + needDepth);
+  const k = SP.hold_k ?? 1.5, vy = uy * Math.max(s, SP.min_speed_ms ?? 4) + (ty - me.p[1]) * k;
+  let vx = ux * Math.max(s, SP.min_speed_ms ?? 4) + (tx - me.p[0]) * k;
+  // Matching the carrier's angle never takes him over the touchline: at the line he runs up it.
+  const tm = SP.touch_m ?? 1.5;
+  if (vx > 0) vx = Math.min(vx, Math.max(0, (50 - tm - me.p[0]) * 3)); else vx = Math.max(vx, -Math.max(0, (me.p[0] - tm) * 3));
   const v = len(vx, vy) || 1, cap = PHY.vmax;
   return v > cap ? { vx: vx / v * cap, vy: vy / v * cap } : { vx, vy };
 }

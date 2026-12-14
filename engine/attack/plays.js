@@ -47,7 +47,13 @@ export function play32Short(W, me) {
     if (W.ball.state === 'ground') {
       if (!W.ruck.half) W.ruck.half = 'RL';
       if (id === 'RL') return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
-      if (id === 'RM') return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), DUMP.speed_ms ?? 3, 4); // dumps at the mark
+      // Dumps at the mark; once the ball is played he splits at once, out beyond their link and back, deep enough
+      // for a legal pass from the runner at full pace (Pete, 14 Dec 2026: the fix for man on).
+      if (id === 'RM') {
+        if (W.t < W.ruck.rollAt) return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), DUMP.speed_ms ?? 3, 4);
+        const sx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3), catchX = W.ball.pos[0] - (S.catch_inside_m ?? 1.5);
+        return to(me, sx, W.ball.pos[1] + Math.max(1.5, passDepth({ v: [0, -PHY.vmax] }, sx - catchX)), PHY.vmax, 3);
+      }
       if (id === 'LM') {
         // Timed strike: take the pass at pace just inside the ball, then go.
         const h = P.RL, catchY = W.ball.pos[1] + (S.catch_behind_m ?? -0.5), holdY = W.ball.pos[1] + (S.strike_depth_m ?? 3);
@@ -102,7 +108,7 @@ export function play32Short(W, me) {
 
     if (ref.id === 'LM') {
       if (id === 'RL') { const into = Math.abs(me.p[0] - (lm.p[0] - (S.wrap_side_m ?? 2))) < 1.5 && me.p[1] > lm.p[1]; if (into) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, ref, [-(S.wrap_side_m ?? 2), S.wrap_depth_m ?? 1.5]); return to(me, lm.p[0] - (S.wrap_side_m ?? 2), Math.max(lm.p[1] + (S.wrap_depth_m ?? 1.5), ref.p[1] + 1), PHY.vmax, 3); } // wraps round behind LM to his inside, then runs with him at pace, ready
-      if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) return to(me, tx, ref.p[1] + Math.max(1.5, passDepth(ref, tx - ref.p[0]))); me.mem.split = true; } // splits to the outside of their link, then runs LM's angle
+      if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) return to(me, tx, ref.p[1] + Math.max(1.5, passDepth({ v: [0, -PHY.vmax] }, tx - ref.p[0])), PHY.vmax, 3); /* deep enough from the start for a legal pass from the runner at full pace (Pete, 14 Dec 2026) */ me.mem.split = true; } // splits to the outside of their link, then runs LM's angle
       // The far link and wing sit deep enough to be credible options off the wrapper (Pete, 14 Dec 2026).
       if (id === 'LL' || id === 'LW') { const dx = (me.mem.sup && me.mem.sup.c === 'LM') ? me.mem.sup.off[0] : (me.lane ?? me.p[0]) - ref.p[0]; return support(W, me, ref, [dx, id === 'LL' ? (S.far_link_depth_m ?? 4.5) : (S.far_wing_depth_m ?? 6)]); }
       return support(W, me, ref);

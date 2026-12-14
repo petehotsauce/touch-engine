@@ -39,8 +39,7 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
     // His line is the way he is running, but always up the pitch: a receiver still coming round (a wrap) runs
     // forward and across, never back, onto the ball.
     const rc = W.P[toId], sp = len(rc.v[0], rc.v[1]);
-    let dir = sp > 1 ? [rc.v[0] / sp, rc.v[1] / sp] : [0, -1];
-    if (dir[1] > -0.6) { const lx = Math.max(-0.8, Math.min(0.8, dir[0])); dir = [lx, -Math.sqrt(1 - lx * lx)]; }
+    const dir = lineDir(rc);
     const f = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t);
     f.dir = dir;
     // Where his line would have taken him; if the ball can't go there (it would be forward), he checks his run
@@ -57,11 +56,20 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
    *  pass only to a man the ball can reach without going forward (L-FORWARD-01). */
   W.planPass = (fromId, toId) => {
     const rc = W.P[toId], sp = len(rc.v[0], rc.v[1]);
-    let dir = sp > 1 ? [rc.v[0] / sp, rc.v[1] / sp] : [0, -1];
-    if (dir[1] > -0.6) { const lx = Math.max(-0.8, Math.min(0.8, dir[0])); dir = [lx, -Math.sqrt(1 - lx * lx)]; }
+    const dir = lineDir(rc);
     return leadPass(W.P[fromId], rc, T => runLine(rc, dir, T), W.t, false);
   };
   return W;
+}
+
+/** The receiver's running line for a pass (E-PASS-04): the way he runs, always up the pitch (forward and
+ *  across at most), and straight up the touchline when he is within 3 m of it, never off the pitch. */
+export function lineDir(rc) {
+  const sp = len(rc.v[0], rc.v[1]);
+  let dir = sp > 1 ? [rc.v[0] / sp, rc.v[1] / sp] : [0, -1];
+  if (dir[1] > -0.6) { const lx = Math.max(-0.8, Math.min(0.8, dir[0])); dir = [lx, -Math.sqrt(1 - lx * lx)]; }
+  if ((rc.p[0] > 47 && dir[0] > 0) || (rc.p[0] < 3 && dir[0] < 0)) dir = [0, -1];
+  return dir;
 }
 
 export const predict = (pl, T) => [pl.p[0] + pl.v[0] * T, pl.p[1] + pl.v[1] * T];
@@ -91,6 +99,12 @@ export function step(W) {
     else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.check) { const f = W.ball.flight, me = W.P[id], left = Math.max(0.1, f.t0 + f.T - W.t), dx = f.p1[0] - me.p[0], dy = f.p1[1] - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d / left); wants[id] = { vx: dx / d * sp, vy: dy / d * sp }; } // checks his run to take a pass that can't go forward
     else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.dir) wants[id] = { vx: W.ball.flight.dir[0] * PHY.vmax, vy: W.ball.flight.dir[1] * PHY.vmax }; // runs onto the pass (E-PASS-04)
     else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
+    // An attacker without the ball never runs over the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
+    const w = wants[id];
+    if (pl.team === 'A' && W.ball.who !== id && w) {
+      if (w.vx > 0) w.vx = Math.min(w.vx, Math.max(0, (48.5 - pl.p[0]) * 3));
+      else if (w.vx < 0) w.vx = Math.max(w.vx, -Math.max(0, (pl.p[0] - 1.5) * 3));
+    }
     pl._last = { ...wants[id], pass: undefined };
   }
   for (const id of [...W.A, ...W.D]) {
@@ -105,6 +119,7 @@ export function step(W) {
     if (pl.dive) { pl.p[0] += pl.dive.v[0] * dt; pl.p[1] += pl.dive.v[1] * dt; pl.v = pl.dive.v.slice(); pl.t += dt; continue; }
     steer(pl, wants[id], dt);
     pl.p[0] = clamp(pl.p[0], -1, 51);
+    if (pl.team === 'A' && W.ball.who !== id) { const x = clamp(pl.p[0], 0.3, 49.7); if (x !== pl.p[0]) { pl.p[0] = x; pl.v[0] = 0; } } // a support player stays on the pitch
     if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) W.pass(id, wants[id].pass);
   }
   W.t += dt;

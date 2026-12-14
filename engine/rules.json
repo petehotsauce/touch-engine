@@ -77,6 +77,7 @@
   "title": "Support players match the carrier's running angle",
   "status": "in-new-engine",
   "settings": {
+   "touch_m": 1.5,
    "depth_m": 1.5,
    "depth_min_m": 1,
    "hold_k": 1.5,
