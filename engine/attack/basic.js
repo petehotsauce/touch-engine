@@ -33,7 +33,9 @@ export function carrierRead(W, me) {
 
 /** Support runner: hold his lane, a couple of metres behind the ball, at the ball's pace. */
 export function support(W, me) {
-  const c = W.carrier(), by = c ? c.p[1] : W.ball.state === 'ground' ? W.ball.pos[1] : me.p[1];
+  // The man the pass is going to attacks it at full speed (C-ATT-3V2-01: hold depth, then hit the pass running).
+  if (W.ball.state === 'air' && W.ball.flight.to === me.id) return { vx: ((me.lane ?? me.p[0]) - me.p[0]) * 1.0, vy: -PHY.vmax };
+  const c = W.carrier(), by = c ? c.p[1] : W.ball.state === 'ground' ? W.ball.pos[1] : W.ball.state === 'air' ? W.ball.flight.p1[1] : me.p[1];
   const ty = by + (me.depth ?? 2), cv = c ? Math.min(0, c.v[1]) : 0; // keep pace with the ball, a little behind it
   return { vx: ((me.lane ?? me.p[0]) - me.p[0]) * 1.5, vy: clamp(cv + (ty - me.p[1]) * 1.5, -PHY.vmax, PHY.vmax * 0.5) };
 }
