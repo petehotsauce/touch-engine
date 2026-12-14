@@ -2,7 +2,7 @@
 import R from './rules.json' with { type: 'json' };
 import { len, clamp, PHY } from './physics.js';
 
-const P2 = R['E-PASS-02'].settings, IC = R['E-INTERCEPT-01'].settings;
+const P2 = R['E-PASS-02'].settings, IC = R['E-INTERCEPT-01'].settings, FWD = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings) || {};
 
 /** Pass type, ball speed and release time for a pass of `d` metres (E-PASS-02). */
 export function passType(d) {
@@ -19,14 +19,16 @@ export function passType(d) {
  * forward out of the hands (L-FORWARD-01, judged by the hands: Pete 14 Dec).
  * `ahead(t)` predicts the receiver's position t seconds from now.
  */
-export function leadPass(passer, receiver, ahead, now) {
+export function leadPass(passer, receiver, ahead, now, clampFwd = true) {
   const p0 = passer.p.slice(), vp = passer.v.slice();
   let p1 = receiver.p.slice(), T = 0.2, pt;
   for (let j = 0; j < 8; j++) {
     pt = passType(len(p1[0] - p0[0], p1[1] - p0[1]));
     T = pt.rel + len(p1[0] - p0[0], p1[1] - p0[1]) / pt.v;
     p1 = ahead(T);
-    p1[1] = Math.max(p1[1], p0[1] + vp[1] * T); // not forward relative to the passer
+    // L-FORWARD-01 (Pete, 14 Dec 2026: a pass that travels forward over the ground is forward, whatever the
+    // passer's speed): the ball may not land nearer the try line than where it left his hands (fwd_tol_m).
+    if (clampFwd) p1[1] = Math.max(p1[1], p0[1] - (FWD.fwd_tol_m ?? 0.5));
     p1[0] = clamp(p1[0], 0.5, 49.5);
   }
   return { from: passer.id, to: receiver.id, t0: now, p0, p1, T, type: pt.type, rel: pt.rel, vp };

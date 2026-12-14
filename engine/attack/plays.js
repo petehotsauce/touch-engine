@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support } from './read.js';
+import { readAndPlay, support, passDepth } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -56,7 +56,10 @@ export function play32Short(W, me) {
         const bx = W.ball.pos[0] - (S.catch_inside_m ?? 1.5);
         return { vx: clamp((bx - me.p[0]) * 2, -PHY.vmax, PHY.vmax), vy: go ? -PHY.vmax : clamp((holdY - me.p[1]) * 2, -PHY.vmax, PHY.vmax) };
       }
-      return to(me, me.lane ?? me.p[0], m[1] + 2, 6, 1);
+      // Everyone else sets up before the play, as deep as a pass to him from the runner at full pace needs
+      // (C-ATT-SUPPORT-01, L-FORWARD-01; Pete, 14 Dec 2026: the winger should be deeper, he's a great option).
+      const lx = me.lane ?? me.p[0];
+      return to(me, lx, m[1] + Math.max(2, passDepth({ v: [0, -PHY.vmax] }, lx - m[0])), 6, 1);
     }
     // The link's one option: pass to LM.
     if (W.half === id && W.ball.who === id) return { vx: 0, vy: 0, pass: 'LM' };
@@ -99,7 +102,7 @@ export function play32Short(W, me) {
 
     if (ref.id === 'LM') {
       if (id === 'RL') { const into = Math.abs(me.p[0] - (lm.p[0] - (S.wrap_side_m ?? 2))) < 1.5 && me.p[1] > lm.p[1]; if (into) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, ref, [-(S.wrap_side_m ?? 2), S.wrap_depth_m ?? 1.5]); return to(me, lm.p[0] - (S.wrap_side_m ?? 2), Math.max(lm.p[1] + (S.wrap_depth_m ?? 1.5), ref.p[1] + 1), PHY.vmax, 3); } // wraps round behind LM to his inside, then runs with him at pace, ready
-      if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) return to(me, tx, ref.p[1] + 1.5); me.mem.split = true; } // splits to the outside of their link, then runs LM's angle
+      if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) return to(me, tx, ref.p[1] + Math.max(1.5, passDepth(ref, tx - ref.p[0]))); me.mem.split = true; } // splits to the outside of their link, then runs LM's angle
       // The far link and wing sit deep enough to be credible options off the wrapper (Pete, 14 Dec 2026).
       if (id === 'LL' || id === 'LW') { const dx = (me.mem.sup && me.mem.sup.c === 'LM') ? me.mem.sup.off[0] : (me.lane ?? me.p[0]) - ref.p[0]; return support(W, me, ref, [dx, id === 'LL' ? (S.far_link_depth_m ?? 4.5) : (S.far_wing_depth_m ?? 6)]); }
       return support(W, me, ref);

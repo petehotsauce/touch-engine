@@ -1,3 +1,4 @@
+import { passDepth } from './attack/read.js';
 // Small scenarios used by the tests and the lab page.
 import { createWorld, run } from './world.js';
 import { setDefence } from './defence/set.js';
@@ -11,8 +12,10 @@ const D = (id, x, y, o = {}) => ({ id, team: 'D', p: [x, y], brain: setDefence(o
 /** 3 on 2 (C-ATT-3V2-01): three attackers 7 m apart against two defenders. */
 export const threeOnTwo = (seed = 1, { width = 7 } = {}) => {
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5; // small start differences
+  // Supports start as deep as a pass to them needs at running pace (C-ATT-SUPPORT-01, L-FORWARD-01).
+  const dep = 21 + Math.max(1, passDepth({ v: [0, -6] }, width));
   return createWorld({ seed, onY: 12, ball: 'M', endOnTouch: true, players: [
-    A('L', 25 - width + j(1), 22 + j(2)), A('M', 25 + j(3), 21 + j(4)), A('R', 25 + width + j(5), 22 + j(6)),
+    A('L', 25 - width + j(1), dep + j(2)), A('M', 25 + j(3), 21 + j(4)), A('R', 25 + width + j(5), dep + j(6)),
     D('dL', 21.5 + j(7), 12), D('dR', 28.5 + j(8), 12),
   ] });
 };

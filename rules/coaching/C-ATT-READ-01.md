@@ -4,7 +4,7 @@ tier: coaching
 title: "Read the defenders' actions (core decision making)"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 2.5, chase_m: 6, chase_ms: 2.5, look_deg: 45, look_m: 6, pass_window_s: 0.35, step_back_s: 0.5, step_face_s: 0.8, in_front_m: 0.3, decide_s: 1.0, better_m: 1, min_pace_ms: 5, max_depth_m: 6, decide_margin_m: 0.6, step_angle_deg: 60 }
+settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 2.5, chase_m: 6, chase_ms: 2.5, look_deg: 45, look_m: 6, pass_window_s: 0.35, step_back_s: 0.5, step_face_s: 0.8, in_front_m: 0.3, decide_s: 1.0, better_m: 1, min_pace_ms: 5, max_extra_depth_m: 3, recover_ms: 5, catch_room_m: 0.5, decide_margin_m: 0.6, step_angle_deg: 60 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: the decision making in 32 Short should be core to the model"
@@ -34,3 +34,7 @@ Every carrier runs his play's line, its first port of call (for 32 Short: the sp
 **Only to a man better off (14 Dec 2026):** he passes only to a free man with at least 1 m more room (from every defender who has not committed) than he has from the defender he is reading. Otherwise the pass just moves the problem: with the decision point, carriers passed it back and forth against press until it was intercepted.
 
 **Momentum (Pete, 14 Dec 2026):** a read pass keeps the attack's momentum: the receiver must be at pace (5 m/s or more), not running backwards (a wrapper coming round across counts), and no more than 6 m deeper than the carrier. Passes that give up momentum are only for setting up a platform (a play marks those with `platform`); otherwise the carrier steps or takes the touch.
+
+**Momentum and depth (Pete, 14 Dec 2026: the winger should be deeper, he's a great option):** the pace test is the receiver's speed when the ball reaches him, as he accelerates onto it. The depth limit is what that pass needs not to go forward (C-ATT-SUPPORT-01) plus 3 m, not a fixed 6 m.
+
+**Room where the ball lands (14 Dec 2026):** a pass also needs room where and when it will be caught: every defender, after his reaction time, closes on the landing point at 5 m/s; the receiver must still be 0.5 m clear of his reach. A long pass to a deep man gives defenders time to recover.

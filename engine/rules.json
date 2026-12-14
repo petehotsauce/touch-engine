@@ -48,7 +48,9 @@
    "decide_s": 1,
    "better_m": 1,
    "min_pace_ms": 5,
-   "max_depth_m": 6,
+   "max_extra_depth_m": 3,
+   "recover_ms": 5,
+   "catch_room_m": 0.5,
    "decide_margin_m": 0.6,
    "step_angle_deg": 60
   }
@@ -425,7 +427,9 @@
   "tier": "law",
   "title": "No forward pass, knock or kick",
   "status": "in-engine",
-  "settings": {}
+  "settings": {
+   "fwd_tol_m": 0.5
+  }
  },
  "L-HALF-01": {
   "tier": "law",

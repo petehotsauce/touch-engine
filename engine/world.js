@@ -43,11 +43,23 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
     if (dir[1] > -0.6) { const lx = Math.max(-0.8, Math.min(0.8, dir[0])); dir = [lx, -Math.sqrt(1 - lx * lx)]; }
     const f = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t);
     f.dir = dir;
+    // Where his line would have taken him; if the ball can't go there (it would be forward), he checks his run
+    // and arrives where it lands instead.
+    const free = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t, false);
+    if (free.p1[1] < f.p1[1] - 0.05) f.check = true;
     W.ball = { state: 'air', who: null, flight: f, pos: null };
     if (W.half === fromId) W.half = null;
     const rel = (f.p1[1] - f.p0[1]) / f.T - f.vp[1];
     W.log('pass', { from: fromId, to: toId, type: f.type, ...(rel < -0.05 ? { fwd: +rel.toFixed(2) } : {}) });
     return f;
+  };
+  /** Where a pass to toId would land if the passer threw it now, ignoring the forward rule: the read uses it to
+   *  pass only to a man the ball can reach without going forward (L-FORWARD-01). */
+  W.planPass = (fromId, toId) => {
+    const rc = W.P[toId], sp = len(rc.v[0], rc.v[1]);
+    let dir = sp > 1 ? [rc.v[0] / sp, rc.v[1] / sp] : [0, -1];
+    if (dir[1] > -0.6) { const lx = Math.max(-0.8, Math.min(0.8, dir[0])); dir = [lx, -Math.sqrt(1 - lx * lx)]; }
+    return leadPass(W.P[fromId], rc, T => runLine(rc, dir, T), W.t, false);
   };
   return W;
 }
@@ -76,6 +88,7 @@ export function step(W) {
   for (const id of [...W.A, ...W.D]) {
     const pl = W.P[id];
     if (pl.team === 'D' && W.t - (W._bchg ?? -9) < PHY.react && pl._last && !pl._last.noReact) wants[id] = pl._last;
+    else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.check) { const f = W.ball.flight, me = W.P[id], left = Math.max(0.1, f.t0 + f.T - W.t), dx = f.p1[0] - me.p[0], dy = f.p1[1] - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d / left); wants[id] = { vx: dx / d * sp, vy: dy / d * sp }; } // checks his run to take a pass that can't go forward
     else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.dir) wants[id] = { vx: W.ball.flight.dir[0] * PHY.vmax, vy: W.ball.flight.dir[1] * PHY.vmax }; // runs onto the pass (E-PASS-04)
     else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
     pl._last = { ...wants[id], pass: undefined };

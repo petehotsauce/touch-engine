@@ -6,8 +6,9 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len } from '../physics.js';
 import { shouldDive } from './basic.js';
+import { passType } from '../ball.js';
 
-const RD = (R['C-ATT-READ-01'] && R['C-ATT-READ-01'].settings) || {};
+const RD = (R['C-ATT-READ-01'] && R['C-ATT-READ-01'].settings) || {}, RF = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings) || {};
 
 /** How fast defender d is closing on attacker a (m/s). */
 export const closing = (d, a) => { const dx = a.p[0] - d.p[0], dy = a.p[1] - d.p[1], L = len(dx, dy) || 1; return (d.v[0] * dx + d.v[1] * dy) / L; };
@@ -134,8 +135,18 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false } =
     // Momentum (Pete, 14 Dec 2026): a read pass keeps the attack going forward. The receiver must be running
     // forward at pace and not too deep; a pass that gives ground is only for setting up a platform (a play can
     // say so with `platform`).
-    const keeps = a => platform || (len(a.v[0], a.v[1]) >= (RD.min_pace_ms ?? 5) && a.v[1] <= 0 && a.p[1] - me.p[1] <= (RD.max_depth_m ?? 6)); // at pace, not going backwards (a wrapper coming round across counts)
-    const pick = open.find(a => room(W, a, g) > myRoom + (RD.better_m ?? 1) && keeps(a));
+    // Not forward over the ground (L-FORWARD-01): where the ball would meet him on his line must be behind the release.
+    // Momentum (Pete, 14 Dec 2026): he takes it at pace (his speed when the ball arrives, accelerating onto it from
+    // where he is), not going backwards, and no deeper than that pass needs plus max_extra_depth_m. Passes that
+    // give ground are only for setting up a platform (`platform`).
+    const plan = a => W.planPass ? W.planPass(me.id, a.id) : null;
+    const legal = (a, f) => !f || f.p1[1] >= f.p0[1] - (RF.fwd_tol_m ?? 0.5);
+    const paceAt = (a, T) => { let v = Math.max(0, -a.v[1], len(a.v[0], a.v[1]) * 0.7); for (let t = 0; t < T; t += 0.02) v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; return v; };
+    const keeps = (a, f) => platform || (a.v[1] <= 0.5 && a.p[1] - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (RD.min_pace_ms ?? 5));
+    // Room when and where the ball lands: every defender gets there at recover_ms after reacting to the pass.
+    const roomAt = f => Math.min(99, ...W.D.filter(id => W.P[id].onside || W.P[id].p[1] < me.p[1]).map(id => { const d = W.P[id]; return len(d.p[0] - f.p1[0], d.p[1] - f.p1[1]) - PHY.reach - (RD.recover_ms ?? 5) * Math.max(0, f.T - PHY.react); }));
+    const ok = a => { const f = plan(a); return legal(a, f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
+    const pick = open.find(a => room(W, a, g) > myRoom + (RD.better_m ?? 1) && ok(a));
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
     // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).
@@ -174,12 +185,23 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false } =
  * changes hands, everyone takes the new carrier's angle. `slot`: where this man sits relative to the carrier
  * when the ball arrives ([dx, dy]); default his own relative position then, at least `depth` behind.
  */
+/** How deep a man dx across from carrier c must be to take a pass that isn't forward (L-FORWARD-01). */
+export function passDepth(c, dx) {
+  const SP = (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
+  const pd = Math.abs(dx), pt = passType(pd), flight = pt.rel + pd / pt.v;
+  return Math.max(0, -c.v[1]) * flight * (SP.flight_depth_k ?? 1);
+}
+
 export function support(W, me, c, slot) {
   const SP = (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
   if (!me.mem.sup || me.mem.sup.c !== c.id) me.mem.sup = { c: c.id, off: slot || [me.p[0] - c.p[0], Math.max(SP.depth_m ?? 1.5, me.p[1] - c.p[1])] };
   const off = slot || me.mem.sup.off, s = len(c.v[0], c.v[1]), ux = s > 0.5 ? c.v[0] / s : 0, uy = s > 0.5 ? c.v[1] / s : -1;
+  // Deep enough to take a pass that isn't forward (L-FORWARD-01, 14 Dec 2026): while the ball is in the air the
+  // carrier and he both keep running, so he sits at least as deep as the carrier runs during the pass's flight
+  // to him; the wider he is, the longer the flight, the deeper he sits.
+  const needDepth = passDepth(c, off[0]);
   // The carrier's angle; the slot turns with him across, but always stays behind him (never offside for a pass).
-  const tx = c.p[0] + off[0], ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1]);
+  const tx = c.p[0] + off[0], ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1], c.p[1] + needDepth);
   const k = SP.hold_k ?? 1.5, vx = ux * Math.max(s, SP.min_speed_ms ?? 4) + (tx - me.p[0]) * k, vy = uy * Math.max(s, SP.min_speed_ms ?? 4) + (ty - me.p[1]) * k;
   const v = len(vx, vy) || 1, cap = PHY.vmax;
   return v > cap ? { vx: vx / v * cap, vy: vy / v * cap } : { vx, vy };
