@@ -82,7 +82,7 @@ export function play32Short(W, me) {
         }
         return readAndPlay(W, me, { options: away < 0 ? ['LL', 'LW'] : ['RL', 'RW'], line: () => {
           if (me.p[1] > dLM.p[1] - 0.5 && Math.abs(me.p[0] - dLM.p[0]) < 3) { const tx = dLM.p[0] + away * (S.beat_mid_m ?? 1.8), ty = dLM.p[1] - 1.5, dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
-          return { vx: away * (S.away_ms ?? 2), vy: -PHY.vmax };
+          return { vx: away * (S.away_ms ?? 3.5), vy: -PHY.vmax };
         } });
       }
       return readAndPlay(W, me, { line: straight });
@@ -91,6 +91,8 @@ export function play32Short(W, me) {
     // Support (C-ATT-SUPPORT-01): everyone matches the carrier's running angle, keeping his place across and
     // behind; when the wrapper is fed, everyone takes the wrapper's angle and the men outside him angle out
     // to stay good outside options (the overlap).
+    // The pass to the wrapper lets him keep running hard away from the ruck (Pete): while it is in the air to him he runs his line.
+    if (id === 'RL' && W.ball.state === 'air' && W.ball.flight && W.ball.flight.to === 'RL') { const away = Math.sign(me.p[0] - W.ruck.mark[0]) || -1; return { vx: away * (S.away_ms ?? 3.5), vy: -PHY.vmax }; }
     if (ref.id === 'LM') {
       if (id === 'RL') { const into = Math.abs(me.p[0] - (lm.p[0] - (S.wrap_side_m ?? 2))) < 1.5 && me.p[1] > lm.p[1]; if (into) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, ref, [-(S.wrap_side_m ?? 2), S.wrap_depth_m ?? 1.5]); return to(me, lm.p[0] - (S.wrap_side_m ?? 2), Math.max(lm.p[1] + (S.wrap_depth_m ?? 1.5), ref.p[1] + 1), PHY.vmax, 3); } // wraps round behind LM to his inside, then runs with him at pace, ready
       if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) return to(me, tx, ref.p[1] + 1.5); me.mem.split = true; } // splits to the outside of their link, then runs LM's angle

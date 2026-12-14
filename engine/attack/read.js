@@ -14,7 +14,7 @@ export const closing = (d, a) => { const dx = a.p[0] - d.p[0], dy = a.p[1] - d.p
 
 /** Has defender d committed, and to what? Returns a short reason or null. */
 export function committed(W, d, me) {
-  if (!d.onside || d.p[1] > me.p[1] + 1) return null;
+  if (!d.onside || d.p[1] > me.p[1] - (RD.in_front_m ?? 0.3)) return null; // only defenders in front of him: one chasing from behind is beaten while he keeps running
   const dist = len(d.p[0] - me.p[0], d.p[1] - me.p[1]);
   if (dist < (RD.bite_m ?? 1.8)) return 'is on him';
   if (dist < (RD.step_in_m ?? 5) && Math.sign(me.p[0] - d.p[0]) * d.v[0] > (RD.step_in_speed_ms ?? 1.5)) return 'steps in';
@@ -69,13 +69,29 @@ export function readAndPlay(W, me, { line, options } = {}) {
     const from = Math.sign(W.P[did].p[0] - me.p[0]) || 1, order = id => pool.indexOf(id);
     open.sort((x, y) => ((Math.sign(y.p[0] - me.p[0]) === from) - (Math.sign(x.p[0] - me.p[0]) === from)) || order(x.id) - order(y.id));
     const pick = open[0];
-    if (pick) {
+    // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
+    // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
+    const dd = W.P[did], dist = len(dd.p[0] - me.p[0], dd.p[1] - me.p[1]), cl = Math.max(0.5, closing(dd, me) - closing({ v: [-me.v[0], -me.v[1]], p: me.p }, dd) * 0);
+    const ttc = Math.max(0, dist - PHY.reach) / Math.max(1, cl + Math.max(0, -me.v[1]) * Math.max(0, (me.p[1] - dd.p[1]) / (dist || 1)));
+    const across = Math.abs(dd.v[0]) > Math.abs(dd.v[1]); // chasing across (back of him) or square at him (his face)
+    const stepWin = across ? (RD.step_back_s ?? 0.5) : (RD.step_face_s ?? 0.8);
+    if (pick && ttc < (RD.pass_window_s ?? 0.35)) { /* too late even to pass: take the touch */ }
+    else if (pick) {
       if (!me.mem.read || me.mem.read !== pick.id) { me.mem.read = pick.id; W.log('read', { who: me.id, why: `${did.replace(/^d/, 'their ')} ${why}: to ${pick.id}`, to: pick.id }); }
       pick.mem.from = me.id; pick.mem.fromT = W.t;
       W._readUsed = { t: W.t, ids: new Set([...gone.entries()].filter(e => trig(e[1])).map(e => e[0])) };
       return { vx: 0, vy: -PHY.vmax, pass: pick.id };
     }
+    // Nobody free (or no time to pass): the step, if the window is big enough. Plant and go behind him: against
+    // his momentum if he is chasing across, outside his far shoulder if he is square.
+    if (!pick && !me.mem.stepped && ttc >= stepWin) {
+      me.mem.stepped = true;
+      const sd = across ? -Math.sign(dd.v[0]) || 1 : -(Math.sign(dd.p[0] - me.p[0]) || 1);
+      W.log('step', { who: me.id, on: did, kind: across ? 'behind him' : 'across his face', ttc: +ttc.toFixed(2) });
+      return { vx: sd * PHY.vmax * 0.8, vy: -PHY.vmax * 0.6, cut: true };
+    }
   }
+  if (me.mem.stepped && me.cutUntil) return { vx: me.v[0], vy: me.v[1] };
   return line ? line(W, me) : { vx: 0, vy: -PHY.vmax };
 }
 

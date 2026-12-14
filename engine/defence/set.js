@@ -25,6 +25,8 @@ export const SET = {
   overrun: null,    // (W, me) => metres past the onside line he retires to (default 0.3)
   turnRun: null,    // m: further offside than this, turn and run back (null = always back off facing the ball)
   shoot: false,     // the biter shoots up to meet the carrier early (pressing systems), instead of getting into his path and waiting
+  cover: null,      // who covers the beaten toucher at the pick: 'mid' (chases hard), 'link' (shuts in), 'both' (Pete, 14 Dec 2026)
+  toucherBeaten: null, // share of rucks where the toucher is out of the next phase (default C-DUMP-01 toucher_beaten)
   shut: false,      // corner-shut / squeeze: the open side each take the man inside their own once onside
   pre: null,        // a system's own move that overrides the shared reads: (W, me, ctx) => want or null
   slot: null,       // a system's own standing position: (W, me, ctx) => { x, y, cap?, face? } or null
@@ -68,6 +70,20 @@ export function setDefence(opt = {}) {
     const to = (x, y, cap) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy), s = Math.min(cap ?? PHY.vmax, d * 3); return d < 0.02 ? { vx: 0, vy: 0, face, style } : { vx: dx / d * s, vy: dy / d * s, face, cap, style }; };
     // A system's own move that comes before everything else (e.g. the piston's second line), if any.
     if (C.pre) { const w = C.pre(W, me, { C, bp, face, to, style, roles: roles(W), marks: marks(W) }); if (w) return w; }
+    // Cover (Pete, 14 Dec 2026): the neighbours of the toucher assume he is beaten. As the ball is lifted, the
+    // policy's cover man commits on the space behind him: the other middle chases hard across, and/or the
+    // touching-side link shuts in. They are the runner's triggers (C-ATT-READ-01).
+    if (C.cover && W.ruck && W.half && me.onside && W.ruck.toucher) {
+      const t0 = W.P[W.ruck.toucher], m0 = W.ruck.mark, R = roles(W), sideT = Math.sign(t0.p[0] - m0[0]) || 1;
+      const mid = W.D.find(id => id !== t0.id && R[id] === 'M'), link = W.D.filter(id => R[id] === 'L').sort((a, b) => Math.abs(W.P[a].p[0] - t0.p[0]) - Math.abs(W.P[b].p[0] - t0.p[0]))[0];
+      const mine = (me.id === mid && (C.cover === 'mid' || C.cover === 'both')) || (me.id === link && (C.cover === 'link' || C.cover === 'both'));
+      const cc = W.carrier();
+      if (mine && W.touches === W.ruck.n && (!cc || !W.D.includes(cc.id))) {
+        const tgt = cc && cc.id !== W.half ? cc.p : [m0[0] + sideT * 0.5, m0[1] - 2];
+        const dx = tgt[0] - me.p[0], dy = tgt[1] - me.p[1], d = len(dx, dy) || 1, v = me.id === mid ? (C.chaseSpeed ?? 7) : (C.shutSpeed ?? 5);
+        if (d > 0.3) return { vx: dx / d * v, vy: dy / d * v, face: Math.atan2(dy, dx), style };
+      }
+    }
     // Offside: back to the line, facing the ball (L-ONSIDE-01). The toucher pulls his corner
     // towards the short side, hips to it, and flips if the ball goes the other way (C-DEF-CORNER-01).
     if (!me.onside) {
@@ -91,7 +107,10 @@ export function setDefence(opt = {}) {
     if (me.mem.hes && W.t < me.mem.hes) return { vx: 0, vy: 0, face, style };
     const c = W.carrier();
     if (c) {
-      const on = W.D.map(id => W.P[id]).filter(d => d.onside).map(d => ({ d, t: tti(d, c) })).sort((a, b) => a.t - b.t);
+      // The touching middle is beaten most of the time (Pete, 14 Dec 2026): he is out of the next phase.
+      if (W.ruck && W.ruck.beaten == null) W.ruck.beaten = W.rnd() < (C.toucherBeaten ?? RUCKS.toucher_beaten ?? 0.9);
+      const out = W.ruck && W.ruck.beaten ? W.ruck.toucher : null;
+      const on = W.D.map(id => W.P[id]).filter(d => d.onside && d.id !== out).map(d => ({ d, t: tti(d, c) })).sort((a, b) => a.t - b.t);
       // Commit: once a defender has bitten on this carrier he stays the biter until the ball moves on,
       // unless he is beaten or off his feet in the wrong place; nobody else takes the job off him.
       const bk = c.id + ':' + (W.ruck ? W.ruck.n : 0) + ':' + (W._bchg ?? 0);

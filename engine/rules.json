@@ -40,7 +40,11 @@
    "chase_m": 6,
    "chase_ms": 2.5,
    "look_deg": 45,
-   "look_m": 6
+   "look_m": 6,
+   "pass_window_s": 0.35,
+   "step_back_s": 0.5,
+   "step_face_s": 0.8,
+   "in_front_m": 0.3
   }
  },
  "C-ATT-SUPPORT-01": {
@@ -112,6 +116,7 @@
    "won_side_m": 0.5,
    "lost_delay_s": 0.6,
    "roll_s": 0.35,
+   "toucher_beaten": 0.9,
    "hard_close_ms": 4,
    "hard_angle_deg": 30,
    "adjust_s": 0.8,
@@ -501,13 +506,17 @@
   "tier": "defence",
   "title": "Corner–hold (core line policy)",
   "status": "in-new-engine",
-  "settings": {}
+  "settings": {
+   "cover": "mid"
+  }
  },
  "D-MANON-01": {
   "tier": "defence",
   "title": "Man on (core line policy)",
   "status": "in-new-engine",
-  "settings": {}
+  "settings": {
+   "cover": "mid"
+  }
  },
  "D-PISTON-01": {
   "tier": "defence",
@@ -552,7 +561,8 @@
   "title": "Corner–shut (core line policy)",
   "status": "in-new-engine",
   "settings": {
-   "gap": 0.2
+   "gap": 0.2,
+   "cover": "link"
   }
  },
  "D-SQUEEZE-01": {
@@ -560,7 +570,8 @@
   "title": "Squeeze (core line policy)",
   "status": "in-new-engine",
   "settings": {
-   "gap": 0.2
+   "gap": 0.2,
+   "cover": "both"
   }
  },
  "D-WAVE-01": {
@@ -634,7 +645,7 @@
    "dummy_m": 4,
    "dummy_hesitate_s": 0.3,
    "beat_mid_m": 1.8,
-   "away_ms": 2,
+   "away_ms": 3.5,
    "outside_gap_m": 4,
    "outside_depth_m": 1.5,
    "far_link_depth_m": 4.5,

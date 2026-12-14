@@ -4,7 +4,7 @@ tier: coaching
 title: The dumper wins the ruck
 fit_ref: null
 scope: { phases: [all], roles: [], defences: [all] }
-settings: { square_m: 0.4, won_forward_m: 0.8, won_side_m: 0.5, lost_delay_s: 0.6, roll_s: 0.35, hard_close_ms: 4.0, hard_angle_deg: 30, adjust_s: 0.8, shoot_ms: 3.0, flat_ms: 1.5, wrap_threat_m: 3.0 }
+settings: { square_m: 0.4, won_forward_m: 0.8, won_side_m: 0.5, lost_delay_s: 0.6, roll_s: 0.35, toucher_beaten: 0.9, hard_close_ms: 4.0, hard_angle_deg: 30, adjust_s: 0.8, shoot_ms: 3.0, flat_ms: 1.5, wrap_threat_m: 3.0 }
 exceptions: []
 tests: []
 source: Pete, 14 Dec 2026
@@ -24,3 +24,5 @@ In the new engine: closing at 3 m/s or more within 0.8 s of the runner getting t
 **Square by running through (Pete, 14 Dec 2026: a piston should see a majority of square touches):** a toucher closing at 4 m/s or more from straight in front (within 30 degrees) makes the touch square even if the runner has had the ball longer than 0.8 s. Square: ruck lost, no forward or side gain for the mark, and the roll is 0.3 s slower; the toucher is close to the mark, so he has less to go back.
 
 **Square touch, slower ruck (Pete, 14 Dec 2026):** a square touch now delays the roll by 0.6 s (was 0.3 s, which was mostly hidden by the half still arriving). Touch to pick-up: about 1.0 s after a square touch, against about 0.7-0.8 s after a read touch. Piston: 3.3 m a touch over the first three (was 3.7); wave, line hold unchanged (they make no square touches).
+
+**The toucher is beaten (Pete, 14 Dec 2026):** in 90% of rucks (a seeded roll per ruck) the touching middle is out of the next phase: he cannot be the one to make the next touch. His neighbours always assume he is beaten (the policy's cover, set in each line policy: corner–shut link, corner–hold middle, man on middle, squeeze both, Claude's first guess, to confirm).

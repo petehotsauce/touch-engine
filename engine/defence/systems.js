@@ -19,11 +19,11 @@ const otherMiddle = (W, roles) => {
 export const SYSTEMS = {
   // Line defence: four core policies (D-LINE-*, Pete 14 Dec 2026), each a setting or two on the shared base.
   // Corner-hold (D-HOLD-01): toucher pulls his corner; the open side hold in the gaps.
-  hold: { name: 'Corner–hold', make: () => setDefence({}) },
+  hold: { name: 'Corner–hold', make: () => setDefence({ cover: S('D-HOLD-01').cover ?? 'mid' }) },
   // Corner-shut (D-SHUT-01): toucher pulls his corner; the open side get onside, then shut in on the man inside their own.
-  shut: { name: 'Corner–shut', make: () => setDefence({ shut: true, gap: S('D-SHUT-01').gap ?? 0.2 }) },
+  shut: { name: 'Corner–shut', make: () => setDefence({ shut: true, gap: S('D-SHUT-01').gap ?? 0.2, cover: S('D-SHUT-01').cover ?? 'link' }) },
   // Squeeze (D-SQUEEZE-01): nobody pulls a corner; the long side each take the man inside their own; the far winger is free.
-  squeeze: { name: 'Squeeze', make: () => setDefence({ shut: true, corner: 0, gap: S('D-SQUEEZE-01').gap ?? 0.2 }) },
+  squeeze: { name: 'Squeeze', make: () => setDefence({ shut: true, corner: 0, gap: S('D-SQUEEZE-01').gap ?? 0.2, cover: S('D-SQUEEZE-01').cover ?? 'both' }) },
 
   // D-CHANNEL-01: the link stands high in the channel between our link and middle.
   channel: { name: 'Channel (corner–hold)', make: () => setDefence({ off: { L: S('D-CHANNEL-01').link_off_m ?? 4 } }) },
@@ -33,7 +33,7 @@ export const SYSTEMS = {
 
   // D-MANON-01: man-on: stand on your man, not in the gap.
   // Man on (D-MANON-01): everyone, toucher included, retires straight back and marks the man in front.
-  manon: { name: 'Man on', make: () => setDefence({ gap: 0, corner: 0, off: { M: 1.5, L: 2, W: 3 } }) },
+  manon: { name: 'Man on', make: () => setDefence({ gap: 0, corner: 0, off: { M: 1.5, L: 2, W: 3 }, cover: S('D-MANON-01').cover ?? 'mid' }) },
 
   // D-WAVE-01 (Lions): the line retires together and rolls up together; the man opposite the ball
   // goes slightly ahead to make the touch, the rest follow in a shallow curve marking their own
