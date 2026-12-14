@@ -169,6 +169,13 @@ export function setDefence(opt = {}) {
       if (first && first.d !== me && first.t < C.imminentS && inFront(first.d, c.p[0], c.p[1])) {
         const ty = Math.max(0, c.p[1] + c.v[1] * first.t - 7); // where the next onside line will be
         if (me.p[1] > ty) {
+          // They corner in anticipation (Pete, 14 Dec 2026): on the same angle the toucher will pull, towards the
+          // short side (fewer defenders beside the carrier), not straight back.
+          if (C.corner > 0) {
+            const left = W.D.filter(id => id !== first.d.id && W.P[id].p[0] < c.p[0]).length, right = W.D.length - 1 - left;
+            const sd = left < right ? -1 : left > right ? 1 : Math.sign(25 - c.p[0]) || 1, tn = Math.tan(C.corner * Math.PI / 180);
+            return { ...to(clamp(me.p[0] + sd * tn * (me.p[1] - ty), 1, 49), ty, C.retreat ?? undefined), face: Math.atan2(-1, sd * tn) + Math.PI };
+          }
           return to(me.p[0], ty, C.retreat ?? undefined);
         }
       }
