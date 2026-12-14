@@ -5,6 +5,7 @@ import { PHY, len, clamp } from '../physics.js';
 
 const R3 = R['C-ATT-3V2-01'].settings;
 const DV = R['E-DIVE-01'].settings;
+const ARROWS = R['B-ARROWS-01'].settings;
 
 /** E-DIVE-01: would a dive now ground the ball on or over the line? And is there a defender close enough to make it worth it? */
 export function shouldDive(W, me) {
@@ -76,7 +77,7 @@ export function driveAttack(W, me) {
   const D = W._drive;
   if (D && c && W.half !== c.id) {
     if (me.id === D.half) return { vx: (c.p[0] - me.p[0]) * 2 + c.v[0], vy: clamp((c.p[1] + 1.5 - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + c.v[1] * 0.9 }; // on his heels, 1.5 m behind
-    if (me.id === D.runner) { const tx = c.p[0] + D.side * 2.5, ty = c.p[1] + 6; return { vx: (tx - me.p[0]) * 1.5, vy: (ty - me.p[1]) * 1.5 + c.v[1] }; }
+    if (me.id === D.runner) { const tx = c.p[0] + D.side * 2.5, ty = c.p[1] + (W.strikeDepth ?? ARROWS.strike_depth_m); return { vx: (tx - me.p[0]) * 1.5, vy: (ty - me.p[1]) * 1.5 + c.v[1] }; }
   }
   if (W.ball.state === 'ground' && W.ruck && D) {
     if (!W.ruck.half) W.ruck.half = D.half;

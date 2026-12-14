@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | A good drive beats the wave (Pete): arrows runner strikes from 3 m (was 6 m). Drive v wave: 5/5 tries; v piston: 34-51 m, 1 try in 5 | B-ARROWS-01 |
 | 2026-12-14 | Defence tuning: biter commits; defenders get into the runner's path square to him (intercept, not chase); retire towards their spot; imminent by time (0.6 s); wave and piston squeeze towards the ruck; late reach only against a running dummy half (defenders may now touch the half). Physics: turning limited by grip, speeding up by the acceleration curve. Drive stand-in: straight arrows, half on the carrier's heels. 3 on 2: draw closer (1.8 m) and only a defender in front. Drive results: piston ~32 m, wave ~41 m (2 of 5 tries), hold and press mixed. 3 on 2 now fails with the agreed pass speeds (todo) | C-ATT-3V2-01, D-WAVE-01, D-PISTON-01, E-HIPS-01 |
 | 2026-12-14 | Level 1 systems in the new engine (hold, channel, press, man on, wave, piston); release call, late reach, dominant/light touch, diving (agreed); arrows drive stand-in; drills and lab. 3 on 2 test now >= 7/10 against the holding defence. Drives still beat every system: defences not yet tuned | D-*, E-DIVE-01, C-DEF-* |
 | 2026-12-14 | Research limited to Touch Screen (Pete): other sources moved to an appendix and dropped from the rules; Double Touch and Active Links added | research, C-DEF-* |

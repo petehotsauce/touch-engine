@@ -71,9 +71,9 @@ test('E-DIVE-01: a dive beats a defender standing on his line, not one standing 
   assert.notEqual(offLine.outcome.k, 'try', JSON.stringify(offLine.events));
 });
 
-test('D-WAVE-01 / D-PISTON-01: a drive gains less against the piston than against the wave', async () => {
+test('B-ARROWS-01 / D-WAVE-01 / D-PISTON-01: a good drive beats the wave; the piston holds it', async () => {
   const { driveSet } = await import('../engine/scenarios.js');
   const gain = system => { let g = 0; for (let s = 1; s <= 5; s++) { const W = runScenario(sd => driveSet(sd, { system }), s, 40); const t = W.events.filter(e => e.k === 'touch'); g += W.outcome.k === 'try' ? 55 : 55 - (t.length ? t[t.length - 1].y : 55); } return g / 5; };
   const wave = gain('wave'), piston = gain('piston');
-  assert.ok(piston < wave && piston <= 40, `wave ${wave.toFixed(0)} m, piston ${piston.toFixed(0)} m`);
+  assert.ok(wave >= 50 && piston < wave && piston <= 45, `wave ${wave.toFixed(0)} m, piston ${piston.toFixed(0)} m`);
 });

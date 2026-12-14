@@ -494,5 +494,15 @@
    "sweep_back_m": 3,
    "squeeze": 0.25
   }
+ },
+ "B-ARROWS-01": {
+  "tier": "block",
+  "title": "Arrows drive (first version)",
+  "status": "in-new-engine",
+  "settings": {
+   "strike_depth_m": 3,
+   "half_heels_m": 1.5,
+   "runner_side_m": 2.5
+  }
  }
 }
