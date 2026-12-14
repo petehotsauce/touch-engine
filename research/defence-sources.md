@@ -33,6 +33,8 @@ https://www.youtube.com/watch?v=X6FHR1d9vI0 (transcript read)
 
 Engine: midfield press as its own policy (level 1): 4 up on touch 1, then ball + space-to-box shooters, box-side link joins for one touch.
 
+**Piston, who goes up (looked again 14 Dec 2026):** no Touch Screen video covers a 4-2 piston by name (searched the channel and YouTube; the one 'Piston Defence' clip found, Dez Kyte 2017, has no commentary). Closest guidance is this video: middles at the ball, a link helps on touch 1 or 2, middles shuffle over; the winger's job is the last pass, not the touch. The Lions sheet says the piston's shooters go 'at the ball and the first receivers'. Pete: the links cover, and links and middles make the touches. Engine: D-PISTON-01 uses middles and links only.
+
 ## Touch Screen: Press Defence (line defence, State of Origin NSW v QLD)
 https://www.youtube.com/watch?v=ChFfpt7llXs (transcript read)
 

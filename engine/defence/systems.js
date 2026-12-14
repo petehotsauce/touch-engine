@@ -2,7 +2,7 @@
 // Line systems from Touch Screen; the wave and the piston from the Lions playbook.
 // The rule for each is in defences/<id>.md.
 import R from '../rules.json' with { type: 'json' };
-import { setDefence, ballPos } from './set.js';
+import { setDefence, ballPos, roles } from './set.js';
 import { len, clamp } from '../physics.js';
 
 const S = id => (R[id] ? R[id].settings : {});
@@ -61,13 +61,15 @@ export const SYSTEMS = {
         const key = W.ruck ? W.ruck.n : 0;
         if (W._pis && W._pis.key === key) return W._pis;
         const mark = W.ruck ? W.ruck.mark : bp;
-        // Second line: the onside defenders nearest the ruck (they were back while the touch was made).
-        // Next second line: the toucher and the defender furthest from the ball; they drop 7.5 m behind the ball.
+        // Only the middles and links work the piston (Pete; Lions sheet: shooters at the ball and the first
+        // receivers); the wingers hold the width on the line. Next second line: the toucher and the middle or
+        // link who can get to the holding spot soonest; they hold behind the ball and shoot at the next pick.
+        const R = roles(W), inside = id => R[id] === 'M' || R[id] === 'L';
         const prev = W._pis ? W._pis.holders : new Set();
-        const holders = new Set([W.ruck ? W.ruck.toucher : null].filter(Boolean));
+        const holders = new Set([W.ruck ? W.ruck.toucher : null].filter(id => id && inside(id)));
         const hs = id => len(W.P[id].p[0] - mark[0], W.P[id].p[1] - (mark[1] - (P.hold_back_m ?? 7.5))), spot = (a, b) => hs(a) - hs(b);
         const far = (a, b) => Math.abs(W.P[b].p[0] - mark[0]) - Math.abs(W.P[a].p[0] - mark[0]), deep = (a, b) => W.P[a].p[1] - W.P[b].p[1];
-        for (const id of W.D.filter(id => !holders.has(id) && !prev.has(id)).sort(P.holder_pick === 'deep' ? deep : P.holder_pick === 'far' ? far : spot)) { if (holders.size >= (P.holders ?? 2)) break; holders.add(id); }
+        for (const id of W.D.filter(id => inside(id) && !holders.has(id) && !prev.has(id)).sort(P.holder_pick === 'deep' ? deep : P.holder_pick === 'far' ? far : spot)) { if (holders.size >= (P.holders ?? 2)) break; holders.add(id); }
         return (W._pis = { key, shooters: null, holders, mark, prev });
       };
       return setDefence({
@@ -81,7 +83,7 @@ export const SYSTEMS = {
           // ball is on the ground they load: onside, square, either side of the ruck.
           if (!pl.shooters) {
             const ly = Math.max(0, W.onY - (P.load_back_m ?? 1)), cost = id => { const q = W.P[id]; return Math.abs(q.p[0] - m[0]) / 6 + Math.max(0, q.p[1] - ly) * (P.offside_cost ?? 0.25) + (q.onside ? 0 : (P.offside_flat ?? 0)); };
-            pl.shooters = new Set(W.D.filter(id => !pl.holders.has(id)).sort((a, b) => (P.prev_shoot ?? 1) * ((pl.prev.has(b) && W.P[b].p[1] <= W.onY + 0.5 ? 1 : 0) - (pl.prev.has(a) && W.P[a].p[1] <= W.onY + 0.5 ? 1 : 0)) || cost(a) - cost(b)).slice(0, P.shooters ?? 2));
+            pl.shooters = new Set(W.D.filter(id => !pl.holders.has(id) && (roles(W)[id] === 'M' || roles(W)[id] === 'L')).sort((a, b) => (P.prev_shoot ?? 1) * ((pl.prev.has(b) && W.P[b].p[1] <= W.onY + 0.5 ? 1 : 0) - (pl.prev.has(a) && W.P[a].p[1] <= W.onY + 0.5 ? 1 : 0)) || cost(a) - cost(b)).slice(0, P.shooters ?? 2));
           }
           if (!pl.shooters.has(me.id)) return null;
           const i = [...pl.shooters].indexOf(me.id) % 2, k = Math.floor([...pl.shooters].indexOf(me.id) / 2) + 1, sx = clamp(m[0] + (i ? 1 : -1) * k * (P.load_x_m ?? 2.5), 2, 48);

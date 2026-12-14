@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-14 | Piston worked by middles and links only (Pete; Lions sheet; Touch Screen midfield press): wingers hold the width. Touches: middles 28, links 19, wingers 0 (was 8 of 46). Still 3.8 m a touch while it runs. Also: drives from our 7 m, three-man rotation, full pitch in the lab | D-PISTON-01, B-ARROWS-01 |
 | 2026-12-14 | Timed strike (Pete): the arrows runner no longer goes past the half; he starts his run so he catches at pace about level with the ball. Target revised (Pete): halfway by the third touch. Third touch (8 runs, halfway = 35): hold 34.1, channel 34.3, press 35.1, man on 33.9, piston 37.3, wave beaten 5 in 8. Piston test now passes | B-ARROWS-01, D-PISTON-01 |
 | 2026-12-14 | Piston second line shoots on the pick (Pete): shooters load beside the ruck, start on the half's hands, no reaction delay, chase the runner to the touch. Reaction: a clean catch no longer restarts the 0.3 s. Target (drive to halfway, ~20 m) not met: piston ~46 m, hold ~41 m over 8 seeds | D-PISTON-01, E-REACT-01 |
 | 2026-12-14 | Width in the 3 on 2 (Pete): each extra metre of width gives the receiver about a metre more from the nearest defender; drill takes a width setting; test added | C-ATT-3V2-01 |
