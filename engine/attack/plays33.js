@@ -82,7 +82,7 @@ function backdoor(W, me) {
   }
   if (W.half === id && W.ball.who === id) { const ll = P.LL, on = ll.mem.tookOff && ll.p[1] >= me.p[1] + 0.3 && len(ll.p[0] - me.p[0], ll.p[1] - me.p[1]) < 5 && ll.v[0] > 2; if (me.mem.pickT == null) me.mem.pickT = W.t; if (!on && W.t - me.mem.pickT < (S.bd_half_wait_s ?? 1.0)) return { vx: 0, vy: -0.5, face: -Math.PI / 2 }; if (ll.p[1] >= me.p[1] + 0.3) return { vx: 0, vy: -0.5, pass: 'LL' }; return readAndPlay(W, me, { options: ['LL', 'RM', 'RL', 'LW'] }); } // waits for the sweeper; never a forward ball
   if (car && car.id === 'LL') {
-    if (id === 'LL') return readAndPlay(W, me, { options: ['RL', 'RW', 'RM', 'LM'], arc: sweepArc(tch, side) });
+    if (id === 'LL') return readAndPlay(W, me, { options: ['RL', 'RW', 'RM', 'LM'], arc: sweepArc(tch, side), attackFirst: true }); // the sweeper attacks the line first
     return outsideDeep(W, me, car, side);
   }
   if (car && car.id === id) return readAndPlay(W, me, { options: ['LL', 'LW', 'RL', 'RW', 'RM', 'LM'].filter(x => x !== id) });
@@ -174,7 +174,7 @@ export function make33(play) {
             return { vx: 0, vy: -0.5, pass: 'LL' };
           }
           if (car && car.id === 'LL') {
-            if (id === 'LL') return readAndPlay(W, me, { options: [half, dumper, 'RL', 'LW'], optionsBy: { [dIn.id]: [half, dumper], [om.id]: [dumper, 'RL', half] }, prefer: heels, arc: (W2, m2) => m2.p[1] >= om.p[1] + 0.5 ? runTo(m2, heels()) : null });
+            if (id === 'LL') return readAndPlay(W, me, { attackFirst: true, options: [half, dumper, 'RL', 'LW'], optionsBy: { [dIn.id]: [half, dumper], [om.id]: [dumper, 'RL', half] }, prefer: heels, arc: (W2, m2) => m2.p[1] >= om.p[1] + 0.5 ? runTo(m2, heels()) : null });
             if (id === half) { const ws = me.mem.wrapSide ?? 1, wx = car.p[0] + ws * (S.ml_wrap_side_m ?? 3); if (Math.abs(me.p[0] - wx) < 1.5 && me.p[1] > car.p[1]) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, car, [ws * (S.ml_wrap_side_m ?? 3), 1.5]); return to(me, wx, Math.max(car.p[1] + 1.5, me.p[1] - 0.5), PHY.vmax, 3); }
             // The dumper: split, then run on at pace (no standing to gain depth: only what a legal pass needs), set to
             // take a pass that pushes him out (Pete, 15 Dec 2026).
@@ -240,7 +240,7 @@ export function make33(play) {
             return takeOff(W, me, [m[0] + (S.sp_wait_side_m ?? 3), m[1] + (S.sp_wait_depth_m ?? 3)], [bx - 0.5, by + 0.3], (me.mem.tPick ?? W.t) + 0.2 + 0.2, [om.p[0] - 2, om.p[1]]);
           }
           if (W.half === id && W.ball.who === id) return halfPass(W, me, 'RL', 0.2);
-          if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, { options: ['LL', 'LW', half], prefer: () => gapHeels(om, P.dLL) }); return outside(W, me, car, -1); }
+          if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, { options: ['LL', 'LW', half], prefer: () => gapHeels(om, P.dLL), attackFirst: true }); /* a punch line: attack the line first */ return outside(W, me, car, -1); }
           return generic(['LL', 'LW', 'RL', half], -1);
         }
         // Splitter cut: the half carries right across the face of the ruck; RL cuts back behind him and takes the inside ball.

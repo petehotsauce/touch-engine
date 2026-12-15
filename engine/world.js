@@ -104,7 +104,16 @@ export function step(W) {
     const pl = W.P[id];
     if (pl.team === 'D' && W.t - (W._bchg ?? -9) < PHY.react && pl._last && !pl._last.noReact) wants[id] = pl._last;
     else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.check) { const f = W.ball.flight, me = W.P[id], left = Math.max(0.1, f.t0 + f.T - W.t), dx = f.p1[0] - me.p[0], dy = f.p1[1] - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d / left); wants[id] = { vx: dx / d * sp, vy: dy / d * sp }; } // checks his run to take a pass that can't go forward
-    else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.dir && !pl.mem.kicked) wants[id] = { vx: W.ball.flight.dir[0] * PHY.vmax, vy: W.ball.flight.dir[1] * PHY.vmax }; // runs onto the pass (E-PASS-04); a man kicking out keeps his kick line
+    else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.dir && !pl.mem.kicked) {
+      // Runs onto the pass (E-PASS-04); a man kicking out keeps his kick line. Checking his run (Pete, 15 Dec 2026): if he
+      // sees a defender rushing in on him, he eases off to check_ms instead of accelerating, to buy time for his pass.
+      const RDs = (R['C-ATT-READ-01'] || {}).settings || {};
+      const mateOut = side => W.A.some(aid => { const a = W.P[aid]; return a !== pl && side * (a.p[0] - pl.p[0]) > 2 && a.p[1] >= pl.p[1] - 1 && Math.abs(a.p[0] - pl.p[0]) < 12; });
+      const rush = RDs.check_ms != null && W.D.some(did => { const d = W.P[did]; if (!d.onside || d.down != null) return false; const dx = pl.p[0] - d.p[0], dy = pl.p[1] - d.p[1], L = len(dx, dy) || 1; return d.p[1] < pl.p[1] && L < (RDs.check_seen_m ?? 8) && (d.v[0] * dx + d.v[1] * dy) / L > (RDs.check_rush_ms ?? 3) && mateOut(Math.sign(pl.p[0] - d.p[0]) || 1); }); // a man in front rushing in, with a team-mate the other side of him to pass to
+      const sp = rush ? Math.min(PHY.vmax, Math.max(RDs.check_ms, 0)) : PHY.vmax;
+      if (rush && !pl.mem.checked) { pl.mem.checked = true; W.log('check', { who: id }); }
+      wants[id] = { vx: W.ball.flight.dir[0] * sp, vy: W.ball.flight.dir[1] * sp };
+    }
     else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
     if (pl.team === 'D') wants[id] = applyStress(W, pl, wants[id]); // C-DEF-STRESS-01
     // An attacker without the ball never runs over the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).

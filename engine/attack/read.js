@@ -35,6 +35,7 @@ export function committed(W, d, me) {
   const seen = threat(W, d) || (me.mem.cornerCall === 'beat' && W.ruck && W.ruck.toucher === d.id); // the toucher he has decided to step (C-ATT-CORNER-01)
   if (!seen || d.p[1] > me.p[1] - (RD.in_front_m ?? 0.3)) return null; // only defenders in front of him: one chasing from behind is beaten while he keeps running
   const dist = len(d.p[0] - me.p[0], d.p[1] - me.p[1]);
+  if (!threat(W, d)) return contact(d, me) < (RD.decide_s ?? 1.0) ? 'closes on him' : null; // the cornering toucher counts only for the step, never as a pass trigger
   if (dist < (RD.bite_m ?? 1.8)) return 'is on him';
   // C-ATT-CATCHPASS-01 (Pete, 15 Dec 2026): just after the catch, his outside defender (away from the pass) rushing him
   // is a trigger: a catch-pass to the man outside.
@@ -189,7 +190,7 @@ export function squareUp(W, me) {
   return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
 }
 
-export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null } = {}) {
+export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null, attackFirst = false } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   { const cc = cornerCall(W, me, options); if (cc) return cc; }
   if (Math.abs(me.v[0]) > 1.5 && -me.v[1] > 2) me.mem.runSide = Math.sign(me.v[0]); // the way he is running with it (C-ATT-SQUARE-01)
@@ -199,7 +200,10 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
   const gone = new Map();
   // A defender who has already committed on the man who passed to him is beaten: he counts as gone, not as a trigger.
   const used = W._readUsed && W.t - W._readUsed.t < (RD.used_s ?? 1.5) ? W._readUsed.ids : new Set();
-  for (const id of W.D) { if (used.has(id)) { gone.set(id, 'beaten'); continue; } const why = committed(W, W.P[id], me); if (why) gone.set(id, why); }
+  // ...unless he has recovered and is coming at this carrier now, in front of him (Pete, 15 Dec 2026: their winger
+  // rushing in on LL in the screen was still counted as beaten).
+  const live = w => w === 'is on him' || w === 'closes on him' || w === 'rushes him' || w === 'shoots at him' || w === 'comes hard';
+  for (const id of W.D) { const why = committed(W, W.P[id], me); if (used.has(id) && !(live(why) && closing(W.P[id], me) > (RD.recovered_ms ?? 2))) { gone.set(id, 'beaten'); continue; } if (why) gone.set(id, why); }
   // A defender biting in right in front of him (the one he is looking at) is a trigger too: the easiest read,
   // he slips the pass to the man outside (Pete, 14 Dec 2026).
   const hv = len(me.v[0], me.v[1]) > 0.5 ? [me.v[0], me.v[1]] : [0, -1], hl = len(hv[0], hv[1]);
@@ -336,7 +340,10 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     if (pick && me.p[1] < (RD.dive_over_pass_m ?? 2) && !square) return { vx: 0, vy: -PHY.vmax };
     // Draw, then pass (Touch Screen: run into the line, an early pass gives the next defender a head start): a man
     // who only closes on him is drawn until he is pass_decide_s away; the decision to step stays at decide_s.
-    const drawing = pick && why === 'closes on him' && contact(dd, me) > (RD.pass_decide_s ?? 0.6);
+    // Attack the line first (Pete, 15 Dec 2026, the sweeper): with attackFirst he takes it into the line until his man
+    // is within attack_m, unless the receiver is right on (room of super_on_m or more).
+    const holdOn = attackFirst && pick && why !== 'shoots at him' && why !== 'rushes him' && dist > (RD.attack_first_m ?? 4) && room(W, pick, g) < (RD.super_on_m ?? 8); // a man rushing him is still the quick release
+    const drawing = holdOn || (pick && why === 'closes on him' && contact(dd, me) > (RD.pass_decide_s ?? 0.6));
     if (drawing) { /* keep running at him: no pass yet */ }
     else if (pick && ttc < (RD.pass_window_s ?? 0.35)) { /* too late even to pass: take the touch */ }
     else if (pick) {
@@ -344,6 +351,13 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       pick.mem.from = me.id; pick.mem.fromT = W.t;
       W._readUsed = { t: W.t, ids: new Set([...gone.entries()].filter(e => trig(e[1])).map(e => e[0])) };
       return { vx: 0, vy: -PHY.vmax, pass: pick.id, ...(cpass && usingCP ? { catchPass: true } : {}) };
+    }
+    // Check the run to buy time for the pass (Pete, 15 Dec 2026): a man coming at him, a team-mate outside him to pass to
+    // but no pass on yet: he eases off (to check_ms) rather than accelerating into the touch.
+    const mateOut = W.A.some(id => { const a = W.P[id]; return a !== me && a.p[1] >= me.p[1] + (RD.behind_m ?? 0.3) && Math.sign(a.p[0] - me.p[0]) === Math.sign(me.p[0] - dd.p[0] || 1) && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < (RD.receiver_max_m ?? 20); });
+    if (!pick && mateOut && RD.check_ms != null && closing(dd, me) > 1 && ttc < (RD.check_ttc_s ?? 1.2) && ttc > (RD.pass_window_s ?? 0.35) && !me.mem.stepped) {
+      if (!me.mem.checked) { me.mem.checked = true; W.log('check', { who: me.id, on: did }); }
+      const sp = len(me.v[0], me.v[1]) || 1, k = Math.min(1, RD.check_ms / sp); return { vx: me.v[0] * k, vy: me.v[1] * k };
     }
     // The play's own line (arc, e.g. the 32 Short runner holding his line to the heels of their link) comes first.
     if (!pick && !drawing && bounceW && ttc >= stepWin && !(arc && arc(W, me))) { bounceW.commit(); return { vx: bounceW.vx, vy: bounceW.vy }; }
