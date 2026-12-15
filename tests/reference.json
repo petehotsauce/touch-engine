@@ -1,0 +1,129 @@
+{
+ "saved": "2026-12-15",
+ "runs": 16,
+ "tries": {
+  "short": {
+   "shut": 8,
+   "hold": 8,
+   "manon": 12,
+   "press": 2,
+   "squeeze": 5
+  },
+  "screen": {
+   "shut": 11,
+   "hold": 12,
+   "manon": 0,
+   "press": 16,
+   "squeeze": 14
+  },
+  "long": {
+   "shut": 14,
+   "hold": 13,
+   "manon": 6,
+   "press": 15,
+   "squeeze": 15
+  },
+  "ml": {
+   "shut": 7,
+   "hold": 7,
+   "manon": 2,
+   "press": 5,
+   "squeeze": 10
+  },
+  "quickie": {
+   "shut": 9,
+   "hold": 3,
+   "manon": 9,
+   "press": 6,
+   "squeeze": 3
+  },
+  "quickie-open": {
+   "shut": 12,
+   "hold": 12,
+   "manon": 7,
+   "press": 10,
+   "squeeze": 7
+  },
+  "splitter": {
+   "shut": 14,
+   "hold": 4,
+   "manon": 3,
+   "press": 8,
+   "squeeze": 7
+  },
+  "splitter-cut": {
+   "shut": 9,
+   "hold": 1,
+   "manon": 1,
+   "press": 11,
+   "squeeze": 3
+  },
+  "backdoor": {
+   "shut": 16,
+   "hold": 11,
+   "manon": 0,
+   "press": 7,
+   "squeeze": 16
+  },
+  "punish": {
+   "shut": 3,
+   "hold": 4,
+   "manon": 3,
+   "press": 4,
+   "squeeze": 3,
+   "shut+punish": 8,
+   "hold+punish": 8,
+   "manon+punish": 3,
+   "press+punish": 12,
+   "squeeze+punish": 6
+  },
+  "ninja": {
+   "shut": 2,
+   "hold": 5,
+   "manon": 3,
+   "press": 1,
+   "squeeze": 5,
+   "shut+punish": 6,
+   "hold+punish": 8,
+   "manon+punish": 5,
+   "press+punish": 0,
+   "squeeze+punish": 3
+  },
+  "cindy": {
+   "shut": 6,
+   "hold": 13,
+   "manon": 4,
+   "press": 4,
+   "squeeze": 2,
+   "shut+punish": 6,
+   "hold+punish": 9,
+   "manon+punish": 6,
+   "press+punish": 5,
+   "squeeze+punish": 1
+  },
+  "cindy-boy": {
+   "shut": 8,
+   "hold": 8,
+   "manon": 6,
+   "press": 4,
+   "squeeze": 4,
+   "shut+punish": 6,
+   "hold+punish": 2,
+   "manon+punish": 4,
+   "press+punish": 4,
+   "squeeze+punish": 9
+  },
+  "fake-punish": {
+   "shut": 11,
+   "hold": 6,
+   "manon": 5,
+   "press": 6,
+   "squeeze": 11,
+   "shut+punish": 12,
+   "hold+punish": 9,
+   "manon+punish": 10,
+   "press+punish": 2,
+   "squeeze+punish": 11
+  }
+ }
+}

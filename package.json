@@ -6,7 +6,8 @@
   "description": "Touch rugby play engine: rules, behaviours and tests.",
   "scripts": {
     "rules": "node engine/build-rules.js",
-    "test": "node engine/build-rules.js && node --test tests/*.test.js"
+    "test": "node engine/build-rules.js && node --test tests/*.test.js",
+    "reference": "node tests/reference.mjs"
   },
   "dependencies": {
     "yaml": "2.9.1"
