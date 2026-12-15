@@ -490,7 +490,15 @@ export function support(W, me, c, slot) {
     const sd = Math.sign(me.p[0] - c.p[0]) || 1;
     slot = [sd * (SP.follow_side_m ?? 2.5), Math.max(SP.follow_depth_m ?? 2, passDepth(c, SP.follow_side_m ?? 2.5))];
   }
-  if (!me.mem.sup || me.mem.sup.c !== c.id) me.mem.sup = { c: c.id, off: slot || [me.p[0] - c.p[0], Math.max(SP.depth_m ?? 1.5, me.p[1] - c.p[1])] };
+  // A new carrier (or a pass just thrown to him): the men take up support on him at once (Pete, 15 Dec 2026: the man
+  // skipped by the long ball tracks immediately). His width closes to track_m per man between them, his depth to what a
+  // legal ball needs; never wider or deeper than he already is.
+  if (!me.mem.sup || me.mem.sup.c !== c.id) {
+    const dx = me.p[0] - c.p[0], sd = Math.sign(dx) || 1, rank = 1 + W.A.filter(id => { const a = W.P[id]; return a !== me && a !== c && sd * (a.p[0] - c.p[0]) > 0 && sd * (me.p[0] - a.p[0]) > 0; }).length;
+    const wx = SP.track_m != null ? sd * Math.min(Math.abs(dx), SP.track_m * rank) : dx;
+    const wy = SP.track_m != null ? Math.max(SP.depth_m ?? 1.5, Math.min(me.p[1] - c.p[1], passDepth(c, Math.abs(wx), me) + (SP.track_depth_m ?? 0.5) * rank)) : Math.max(SP.depth_m ?? 1.5, me.p[1] - c.p[1]);
+    me.mem.sup = { c: c.id, off: slot || [wx, wy] };
+  }
   const off = slot || me.mem.sup.off, s = len(c.v[0], c.v[1]), ux = s > 0.5 ? c.v[0] / s : 0, uy = s > 0.5 ? c.v[1] / s : -1;
   // Deep enough to take a pass that isn't forward (L-FORWARD-01, 14 Dec 2026): while the ball is in the air the
   // carrier and he both keep running, so he sits at least as deep as the carrier runs during the pass's flight

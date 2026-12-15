@@ -182,6 +182,8 @@
   "title": "Support players match the carrier's running angle",
   "status": "in-new-engine",
   "settings": {
+   "track_m": 4,
+   "track_depth_m": 0.5,
    "follow": true,
    "follow_s": 2.5,
    "follow_side_m": 2.5,

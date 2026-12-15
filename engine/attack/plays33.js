@@ -25,8 +25,8 @@ function outside(W, me, c, side) {
   // The overlap men (as the Short screen's 3 on 2, overnight 14-15 Dec 2026): they hold their width, halfway between
   // their lane and 4 m apart outside the carrier, and run up at his forward pace, staying behind him for a legal ball.
   const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 5)), sp = 4 * (unpressured(W, c) ? ((R['C-ATT-ENGAGE-01'] || {}).settings || {}).free_gap_k ?? 1.35 : 1), lx = clamp(((me.lane ?? me.p[0]) + c.p[0] + side * sp * k) / 2, 2, 48); // wider when nobody engages him
-  const fwd = Math.max(3, -c.v[1]), minY = c.p[1] + (S.overlap_behind_m ?? 1.5) * k;
-  return { vx: clamp((lx - me.p[0]) * 1.5, -4, 4), vy: me.p[1] < minY ? Math.min(1.5, (minY - me.p[1]) * 2) : -fwd };
+  const fwd = Math.max(3, -c.v[1]), minY = c.p[1] + Math.max(S.overlap_behind_m ?? 1.5, passDepth(c, Math.abs(me.p[0] - c.p[0]), me) + 0.5); // only as deep as a legal ball needs (Pete, 15 Dec 2026: not left 8 m deep)
+  return { vx: clamp((lx - me.p[0]) * 1.5, -4, 4), vy: me.p[1] < minY ? Math.min(1.5, (minY - me.p[1]) * 2) : -Math.min(PHY.vmax, fwd + Math.max(0, me.p[1] - minY - 1) * 1.5) }; // a man left too deep closes up (C-ATT-SUPPORT-01)
 }
 /** Deep support (as built first): the Backdoor family keeps its outside men wide and deep, so the sweeper is on his own. */
 function outsideDeep(W, me, c, side) {
@@ -44,7 +44,7 @@ const otherMid = (W) => { const t = W.ruck && W.ruck.toucher; return W.P[t === '
  * an outside arc round their toucher.
  */
 function backdoor(W, me) {
-  const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM, side = 1, c = W.carrier(), car = c && !W.D.includes(c.id) ? c : null;
+  const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM, side = 1, c = W.carrier() || (W.ball.state === 'air' && W.P[W.ball.flight.to]) || null, car = c && !W.D.includes(c.id) ? c : null; // support reacts the moment the ball is thrown (Pete: the man skipped tracks at once)
   const inAir = to2 => W.ball.state === 'air' && W.ball.flight.to === to2;
   if (W.touches === 0) {
     if (id === 'LM' && W.ball.who === 'LM') {
@@ -109,7 +109,7 @@ export function make33(play) {
       return to(me, me.lane ?? me.p[0], car.p[1] + 2, 6, 1);
     }
     if (W.touches !== 1 || !W.ruck) return { vx: 0, vy: 0 };
-    const m = W.ruck.mark, tch = P[W.ruck.toucher] || dLM, om = otherMid(W), c = W.carrier(), car = c && !W.D.includes(c.id) ? c : null;
+    const m = W.ruck.mark, tch = P[W.ruck.toucher] || dLM, om = otherMid(W), c = W.carrier() || (W.ball.state === 'air' && W.P[W.ball.flight.to]) || null, car = c && !W.D.includes(c.id) ? c : null; // support reacts the moment the ball is thrown (Pete: the man skipped tracks at once)
     if (!W.ruck.half) W.ruck.half = half;
     const ground = W.ball.state === 'ground', bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
     if (ground && id === half) return to(me, bx, by + 0.3, PHY.vmax, 4);
