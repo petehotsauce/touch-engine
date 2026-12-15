@@ -33,7 +33,12 @@ function opener(W, me) {
     const r = W.P[inside], dx = dm.p[0] - me.p[0], dy = me.p[1] - dm.p[1], d = len(dx, dy);
     const close = Math.max(0.5, -(me.v[1] - dm.v[1])), ttc = (d - PHY.reach) / close;
     const behind = r.p[1] >= me.p[1] + (S.behind_m ?? 0.4);
-    if (behind && dy > 0 && (d < (S.slip_m ?? 2.6) || ttc < (S.slip_ttc_s ?? 0.45))) return { vx: me.v[0] * 0.5, vy: me.v[1], pass: inside };
+    // Is the slip covered? A defender other than the man he is fixing near the pass, or on the inside middle.
+    const lane = (a, b, q) => { const ux = b[0] - a[0], uy = b[1] - a[1], L = ux * ux + uy * uy || 1, t = clamp(((q[0] - a[0]) * ux + (q[1] - a[1]) * uy) / L, 0, 1); return len(q[0] - a[0] - t * ux, q[1] - a[1] - t * uy); };
+    const covered = W.D.map(id => W.P[id]).some(q => q !== dm && q !== dn && !/W$/.test(q.id) && (lane(me.p, r.p, q.p) < (S.cover_m ?? 1.6) || len(q.p[0] - r.p[0], q.p[1] - r.p[1]) / (S.cover_speed_ms ?? 6) < len(r.p[0] - me.p[0], r.p[1] - me.p[1]) / 10 + (S.cover_extra_s ?? 0.6)));
+    if (covered && !me.mem.stepIn && dy > 0 && (d < (S.step_m ?? 3.2) || (d < 4 && ttc < (S.step_ttc_s ?? 0.55)))) { me.mem.stepIn = true; W.log('read', { who: me.id, why: 'opening dump: slip covered, fixed him on the outside, stepping inside into the 33' }); }
+    if (me.mem.stepIn) return { vx: clamp((gap - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: -(S.carry_ms ?? 6) };
+    if (!covered && behind && dy > 0 && (d < (S.slip_m ?? 2.6) || (d < (S.slip_ttc_max_m ?? 3.5) && ttc < (S.slip_ttc_s ?? 0.45)))) return { vx: me.v[0] * 0.5, vy: me.v[1], pass: inside };
     return { vx: clamp((dm.p[0] + sd * (S.fix_out_m ?? 0.8) - me.p[0]) * 1.5, -3, 3), vy: -(S.carry_ms ?? 6) };
   }
   if (me.id === inside) {

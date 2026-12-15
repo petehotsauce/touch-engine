@@ -56,7 +56,9 @@ export const driveSet = (seed = 1, { system = 'hold', start = 63, back = 7, play
   const xs = [5, 13, 21, 29, 37, 45], ids = ['LW', 'LL', 'LM', 'RM', 'RL', 'RW'];
   return createWorld({ seed, onY: start - back, ball: 'LM', players: [
     ...ids.map((id, i) => ({ id, team: 'A', p: [xs[i] + j(i), (id === 'LM' ? start : start + 1.5) + j(i + 9)], lane: xs[i], brain: DRIVES[play] || driveAttack })),
-    ...ids.map((id, i) => ({ id: 'd' + id, team: 'D', p: [xs[i] + 1 + j(i + 20), start - back], brain: SYSTEMS[system].make() })),
+    ...(() => { let pos = Object.fromEntries(ids.map((id, i) => ['d' + id, [xs[i] + 1 + j(i + 20), start - back]]));
+      const st = SYSTEMS[system].startAt; if (st) pos = st(pos, xs[2]);
+      return ids.map(id => ({ id: 'd' + id, team: 'D', p: pos['d' + id], brain: SYSTEMS[system].make() })); })(),
   ] });
 };
 

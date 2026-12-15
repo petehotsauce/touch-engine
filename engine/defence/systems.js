@@ -7,7 +7,7 @@ import { len, clamp } from '../physics.js';
 
 const S = id => (R[id] ? R[id].settings : {});
 /** Which half of the line a defender belongs to (-1 left, +1 right), fixed from where he starts. */
-const sideOf = (W, id) => { W._pside ??= {}; return (W._pside[id] ??= Math.sign(W.P[id].p[0] - 25) || 1); };
+const sideOf = (W, id) => { W._pside ??= {}; return (W._pside[id] ??= /^d[LR][MLW]$/.test(id) ? (id[1] === 'L' ? -1 : 1) : Math.sign(W.P[id].p[0] - 25) || 1); };
 
 /** The ruck's toucher's other middle, the one who did not make the touch (the wave's sweeper). */
 const otherMiddle = (W, roles) => {
@@ -108,7 +108,15 @@ export const SYSTEMS = {
   // a little. The other three are the next line, set on the onside line. On the first and third touches
   // the near link goes up too, to cover the attack's box. After the third touch the line goes flat.
   piston: {
-    name: '4-2 piston', make: () => {
+    name: '4-2 piston',
+    // A drive starts like a ruck (Pete, 15 Dec 2026): the first shooters are already set on the line, the middle nearer
+    // the ball 1 m off it and the far link 3.5 m off it on the other side, squeezed in on the slip ball.
+    startAt: (pos, bx) => {
+      const P = S('D-PISTON-01'); if (P.first_set === false) return pos;
+      const near = Math.abs(pos.dLM[0] - bx) <= Math.abs(pos.dRM[0] - bx) ? -1 : 1, mid = near < 0 ? 'dLM' : 'dRM', link = near < 0 ? 'dRL' : 'dLL';
+      return { ...pos, [mid]: [bx + near * (P.mid_x_m ?? 1), pos[mid][1]], [link]: [bx - near * (P.link_x_m ?? 3.5), pos[link][1]] };
+    },
+    make: () => {
       const P = S('D-PISTON-01');
       const side = sideOf;
       const plan = (W, bp) => {
@@ -199,6 +207,35 @@ export const SYSTEMS = {
           // Shoot: the middle at the ball, the links at the first receivers on their side.
           const half = W.half && W.P[W.half], aim = r === 'M' ? 0.4 * my : (P.link_aim_m ?? 1.5) * my;
           if (W.ball.state === 'air') { const f = W.ball.flight; return { ...to(f.p1[0] + aim, f.p1[1] - 1.0, v), face, noReact: true }; }
+          {
+            const c = W.ball.who && W.P[W.ball.who];
+            if (c && !W.D.includes(c.id)) {
+              // First touch (Pete, 15 Dec 2026): the slip inside to the other middle mustn't beat the piston. The middle
+              // stepping up covers both (aims a little inside the carrier, towards his pass), and the far link squeezes in
+              // to cover that pass.
+              if (W.touches === 0 && (P.first_cover ?? true)) {
+                const toward = r === 'M' ? (Math.sign(25 - c.p[0]) || my) : my; // the middle: the pass back towards the middle; the link: the pass to his side
+                const opt = W.A.map(q => W.P[q]).filter(a => a !== c && !a.off && Math.sign(a.p[0] - c.p[0]) === toward).sort((a, b) => len(a.p[0] - c.p[0], a.p[1] - c.p[1]) - len(b.p[0] - c.p[0], b.p[1] - c.p[1]))[0];
+                if (opt) {
+                  // A carrier dragging away from that pass (the weave) is just a carrier: the middle goes at him.
+                const away = Math.sign(c.v[0]) === -Math.sign(opt.p[0] - c.p[0]) && Math.abs(c.v[0]) > 1;
+                if (away && r !== 'M') return null; // the far link: no slip coming, back to his own man
+                // The carrier is past (or level with) the middle who stepped up: everyone goes at him.
+                const sm = [...pl.shooters].map(q => W.P[q]).find(q => roles(W)[q.id] === 'M');
+                const beat = sm && sm !== me && (c.p[1] < sm.p[1] + (P.first_beat_m ?? 0.8) || sm.diving);
+                if (!beat) {
+                const k = r === 'M' ? (away ? 0 : (P.first_mid_cover ?? 0.25)) : (P.first_link_lane ?? 0.55);
+                  const tx = c.p[0] + (opt.p[0] - c.p[0]) * k, ty = c.p[1] + (opt.p[1] - c.p[1]) * k - (r === 'M' ? 0.5 : 1.0);
+                  if (r === 'M') return { ...to(tx, ty, v), face };
+                  // Squeeze across, level with the middle who stepped up, not up into their line.
+                  const ty2 = sm ? Math.min(ty, sm.p[1] + (P.first_link_up_m ?? 0.5)) : ty;
+                  const dx = tx - me.p[0], dy = ty2 - me.p[1], dd = len(dx, dy) || 1, sp = Math.min(P.first_link_ms ?? 7, dd * 3);
+                  return { vx: dx / dd * sp, vy: dy / dd * sp, face, noReact: true };
+                }
+                }
+              }
+            }
+          }
           if (half && W.ball.who === half.id) return { ...to(sx, half.p[1] - 1.5, v), face, noReact: true };
           const c = W.ball.who && W.P[W.ball.who];
           if (c && !W.D.includes(c.id)) {

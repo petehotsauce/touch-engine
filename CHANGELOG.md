@@ -97,6 +97,9 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - After that fix, tries out of 16 (piston / wave / line hold): arrows 11/16/16, tram lines 14/9/8.
 - Tries out of 16 (piston / wave / line hold): arrows 6/16/13 to 11/16/14; tram lines 4/6/9 to 10/5/7.
 
+- Piston first touch (Pete): the slip was too strong against the piston. The first shooters start set as at a ruck (middle 1 m off the ball, far link 3.5 m off on the other side). The stepping middle covers both (aims 10% of the way towards the inside pass) and the far link squeezes across level with him onto that pass; if the carrier drags away (the weave) the link goes back to his man, and if the carrier beats the middle everyone goes at him. Roles in a full named line now come from the names (dLW to dRW), so a squeezing link keeps his role.
+- B-OPEN-01: LM reads whether the slip is covered (a defender in the pass lane, or able to reach the inside middle before the ball can be used, their other middle aside). Covered: he fixes their middle on the outside and steps inside into the 33 himself. Against the piston LM steps in 16 of 16 (first touch about 3.4 m, was 7); against the wave and line hold the slip is unchanged.
+- Tries out of 16 after this (piston / wave / line hold): 3-man 3/16/9, arrows 15/16/13, tram lines 4/14/7, weave 7/16/3. Over 48 runs against the piston, the first three touches: 3-man 3.3, 3.0, 5.7 m (no early breaks); arrows 3.4, 2.9, 6.2 m; tram lines 3.4, 3.8, 4.5 m.
 ## 2026-12-15 — 32 Short runner line
 - B-32-SHORT-01: the runner waits 5 m inside and 5 m deep and runs a straight diagonal flat out through the catch (catch angle 41°, 6.5 m/s; was 13°, 4.9 m/s).
 - The runner aims at the heels of their link all the way up to him and is never pulled out towards the winger. He holds that line with no early cut or step unless his scan shows their other middle is not shutting.

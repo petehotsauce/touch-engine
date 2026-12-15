@@ -54,6 +54,8 @@ export function marks(W) {
 export function roles(W) {
   if (W._roles && W._roles.n === W.D.length) return W._roles.r;
   const ds = W.D.map(id => W.P[id]).sort((a, b) => a.p[0] - b.p[0]), n = ds.length, r = {};
+  // A full line named by position (dLW … dRW) keeps those roles even if a man starts out of order (the piston's squeezing link).
+  if (n >= 6 && ds.every(d => /^d[LR][WLM]$/.test(d.id))) { ds.forEach(d => { r[d.id] = d.id[2]; }); W._roles = { n, r }; return r; }
   ds.forEach((d, i) => { const e = Math.min(i, n - 1 - i); r[d.id] = n >= 6 ? (e === 0 ? 'W' : e === 1 ? 'L' : 'M') : n >= 4 ? (e === 0 ? 'L' : 'M') : 'M'; });
   W._roles = { n, r };
   return r;
