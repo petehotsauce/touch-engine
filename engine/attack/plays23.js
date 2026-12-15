@@ -50,6 +50,8 @@ export function make23(play) {
       }
       if (id === 'RM' && (play === 'punish' || play === 'cindy' || play === 'cindy-boy')) return quickHalf(W, me, rl, -1); // C-ATT-QUICK-01: on his heels
       if (id === 'RM') return to(me, rl.p[0] - 1.5, rl.p[1] + 1.5, PHY.vmax, 3); // comes across to dummy half
+      // Ninja: the left side sits a little closer to the ruck, so they can support RM if he has to take the line on himself.
+      if (play === 'ninja' && (id === 'LM' || id === 'LL')) return to(me, rl.p[0] - (id === 'LM' ? (S.ninja_lm_side_m ?? 8) : (S.ninja_ll_side_m ?? 14)), rl.p[1] + rl.v[1] * 0.3 + (id === 'LM' ? 2.5 : 4), PHY.vmax, 2);
       if (id === 'LM' && (play === 'cindy' || play === 'cindy-boy')) return to(me, rl.p[0] - (S.cindy_set_side_m ?? 7), rl.p[1] + rl.v[1] * 0.3 + (S.cindy_set_depth_m ?? 2.5), PHY.vmax, 3); // set for the sweep, behind the half
       if (id === 'LM') return play === 'fake-punish' ? to(me, rl.p[0] - (S.fp_lm_side_m ?? 9), rl.p[1] + (S.fp_lm_depth_m ?? 4), 6, 1.5) : to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
       return to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
