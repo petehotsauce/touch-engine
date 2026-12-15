@@ -14,8 +14,23 @@ import { driveAttack } from './basic.js';
  * the pistons are broken, arrows); the carrier reads and plays as normal.
  */
 function openPlay(W, me) {
-  const c = W.carrier();
+  const c = W.carrier(), P = W.P;
   if (c && c.id === me.id && W.half !== me.id) return readAndPlay(W, me, { options: W.A.filter(x => x !== me.id) });
+  // The ruck in open play: the closest man (not the dumper) is half, the next closest the runner, striking at the hole
+  // the toucher left; the half pops to him (or to anyone behind if he isn't on). Nobody waits for a script.
+  if (W.ruck && W.ruck.mark && (W.ball.state === 'ground' || (W.half && W.ball.who === W.half && !(P[W.half].mem.caughtAt > (W.ruck.pickedAt ?? 0))))) {
+    const m = W.ruck.mark, d = q => len(P[q].p[0] - m[0], P[q].p[1] - m[1]);
+    if (!W.ruck.half || !W.ruck.runner) {
+      const near = W.A.filter(q => q !== W.ruck.dumper && !P[q].off).sort((a, b) => d(a) - d(b));
+      W.ruck.half ??= near[0]; W.ruck.runner = near.find(q => q !== W.ruck.half);
+      const t = W.ruck.toucher && P[W.ruck.toucher]; W.ruck.hole = t ? clamp(t.p[0], m[0] - 3, m[0] + 3) : m[0];
+      W.ruck.side = Math.sign((P[W.ruck.runner] ? P[W.ruck.runner].p[0] : 25) - m[0]) || 1;
+    }
+    if (me.id === W.ruck.half) return ruckHalf(W, me, W.ruck.runner);
+    if (me.id === W.ruck.runner) { const bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1]; return strikeAt(W, me, [bx + W.ruck.side * 2.5, by + 3], [bx + W.ruck.side * 0.5, by + 0.3], [W.ruck.hole, m[1] - 4], ST(), W.ruck.half); }
+    if (me.id === W.ruck.dumper && W.ball.state === 'ground' && W.t < W.ruck.rollAt) return { vx: clamp((m[0] - me.p[0]) * 4, -4, 4), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -4, 4) };
+  }
+  if (c) return support(W, me, c);
   return driveAttack(W, me);
 }
 
@@ -154,7 +169,9 @@ export function fubar(W, me) {
     }
     return play32Long(W, me);
   }
-  if (W.touches !== 2 || !W.ruck) return car ? (car.id === id ? readAndPlay(W, me, {}) : support(W, me, car)) : { vx: 0, vy: -2 };
+  // After the backdoor's ruck the script has run out: open play (Pete, 15 Dec 2026: they stopped after a touch on the wing).
+  if (W.touches > 2) return openPlay(W, me);
+  if (!W.ruck) return car ? (car.id === id ? readAndPlay(W, me, {}) : support(W, me, car)) : { vx: 0, vy: -2 };
   // Phase 2: the backdoor off the second touch, round the toucher to the right. Normally RL takes it and LM follows his
   // pass to be half; if LM took it himself, RL (on the inside line) is half.
   const D = W.ruck.dumper === 'LL' ? 'RL' : W.ruck.dumper, H = D === 'LM' ? 'RL' : 'LM';

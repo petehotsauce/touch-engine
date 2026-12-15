@@ -82,7 +82,7 @@ const wingWidth = (brain, play) => (W, me) => {
   const out = brain(W, me), g = WG();
   if (g.on === false || !out || !/^[LR]W$/.test(me.id) || (g.except || []).includes(play)) return out;
   const c = W.carrier(), air = W.ball.state === 'air' ? W.ball.flight.to : null;
-  if (W.half === me.id || (c && c.id === me.id) || air === me.id) return out;
+  if (W.half === me.id || (W.ruck && (W.ruck.half === me.id || W.ruck.runner === me.id)) || (c && c.id === me.id) || air === me.id) return out; // the half or runner at a ruck is not holding width
   const side = me.id[0] === 'L' ? -1 : 1, opp = W.P['d' + me.id];
   // The man inside him: our nearest player infield of him.
   const inside = W.A.map(id => W.P[id]).filter(a => a !== me && side * (me.p[0] - a.p[0]) > 0).sort((a, b) => side * (b.p[0] - a.p[0]))[0];
