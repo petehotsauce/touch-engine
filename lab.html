@@ -190,7 +190,7 @@ const row = (el, items, cur, key) => { $(el).hidden = items.length < 2 && key !=
 let SHOW = null;
 const shown = () => ATTACK.filter(x => !SHOW || SHOW.includes(x.id));
 function pick() {
-  const AT = shown(), P = AT.find(x => x.id === sel.plat) || AT[0]; sel.plat = P.id;
+  const AT = shown(), P = AT.find(x => x.id === sel.plat) || (SHOW && AT.find(x => x.id === SHOW[0])) || AT[0]; if (P.id !== sel.plat) { sel.play = sel.vr = null; } sel.plat = P.id;
   const Q = P.plays.find(x => x.id === sel.play) || P.plays[0]; sel.play = Q.id;
   const V = Q.variants.find(x => x.id === sel.vr) || Q.variants[0]; sel.vr = V.id;
   const view = Q.view || P.view, dk = Q.def || P.def; // a play can be shown and defended as its own kind (FUBAR under Tap-off is a line move)
