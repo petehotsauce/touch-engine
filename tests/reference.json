@@ -3,11 +3,11 @@
  "runs": 16,
  "tries": {
   "short": {
-   "shut": 8,
+   "shut": 12,
    "hold": 8,
-   "manon": 12,
-   "press": 2,
-   "squeeze": 5
+   "manon": 14,
+   "press": 7,
+   "squeeze": 9
   },
   "screen": {
    "shut": 11,
@@ -17,51 +17,51 @@
    "squeeze": 14
   },
   "long": {
-   "shut": 14,
-   "hold": 13,
-   "manon": 6,
-   "press": 15,
-   "squeeze": 15
+   "shut": 12,
+   "hold": 16,
+   "manon": 7,
+   "press": 16,
+   "squeeze": 13
   },
   "ml": {
-   "shut": 7,
-   "hold": 7,
+   "shut": 5,
+   "hold": 11,
    "manon": 2,
-   "press": 5,
+   "press": 12,
    "squeeze": 10
   },
   "quickie": {
    "shut": 9,
-   "hold": 3,
-   "manon": 9,
+   "hold": 4,
+   "manon": 10,
    "press": 6,
-   "squeeze": 3
+   "squeeze": 4
   },
   "quickie-open": {
    "shut": 12,
-   "hold": 12,
+   "hold": 11,
    "manon": 7,
    "press": 10,
    "squeeze": 7
   },
   "splitter": {
-   "shut": 14,
-   "hold": 4,
-   "manon": 3,
-   "press": 8,
+   "shut": 13,
+   "hold": 3,
+   "manon": 4,
+   "press": 7,
    "squeeze": 7
   },
   "splitter-cut": {
    "shut": 9,
-   "hold": 1,
-   "manon": 1,
+   "hold": 4,
+   "manon": 0,
    "press": 11,
-   "squeeze": 3
+   "squeeze": 4
   },
   "backdoor": {
-   "shut": 16,
-   "hold": 11,
-   "manon": 0,
+   "shut": 15,
+   "hold": 10,
+   "manon": 1,
    "press": 7,
    "squeeze": 16
   },
@@ -78,52 +78,52 @@
    "squeeze+punish": 6
   },
   "ninja": {
-   "shut": 2,
-   "hold": 5,
-   "manon": 3,
-   "press": 1,
-   "squeeze": 5,
+   "shut": 1,
+   "hold": 6,
+   "manon": 2,
+   "press": 0,
+   "squeeze": 3,
    "shut+punish": 6,
-   "hold+punish": 8,
-   "manon+punish": 5,
+   "hold+punish": 7,
+   "manon+punish": 7,
    "press+punish": 0,
-   "squeeze+punish": 3
+   "squeeze+punish": 4
   },
   "cindy": {
-   "shut": 6,
-   "hold": 13,
-   "manon": 4,
-   "press": 4,
-   "squeeze": 2,
-   "shut+punish": 6,
-   "hold+punish": 9,
-   "manon+punish": 6,
-   "press+punish": 5,
-   "squeeze+punish": 1
+   "shut": 14,
+   "hold": 14,
+   "manon": 8,
+   "press": 0,
+   "squeeze": 9,
+   "shut+punish": 11,
+   "hold+punish": 14,
+   "manon+punish": 9,
+   "press+punish": 0,
+   "squeeze+punish": 8
   },
   "cindy-boy": {
    "shut": 8,
-   "hold": 8,
+   "hold": 9,
    "manon": 6,
-   "press": 4,
-   "squeeze": 4,
-   "shut+punish": 6,
+   "press": 5,
+   "squeeze": 5,
+   "shut+punish": 5,
    "hold+punish": 2,
-   "manon+punish": 4,
-   "press+punish": 4,
+   "manon+punish": 7,
+   "press+punish": 6,
    "squeeze+punish": 9
   },
   "fake-punish": {
-   "shut": 11,
-   "hold": 6,
-   "manon": 5,
-   "press": 6,
-   "squeeze": 11,
-   "shut+punish": 12,
-   "hold+punish": 9,
-   "manon+punish": 10,
+   "shut": 10,
+   "hold": 8,
+   "manon": 0,
+   "press": 5,
+   "squeeze": 8,
+   "shut+punish": 13,
+   "hold+punish": 10,
+   "manon+punish": 4,
    "press+punish": 2,
-   "squeeze+punish": 11
+   "squeeze+punish": 9
   }
  }
 }
