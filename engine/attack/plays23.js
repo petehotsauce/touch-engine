@@ -62,7 +62,7 @@ export function make23(play) {
     if (ground && id === 'RM') return to(me, bx, by + 0.3, PHY.vmax, 4);
     // Before the play the rest set up 2 m plus 1.5 m per position out from the ruck behind the mark.
     const hold = () => { const k = Math.max(1, Math.round(Math.abs((me.lane ?? me.p[0]) - m[0]) / 8)); return to(me, me.lane ?? me.p[0], m[1] + 2 + (S.set_depth_step_m ?? 1.5) * k, 6, 1); };
-    const half = W.half === 'RM' && W.ball.who === 'RM';
+    const half = W.half === 'RM' && W.ball.who === 'RM' && !(rm.mem.caughtAt > (W.ruck.pickedAt ?? 0)); // the half only until he passes: caught back, he is a carrier
     switch (play) {
       case 'punish': case 'ninja': {
         // RL dumps on their link and splits short; RM rolls him on, giving it back as soon as he steps in front.
@@ -98,9 +98,12 @@ export function make23(play) {
         if (car && car.id === 'LM') {
           const tch = P[W.ruck.toucher] || dRL;
           // Boy: curls back inside, at the heels of the gap between their toucher and their middle. Girl: bounces out round the toucher for pace.
-          if (id === 'LM' && play === 'cindy-boy') return readAndPlay(W, me, { options: ['RL', 'RM', 'RW'], attackFirst: true, arc: (W2, m2) => { const tx = (tch.p[0] + dRM.p[0]) / 2, ty = Math.min(tch.p[1], dRM.p[1]) - (S.heels_behind_m ?? 2.5), dx = tx - m2.p[0], dy = ty - m2.p[1], d = len(dx, dy) || 1; if (!m2.mem.boy) { m2.mem.boy = true; W2.log('read', { who: m2.id, why: 'boy: curls back inside', to: m2.id }); } return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; } });
-          if (id === 'LM') return readAndPlay(W, me, { options: ['RW', 'RL'], attackFirst: true, arc: sweepArc(tch, 1) }); if (id === 'RM') return runAt(me, m[0] - 5, m[1] - 2, 5); return outside(W, me, car, 1); }
-        if (car && car.id !== 'RM') { if (id === car.id) return readAndPlay(W, me, {}); return support(W, me, car); }
+          if (id === 'LM' && play === 'cindy-boy') return readAndPlay(W, me, { options: ['RM', 'RL'], attackFirst: true, platform: true, feed: ['RM'], arc: (W2, m2) => { const tx = (tch.p[0] + dRM.p[0]) / 2, ty = Math.min(tch.p[1], dRM.p[1]) - (S.heels_behind_m ?? 2.5), dx = tx - m2.p[0], dy = ty - m2.p[1], d = len(dx, dy) || 1; if (!m2.mem.boy) { m2.mem.boy = true; W2.log('read', { who: m2.id, why: 'boy: curls back inside', to: m2.id }); } return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; } });
+          if (id === 'LM') return readAndPlay(W, me, { options: ['RW', 'RL'], attackFirst: true, arc: sweepArc(tch, 1) });
+          // Boy: RM, having fed him, runs the inside line with him (2.5 m inside, just deep enough), the man to feed infield.
+          if (id === 'RM' && play === 'cindy-boy') { const tx = car.p[0] - (S.boy_inside_m ?? 2.5), ty = car.p[1] + Math.max(1.2, passDepth(car, S.boy_inside_m ?? 2.5, me) + 0.3); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 4, -PHY.vmax, PHY.vmax), vy: clamp(Math.min(car.v[1], -4) + (ty - me.p[1]) * 4, -PHY.vmax, PHY.vmax) }; } // at pace, on his inside
+          if (id === 'RM') return runAt(me, m[0] - 5, m[1] - 2, 5); return outside(W, me, car, 1); }
+        if (car) { if (id === car.id) return readAndPlay(W, me, { options: ['RL', 'LM', 'RM', 'LL'].filter(x => x !== id) }); return support(W, me, car); }
         return hold();
       }
       case 'fake-punish': {

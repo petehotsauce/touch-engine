@@ -283,7 +283,7 @@ export function squareUp(W, me) {
   return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
 }
 
-export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null, attackFirst = false, punish = false, grain = false } = {}) {
+export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null, attackFirst = false, punish = false, grain = false, feed = [] } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   if (!punish) { const cc = cornerCall(W, me, options); if (cc) return cc; } // the punisher attacks the offside men, no corner call (C-ATT-PUNISH-01)
   if (Math.abs(me.v[0]) > 1.5 && -me.v[1] > 2) me.mem.runSide = Math.sign(me.v[0]); // the way he is running with it (C-ATT-SQUARE-01)
@@ -429,7 +429,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     for (const pass of [0, 1]) {
       for (const a of open) {
         if (byD && !byD.includes(a.id)) continue;
-        if (!cpass && !qrel && !(room(W, a, g) > myRoom + (RD.better_m ?? 1))) continue;
+        if (!cpass && !qrel && !feed.includes(a.id) && !(room(W, a, g) > myRoom + (RD.better_m ?? 1))) continue; // a play's designed feed needn't have more room than him
         // Never an inside ball that skips the man chasing up the inside (Pete, 15 Dec 2026, ML v man on: RL fed RM, over LM).
         if (insideSkip(a)) { me.mem.insideSkip = me.mem.insideSkip || {}; if (!me.mem.insideSkip[a.id]) { me.mem.insideSkip[a.id] = true; W.log('hands', { who: me.id, over: a.id, inside: true }); } continue; }
         if (pass === 0 && longAgainstChase(a)) { me.mem.longHeld = me.mem.longHeld || {}; if (!me.mem.longHeld[a.id]) { me.mem.longHeld[a.id] = true; W.log('hands', { who: me.id, over: a.id }); } continue; }
@@ -472,7 +472,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     const isSquared = myMan && squaredOn(W, myMan, me);
     if (isSquared && me.mem.squaredLog !== myMan.id) { me.mem.squaredLog = myMan.id; W.log('squared', { who: me.id, on: myMan.id }); }
     // He takes it into the line until his man is squared on him (or within attack_m), unless the receiver is right on or a man is rushing him (the quick release).
-    const holdOn = attackFirst && pick && why !== 'shoots at him' && why !== 'rushes him' && !isSquared && dist > (RD.attack_first_m ?? 3) && room(W, pick, g) < (RD.super_on_m ?? 8); // a man rushing him is still the quick release
+    const holdOn = attackFirst && pick && !feed.includes(pick.id) && why !== 'shoots at him' && why !== 'rushes him' && !isSquared && dist > (RD.attack_first_m ?? 3) && room(W, pick, g) < (RD.super_on_m ?? 8); // a man rushing him is still the quick release
     const drawing = holdOn || (pick && why === 'closes on him' && contact(dd, me) > (RD.pass_decide_s ?? 0.6));
     if (drawing) { /* keep running at him: no pass yet */ }
     else if (pick && ttc < (RD.pass_window_s ?? 0.35)) { /* too late even to pass: take the touch */ }
