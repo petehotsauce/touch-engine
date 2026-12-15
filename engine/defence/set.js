@@ -8,6 +8,7 @@ import R from '../rules.json' with { type: 'json' };
 const RUCKS = R['C-DUMP-01'].settings;
 const RT = (R['C-DEF-RETIRE-01'] && R['C-DEF-RETIRE-01'].settings) || {};
 const MA = (R['C-DEF-MIDALERT-01'] && R['C-DEF-MIDALERT-01'].settings) || {};
+const LB = (R['C-DEF-LINKBITE-01'] && R['C-DEF-LINKBITE-01'].settings) || {};
 const ZN = (R['C-DEF-ZONE-01'] && R['C-DEF-ZONE-01'].settings) || {};
 
 export const SET = {
@@ -92,6 +93,19 @@ export function zone(W, me, x) {
   const outer = mine.filter(q => dist(q) > myD).sort((a, b) => dist(a) - dist(b))[0], mx = ZN.max_gap_m ?? 10;
   if (outer && dist(outer) - d > mx && W.A.some(a => { const da = sd * (W.P[a].p[0] - bx); return da > d && da < dist(outer); })) d = Math.max(d, dist(outer) - mx);
   return clamp(bx + sd * d, 1.5, 48.5);
+}
+
+/** C-DEF-LINKBITE-01: the link a sweeping carrier is running into (his man to bite in on), or null. Logged once per carrier. */
+export function linkBiter(W, c) {
+  if (LB.on === false || !c || Math.abs(c.v[0]) <= (LB.sweep_vx_ms ?? 2.5)) return null;
+  const dir = Math.sign(c.v[0]);
+  // a sweeper: he has come round the back of the ruck and is well past the mark towards the link (not a runner off the half)
+  if (!W.ruck || dir * (c.p[0] - W.ruck.mark[0]) < (LB.past_mark_m ?? 4)) return null;
+  const R0 = roles(W), on = W.D.map(id => W.P[id]).filter(d => d.onside && d.down == null);
+  const link = on.filter(d => R0[d.id] === 'L' && Math.sign(d.p[0] - c.p[0]) === dir && Math.abs(d.p[0] - c.p[0]) < (LB.range_m ?? 10) && d.p[1] < c.p[1] && c.p[1] - d.p[1] < (LB.depth_m ?? 12)).sort((a, b) => Math.abs(a.p[0] - c.p[0]) - Math.abs(b.p[0] - c.p[0]))[0];
+  if (!link || on.some(d => d !== link && Math.sign(d.p[0] - c.p[0]) === dir && Math.abs(d.p[0] - c.p[0]) < Math.abs(link.p[0] - c.p[0]) - 0.5)) return null;
+  const k = c.id + ':' + (W.ruck ? W.ruck.n : 0); if (W._lbLog !== k) { W._lbLog = k; W.log('read', { who: link.id, why: `the sweeper is coming into the gap inside him: the link bites in on ${c.id}` }); }
+  return link.id;
 }
 
 /** Rough time for defender d to reach carrier c (s). */
@@ -186,7 +200,14 @@ export function setDefence(opt = {}) {
       // Commit: once a defender has bitten on this carrier he stays the biter until the ball moves on,
       // unless he is beaten or off his feet in the wrong place; nobody else takes the job off him.
       const bk = c.id + ':' + (W.ruck ? W.ruck.n : 0) + ':' + (W._bchg ?? 0);
-      if (!W._bite || W._bite.k !== bk) W._bite = { k: bk, d: on[0] ? on[0].d.id : null };
+      // C-DEF-LINKBITE-01 (Pete, 15 Dec 2026): a carrier sweeping across into the gap inside a link (between him and
+      // the man inside him), running towards the link, is the link's: he bites in to stop him breaking the line,
+      // which forces the pass to the man outside him. The man inside him is not the first man.
+      if (!W._bite || W._bite.k !== bk) {
+        let d0 = on[0] ? on[0].d.id : null;
+        const lb = linkBiter(W, c); if (lb) d0 = lb;
+        W._bite = { k: bk, d: d0 };
+      }
       let b = W._bite.d && W.P[W._bite.d];
       if (!b || !b.onside || c.p[1] < b.p[1] - 0.5) { W._bite.d = on[0] ? on[0].d.id : null; b = W._bite.d && W.P[W._bite.d]; }
       const firstI = on.findIndex(o => o.d === b);

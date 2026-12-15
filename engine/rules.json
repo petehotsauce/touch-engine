@@ -404,6 +404,17 @@
    }
   }
  },
+ "C-DEF-LINKBITE-01": {
+  "tier": "coaching",
+  "title": "The link bites in on the sweeper",
+  "status": "in-new-engine",
+  "settings": {
+   "sweep_vx_ms": 2.5,
+   "past_mark_m": 4,
+   "range_m": 10,
+   "depth_m": 12
+  }
+ },
  "C-DEF-MARK-01": {
   "tier": "coaching",
   "title": "A set defence marks its opposite man",

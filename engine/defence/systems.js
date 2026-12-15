@@ -2,7 +2,7 @@
 // Line systems from Touch Screen; the wave and the piston from the Lions playbook.
 // The rule for each is in defences/<id>.md.
 import R from '../rules.json' with { type: 'json' };
-import { setDefence, ballPos, roles, marks, zone } from './set.js';
+import { setDefence, ballPos, roles, marks, zone, linkBiter } from './set.js';
 import { len, clamp, PHY, inFront } from '../physics.js';
 
 const S = id => (R[id] ? R[id].settings : {});
@@ -160,7 +160,7 @@ export const SYSTEMS = {
         const cand = W.D.filter(id => W.P[id].onside && W.P[id].down == null);
         const pickPt = () => { const mids = cand.filter(id => roles[id] === 'M'), mx = mids.length ? Math.min(...mids.map(id => Math.abs(W.P[id].p[0] - c.p[0]))) : 99;
           return cand.filter(id => roles[id] === 'M' || Math.abs(W.P[id].p[0] - c.p[0]) < mx - (P.mid_pref_m ?? 3)).sort((a, b) => Math.abs(W.P[a].p[0] - c.p[0]) - Math.abs(W.P[b].p[0] - c.p[0]))[0]; };
-        if (!W._wpt || W._wpt.k !== key || !cand.includes(W._wpt.d) || c.p[1] < W.P[W._wpt.d].p[1] - 0.5) W._wpt = { k: key, d: pickPt() };
+        if (!W._wpt || W._wpt.k !== key || !cand.includes(W._wpt.d) || c.p[1] < W.P[W._wpt.d].p[1] - 0.5) { const lb = linkBiter(W, c); W._wpt = { k: key, d: lb && cand.includes(lb) ? lb : pickPt() }; } // C-DEF-LINKBITE-01: the sweeper is the link's
         const pt = W._wpt.d && W.P[W._wpt.d]; if (!pt) return null;
         const dC = len(c.p[0] - me.p[0], c.p[1] - me.p[1]);
         if (pt === me) {
