@@ -58,7 +58,7 @@ export const diveDrill = (seed = 1, { off = 0 } = {}) => createWorld({ seed, onY
 // A drive from our own 7 m line (y 63 on a 70 m pitch; Pete, 14 Dec 2026): the ball is played from the
 // line and the defence is 7 m back, as at a rollball.
 import { drive4, tram, weave } from './attack/drives.js';
-import { subOut, subIn, BOXOUT, BOXSETUP } from './attack/subs.js';
+import { subOut, subIn, subChain, BOXOUT, BOXSETUP } from './attack/subs.js';
 /**
  * The sub box moves (Pete, 15 Dec 2026), eight subs a side (L-SUB-01), built from the blocks on Jon's descriptions.
  * Box out: the ball on our 7 m line after their sixth touch, the defence 7 m back in the given system; the pod subs as
@@ -66,12 +66,12 @@ import { subOut, subIn, BOXOUT, BOXSETUP } from './attack/subs.js';
  * with LW as half beside it.
  */
 const SETI = { LW: [6, 44.4], LL: [-3.5, 41], LM: [-3.5, 42], RM: [-3.5, 45], RL: [-3.5, 43.5], RW: [38, 45] };
-export const subSet = (seed = 1, { system = 'wave', play = 'out-standard' } = {}) => {
+export const subSet = (seed = 1, { system = 'wave', play = 'out-standard', then = null } = {}) => {
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5, ids = ['LW', 'LL', 'LM', 'RM', 'RL', 'RW'], xs = [5, 13, 21, 29, 37, 45];
   const boxIn = !BOXOUT[play], M = BOXOUT[play], set = boxIn ? SETI : BOXSETUP[M.set], onY = boxIn ? 44.4 - 7 : 63 - 7;
   const NUM = boxIn ? { LW: 1, LL: 10, LM: 9, RM: 8, RL: 7, RW: 6 } : null;
   const W = createWorld({ seed, onY, ball: boxIn ? 'LW' : M.ball, bench: boxIn ? { A: [11, 12, 13, 14, 2, 3, 4, 5], D: [7, 8, 9, 10, 11, 12, 13, 14] } : { A: [7, 8, 9, 10, 11, 12, 13, 14], D: [7, 8, 9, 10, 11, 12, 13, 14] }, players: [
-    ...ids.map((id, i) => ({ id, team: 'A', p: [set[id][0] + (set[id][0] < 0 ? 0 : j(i)), set[id][1] + j(i + 9) * 0.5], lane: xs[i], ...(NUM ? { num: NUM[id] } : {}), brain: boxIn ? subIn(play === 'in-step') : subOut(play) })),
+    ...ids.map((id, i) => ({ id, team: 'A', p: [set[id][0] + (set[id][0] < 0 ? 0 : j(i)), set[id][1] + j(i + 9) * 0.5], lane: xs[i], ...(NUM ? { num: NUM[id] } : {}), brain: boxIn ? subIn(play === 'in-step') : then ? subChain(play, then) : subOut(play) })),
     ...(() => { let pos = Object.fromEntries(ids.map((id, i) => ['d' + id, [xs[i] + 1 + j(i + 20), onY]]));
       const st = SYSTEMS[system].startAt; if (st) pos = st(pos, 21);
       return ids.map(id => ({ id: 'd' + id, team: 'D', p: pos['d' + id], brain: SYSTEMS[system].make() })); })(),

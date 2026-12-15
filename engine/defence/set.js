@@ -8,6 +8,7 @@ import R from '../rules.json' with { type: 'json' };
 const RUCKS = R['C-DUMP-01'].settings;
 const RT = (R['C-DEF-RETIRE-01'] && R['C-DEF-RETIRE-01'].settings) || {};
 const MA = (R['C-DEF-MIDALERT-01'] && R['C-DEF-MIDALERT-01'].settings) || {};
+const ZN = (R['C-DEF-ZONE-01'] && R['C-DEF-ZONE-01'].settings) || {};
 
 export const SET = {
   // Post-touch: stand in the gap on the inside of your man, a step off the line (C-DEF-GAP-01).
@@ -59,6 +60,38 @@ export function roles(W) {
   ds.forEach((d, i) => { const e = Math.min(i, n - 1 - i); r[d.id] = n >= 6 ? (e === 0 ? 'W' : e === 1 ? 'L' : 'M') : n >= 4 ? (e === 0 ? 'L' : 'M') : 'M'; });
   W._roles = { n, r };
   return r;
+}
+
+/**
+ * C-DEF-ZONE-01 (Pete, 15 Dec 2026): own your channel. Only two defenders at the ball (the two nearest it: the toucher
+ * or biter and one shooter); every other defender holds a channel: at least ball_pair_radius_m from the ball, and his
+ * gap to the next man in towards the ball at least the channel width for his place (tight next to the ball, wider
+ * further out; scaled down when the touchline leaves less room, never below min_gap_m). A gap wider than max_gap_m
+ * outside him with an attacker in it, he closes. Pushes only outwards from the ball, so a man standing between two
+ * attackers in his channel is where the rule wants him. Applies to where a defender stands, not to the man going at
+ * the carrier.
+ */
+export function zone(W, me, x) {
+  if (ZN.on === false || !W.ball) return x;
+  const bp = ballPos(W); if (!bp) return x;
+  const bx = bp[0], by = bp[1], live = W.D.map(id => W.P[id]).filter(d => !d.mem.subOff && !d.mem.entering);
+  // the ball pair: a system may name it (the piston's middle and far link: runner and wrapper), else the two nearest the ball
+  const named = W._zoneBall && W._zoneBall.n === (W.ruck ? W.ruck.n : 0) ? W._zoneBall.ids : null;
+  if (!W._zone || W._zone.t !== W.t) W._zone = { t: W.t, pair: named ? new Set(named) : new Set(live.slice().sort((a, b) => len(a.p[0] - bx, a.p[1] - by) - len(b.p[0] - bx, b.p[1] - by)).slice(0, ZN.ball_pair ?? 2).map(d => d.id)) };
+  if (W._zone.pair.has(me.id)) return x;
+  const sd = Math.sign(me.p[0] - bx) || Math.sign(x - bx) || 1, dist = d => sd * (d.p[0] - bx), myD = dist(me);
+  const mine = live.filter(d => !W._zone.pair.has(d.id) && dist(d) > -0.5);   // the channel men on my side of the ball
+  const inside = mine.filter(d => d !== me && dist(d) < myD).sort((a, b) => dist(b) - dist(a));
+  const k = inside.length, W0 = ZN.channel_widths_m ?? [4, 6, 9], wd = j => W0[Math.min(j, W0.length - 1)];
+  const room = (sd > 0 ? 48.5 - bx : bx - 1.5), need = (ZN.ball_pair_radius_m ?? 3) + mine.slice(1).reduce((t, _, j) => t + wd(j), 0);
+  const sc = Math.min(1, Math.max(0.2, room / Math.max(1, need))), minG = ZN.min_gap_m ?? 3;
+  let lo = (ZN.ball_pair_radius_m ?? 3) * sc;                                       // the ball pair's space
+  if (inside[0]) lo = Math.max(lo, dist(inside[0]) + Math.max(minG * Math.min(1, sc * 1.5), wd(k - 1) * sc)); // the man inside me
+  let d = Math.max(sd * (x - bx), lo);
+  // the max gap: the next man out is too far away with an attacker between us: I close it
+  const outer = mine.filter(q => dist(q) > myD).sort((a, b) => dist(a) - dist(b))[0], mx = ZN.max_gap_m ?? 10;
+  if (outer && dist(outer) - d > mx && W.A.some(a => { const da = sd * (W.P[a].p[0] - bx); return da > d && da < dist(outer); })) d = Math.max(d, dist(outer) - mx);
+  return clamp(bx + sd * d, 1.5, 48.5);
 }
 
 /** Rough time for defender d to reach carrier c (s). */
@@ -118,13 +151,14 @@ export function setDefence(opt = {}) {
         const sd = left < right ? -1 : left > right ? 1 : Math.sign(25 - t0.p[0]) || 1;
         const a = cornerAngle(W, C, sd, m0[0]) * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3));
         const capC = C.brake != null ? Math.min(C.retreat ?? PHY.vmax, Math.sqrt(2 * C.brake * Math.max(0, me.p[1] - (W.onY - 0.3))) + 0.3) : C.retreat ?? undefined; // braking onto the line (see below)
-        const w = to(clamp(me.p[0] + sd * Math.tan(a) * dy, 1, 49), W.onY - 0.3, capC);
+        const w = to(zone(W, me, clamp(me.p[0] + sd * Math.tan(a) * dy, 1, 49)), W.onY - 0.3, capC); // C-DEF-ZONE-01: cornering, but not collapsing
         return { ...w, face: Math.atan2(-1, sd * Math.tan(a)) + Math.PI };
       }
       // Everyone else retires towards where he will stand once onside (squeezing in with the system), not straight back.
       let hx = me.p[0];
       if (C.slot) { const sl = C.slot(W, me, { C, bp, face, roles: roles(W), marks: marks(W), retiring: true }); if (sl) hx = sl.x; }
       else { const man = W.P[marks(W)[me.id]]; if (man) hx = man.p[0] + (bp[0] - man.p[0]) * 0.15; }
+      hx = zone(W, me, hx);
       // A system may have its men brake as they reach the line (the wave, Pete 15 Dec 2026: arriving still moving back,
       // they couldn't come forward onto the next carrier): speed capped so they can stop on the line.
       const ty0 = W.onY - (C.overrun ? C.overrun(W, me) : 0.3), dRet = Math.max(0, me.p[1] - ty0);
@@ -231,7 +265,7 @@ export function setDefence(opt = {}) {
       }
     }
     // A system's own shape (wave, piston, ...), if it has one for this moment.
-    if (C.slot) { const s = C.slot(W, me, { C, bp, face, roles: roles(W), marks: marks(W) }); if (s) return { ...to(s.x, s.y, s.cap), face: s.face ?? face }; }
+    if (C.slot) { const s = C.slot(W, me, { C, bp, face, roles: roles(W), marks: marks(W) }); if (s) return { ...to(zone(W, me, s.x), s.y, s.cap), face: s.face ?? face }; }
     // Mark your man (C-DEF-MARK-01), standing in the gap on his inside, a step off the line;
     // after the release call, man up on him (C-DEF-CORNER-01).
     let man = W.P[marks(W)[me.id]];
@@ -257,6 +291,7 @@ export function setDefence(opt = {}) {
     // nothing once his man is range_m or more from it.
     const TL = (R['C-DEF-TOUCHLINE-01'] && R['C-DEF-TOUCHLINE-01'].settings) || {}, tlD = Math.min(man.p[0], 50 - man.p[0]);
     if (TL.on !== false && tlD < (TL.range_m ?? 8) && Math.sign(25 - man.p[0]) === sb) x += sb * (TL.shade_m ?? 2) * (1 - tlD / (TL.range_m ?? 8));
+    x = zone(W, me, x); // C-DEF-ZONE-01: own your channel
     const role = roles(W)[me.id], off = C.off[role] ?? 1;
     const out = Math.sign(me.p[0] - bp[0]) || 1, bladed = Math.PI / 2 - out * (C.blade * Math.PI / 180) * (role === 'M' ? 0.5 : 1);
     if (W.ball.state === 'ground') return { ...to(x, W.onY), face };

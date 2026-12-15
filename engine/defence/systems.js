@@ -2,7 +2,7 @@
 // Line systems from Touch Screen; the wave and the piston from the Lions playbook.
 // The rule for each is in defences/<id>.md.
 import R from '../rules.json' with { type: 'json' };
-import { setDefence, ballPos, roles, marks } from './set.js';
+import { setDefence, ballPos, roles, marks, zone } from './set.js';
 import { len, clamp, PHY, inFront } from '../physics.js';
 
 const S = id => (R[id] ? R[id].settings : {});
@@ -258,6 +258,7 @@ export const SYSTEMS = {
         // winger on the middle's side (runner, wrapper and inside ball).
         const n = P.players ?? 3;
         const shooters = [of('M', sd), n >= 2 ? of('L', -sd) : null, extra && n >= 3 ? of('L', sd) : null].filter(Boolean);
+        W._zoneBall = { n: key, ids: shooters.slice(0, 2) }; // C-DEF-ZONE-01: the middle and the far link are the ball pair; any other shooter holds a channel
         return (W._pis = { key, sd, mark, shooters: new Set(shooters), stepper: n >= 3 ? of('W', sd) : null, phase });
       };
       // Wingers keep their width (Pete): they hold within winger_band_m of their touchline unless the ball
@@ -269,6 +270,7 @@ export const SYSTEMS = {
         const band = P.winger_band_m ?? 10, x = clamp(me.p[0], Math.min(edge, edge - sd * band), Math.max(edge, edge - sd * band));
         let xs = clamp(x, sd < 0 ? 3 : 50 - band, sd < 0 ? band : 47);
         // Jon (Pistons, 'Get tight!'): the wings about 20 m apart, 25 at most: no further than wing_ball_m from the ball.
+        xs = zone(W, me, xs); // C-DEF-ZONE-01, then Jon's width limit
         if (P.wing_ball_m != null) xs = clamp(xs, bp[0] - P.wing_ball_m, bp[0] + P.wing_ball_m);
         return { ...to(xs, W.onY + up), face };
       };
@@ -280,7 +282,7 @@ export const SYSTEMS = {
         const c = W.carrier(); if (!c || W.D.includes(c.id) || (W._bite && W._bite.d === me.id)) return null;
         if (c.p[1] - W.onY < (P.flat_drop_m ?? 6)) return null; // touch coming: the shared set drops the others early (legal once it is imminent)
         if (Math.abs(c.p[0] - me.p[0]) < (P.flat_engage_m ?? 2.5) && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < 4) return null;
-        const man = W.P[marks(W)[me.id]], x = man ? man.p[0] + (o.bp[0] - man.p[0]) * (P.squeeze ?? 0.3) : me.p[0];
+        const man = W.P[marks(W)[me.id]], x = zone(W, me, man ? man.p[0] + (o.bp[0] - man.p[0]) * (P.squeeze ?? 0.3) : me.p[0]);
         return { ...o.to(x, Math.max(0, W.onY - (P.flat_depth_m ?? 3))), face: o.face };
       } });
       const piston = setDefence({
@@ -299,7 +301,7 @@ export const SYSTEMS = {
               const sd = side(W, me.id), edge = sd < 0 ? 0 : 50, band = P.winger_band_m ?? 10;
               const R = roles(W), A = W.A.filter(id => W.P[id] && !W.P[id].off).map(id => W.P[id]);
               const out = A.filter(a => Math.sign(a.p[0] - m[0]) === sd).sort((a, b) => sd * (b.p[0] - a.p[0]))[0];
-              const wx = clamp(edge - sd * (band + (P.winger_in_m ?? 1.5)), 3, 47); // up and in a little (Pete, 14 Dec), not out on the winger
+              const wx = zone(W, me, clamp(edge - sd * (band + (P.winger_in_m ?? 1.5)), 3, 47)); // up and in a little (Pete, 14 Dec), not out on the winger
               if (ground) return { ...to(wx, W.onY), face, noReact: true };
               const c = W.ball.who && W.P[W.ball.who];
               if (c && !W.D.includes(c.id) && Math.abs(c.p[0] - me.p[0]) < (P.winger_engage_m ?? 7)) return null; // the ball is on him: defend normally
@@ -322,7 +324,7 @@ export const SYSTEMS = {
             return wingGuard(W, me, { bp, face, to }, (P.winger_shoot ?? true) ? (P.next_winger_off_m ?? 0) : undefined);
           }
           const r = roles(W)[me.id], off = r === 'M' ? (P.mid_x_m ?? 1) * my : (P.link_x_m ?? 3.5) * my;
-          const sx = clamp(m[0] + off, 2, 48);
+          const sx = zone(W, me, clamp(m[0] + off, 2, 48));
           if (ground && W.ruck) {
             // Set on the onside line either side of the ruck, square, watching the half; go on his hands.
             const h = W.ruck.half && W.P[W.ruck.half];
@@ -336,7 +338,7 @@ export const SYSTEMS = {
           if (!me.onside) return null;
           // Shoot: the middle at the ball, the links at the first receivers on their side.
           const half = W.half && W.P[W.half], aim = r === 'M' ? 0.4 * my : (P.link_aim_m ?? 1.5) * my;
-          if (W.ball.state === 'air') { const f = W.ball.flight; return { ...to(f.p1[0] + aim, f.p1[1] - 1.0, v), face, noReact: true }; }
+          if (W.ball.state === 'air') { const f = W.ball.flight; return { ...to(zone(W, me, f.p1[0] + aim), f.p1[1] - 1.0, v), face, noReact: true }; }
           {
             const c = W.ball.who && W.P[W.ball.who];
             if (c && !W.D.includes(c.id)) {
@@ -370,7 +372,7 @@ export const SYSTEMS = {
           const c = W.ball.who && W.P[W.ball.who];
           if (c && !W.D.includes(c.id)) {
             // Shoot through him: full speed at where he will be, no easing off, so the touch is square (C-DUMP-01).
-            const lead = P.shoot_lead_s ?? 0.3, tx = c.p[0] + c.v[0] * lead + aim, ty = c.p[1] + c.v[1] * lead - 0.5, dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1;
+            const lead = P.shoot_lead_s ?? 0.3, tx = zone(W, me, c.p[0] + c.v[0] * lead + aim), ty = c.p[1] + c.v[1] * lead - 0.5, dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1;
             return !P.shoot_through ? { ...to(tx, ty, v), face } : { vx: dx / d * v, vy: dy / d * v, face, style: 'dominant' };
           }
           return null;

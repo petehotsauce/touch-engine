@@ -28,15 +28,23 @@ const toMiddle = (W, me) => [25, me.p[1] - 10];
 const MOVES = {
   'out-standard': { ball: 'RL', set: 'far', phases: [
     { passes: { RL: { to: 'RM', when: 'now' }, RM: { to: 'LM', when: 'draw', draw: 'dRM' } }, carry: { LM: gap('dLM', 'dRM', 0.4), RM: gap('dRM', 'dRL') }, half: 'RM',
-      prep: { RL: 'backdoor', RW: 'middle', LL: 'wide', LW: 'wide' } },
-    { passes: { RM: { to: 'RL', when: 'now' }, RL: { to: 'LL', when: 'draw', inside: 'LM' } }, carry: { RL: atDef('dLL', 1), LL: boxLane(5), LM: boxLane(9) }, half: 'LW', halfIf: { LM: 'RL' },
-      prep: { LM: 'inside', RW: 'middle', LL: 'outRL', LW: 'follow' }, subOnPass: ['RM', 'RL'], subIfDumper: { LM: ['LM', 'RL'] } },
+      prep: { RL: 'sweep', RW: 'middle', LL: 'wide', LW: 'wide' } },
+    // Pete (15 Dec 2026): Jon's Standard is a 33 back door with the intention to pass into a 21. The half waits for the
+    // far link to come round the back of the ruck; he straightens at their link and the near link runs into the 21.
+    { passes: { RM: { to: 'RL', when: 'sweep' }, RL: { to: 'LL', when: 'draw', inside: 'LM' } }, carry: { RL: atDef('dLL', 1), LL: gap('dLW', 'dLL', 0.55), LM: boxLane(9) }, half: 'LW', halfIf: { LM: 'RL' },
+      prep: { RL: 'sweep', LM: 'inside', RW: 'middle', LL: 'outRL', LW: 'follow' }, subOnPass: ['RM', 'RL'], subIfDumper: { LM: ['LM', 'RL'] } },
     { passes: { LW: { to: 'LM', when: 'now' }, RL: { to: 'LL', when: 'now' } }, carry: { LM: boxLane(7), LL: boxLane(6) }, half: 'LW', subOnTouch: true, prep: { RW: 'middle' } },
     { subOnTouch: true }] },
+  // Pete (15 Dec 2026): the Long is a 32 long into a 23 back door. The far middle takes touch one in the 32 channel (their
+  // middle and link) and the far link comes in to half and throws the long ball to the near middle bouncing out, who
+  // attacks the gap between their middle and link and gives it to the near link: the link goes down, kicking out into
+  // the 21 for touch two (the 23). The near middle comes across to half and waits for the far link sweeping round the
+  // back towards our box, who takes their toucher on the outside for touch three (or gives it to the wing against a
+  // hard shooter, and is half). Then the wing at half.
   'out-long': { ball: 'RL', set: 'far', phases: [
-    { passes: { RL: { to: 'RM', when: 'now' } }, carry: { RM: atDef('dRM', -0.5) }, half: 'RL', prep: { LM: 'drift', RW: 'middle' }, subOnTouch: true },
-    { passes: { RL: { to: 'LM', when: 'now' }, LM: { to: 'LL', when: 'hold', hold: 0.8 } }, carry: { LL: gap('dLL', 'dLM') }, half: 'LM', prep: { RL: 'backdoor', RW: 'middle', LW: 'wide' }, subOnTouch: true },
-    { passes: { LM: { to: 'RL', when: 'now' }, RL: { to: 'LW', when: 'shooter' } }, carry: { RL: boxLane(8), LW: boxLane(4) }, half: 'LW', halfIf: { LW: 'RL' }, subOnPass: ['LM'], prep: { RW: 'middle' }, subOnTouch: true },
+    { passes: { RL: { to: 'RM', when: 'now' } }, carry: { RM: gap('dRM', 'dRL', 0.35) }, half: 'RL', prep: { LM: 'drift', RW: 'middle' }, subOnTouch: true },
+    { passes: { RL: { to: 'LM', when: 'now' }, LM: { to: 'LL', when: 'draw' } }, carry: { LM: gap('dLM', 'dLL', 0.6), LL: gap('dLW', 'dLL', 0.65) }, half: 'LM', prep: { RL: 'sweep', RW: 'middle', LW: 'wide' }, subOnTouch: true },
+    { passes: { LM: { to: 'RL', when: 'sweep' }, RL: { to: 'LW', when: 'shooter' } }, carry: { RL: gap('dLW', 'dLL', 0.5), LW: boxLane(4) }, half: 'LW', halfIf: { LW: 'RL' }, subOnPass: ['LM'], prep: { RW: 'middle' }, subOnTouch: true },
     { subOnTouch: true }] },
   'out-cascade-hands': { ball: 'RL', set: 'far', phases: [
     { passes: { RL: { to: 'RM', when: 'now' }, RM: { to: 'LM', when: 'hold', hold: 0.8 }, LM: { to: 'LL', when: 'now', skip: { to: 'LW', if: 'dLL', on: 'LL' } } }, carry: { LL: boxLane(7), LW: boxLane(4) }, half: 'LL', halfIf: { LL: 'LW' }, subOnPass: ['RL'], prep: { RW: 'middle' } },
@@ -100,12 +108,14 @@ function carry(W, me, PH, S) {
     // the skip (Pete's Hands into Cascade): their link pressing ours, so it goes straight out to the wing
     let to = rule.to; if (rule.skip && P[rule.skip.if] && P[rule.skip.on] && len(P[rule.skip.if].p[0] - P[rule.skip.on].p[0], P[rule.skip.if].p[1] - P[rule.skip.on].p[1]) < 4) to = rule.skip.to;
     const danger = close && close.L < 2.4;
-    const due = rule.when === 'now' || (rule.when === 'hold' && held >= (rule.hold ?? 0.8)) || (rule.when === 'draw' && ((close && close.L < 3.2) || held > 1.6)) || danger;
+    // the back door (B-33-01, mirrored): the half waits for the sweeper to come round behind him towards our box
+    const sw = rule.when === 'sweep' && P[to], round = sw && sw.p[0] < me.p[0] - 0.5 && sw.p[1] >= me.p[1] + 0.3 && sw.v[0] < -1;
+    const due = rule.when === 'now' || (rule.when === 'sweep' && (round || held > 2.4)) || (rule.when === 'hold' && held >= (rule.hold ?? 0.8)) || (rule.when === 'draw' && ((close && close.L < 3.2) || held > 1.6)) || danger;
     // the inside ball only to beat a hard shooter from the side (Jon), otherwise the planned pass or the touch
     if (rule.inside && close && close.L < 5) { const d = close.d, sideOn = Math.abs(d.p[0] - me.p[0]) > Math.abs(d.p[1] - me.p[1]) * 0.8, hard = d.v[1] > 3 || len(d.v[0], d.v[1]) > 4.5; if (sideOn && hard && pass(rule.inside)) { W.log('read', { who: id, why: `a hard shooter from the side: inside to ${rule.inside}`, to: rule.inside }); return go(rule.inside); } }
     if (rule.when === 'shooter') { if (close && close.L < 4.5 && close.d.v[1] > 2.5 && pass(to)) { W.log('read', { who: id, why: `a shooter on him: to ${to}`, to }); return go(to); } }
     else if (due && pass(to)) return go(to);
-    else if (W.half === id && held > 0.5) { const o = W.A.map(q => P[q]).filter(q => q.id !== id && pass(q.id)).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0]; if (o) return go(o.id); }
+    else if (W.half === id && held > (rule.when === 'sweep' ? 2.4 : 0.5)) { const o = W.A.map(q => P[q]).filter(q => q.id !== id && pass(q.id)).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0]; if (o) return go(o.id); }
     if (W.half === id) return { vx: 0, vy: 0 };
   } else if (W.half === id) { const o = W.A.map(q => P[q]).filter(q => q.id !== id && pass(q.id)).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0]; return o ? go(o.id) : { vx: 0, vy: 0 }; }
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
@@ -120,6 +130,8 @@ function place(W, me, PH, NX, c) {
   if (feedTo === id && holder && !prep) { const tg = PH.carry && PH.carry[id] ? PH.carry[id](W, me) : [me.p[0], by - 10]; const ty = Math.max(by + 1.5, Math.min(me.p[1], by + 3)); return toward(me, clamp(tg[0] + (bx - tg[0]) * 0.3, 2, 48), W.ball.state === 'ground' ? by + 3 : ty, 4); }
   if (prep === 'backdoor' || prep === 'backdoor-mid') { // round the back of the ruck, towards our box (or the middle), deep
     const tx = prep === 'backdoor' ? Math.min(me.p[0], bx - 4) : 25; return toward(me, tx, by + 3.5, 4); }
+  if (prep === 'sweep' && W.ball.who !== id) { // round the back of the ruck flat out (C-ATT-SWEEP-01): deep behind it first, then through the catch point on our box side
+    const deepFirst = me.p[0] > bx + 1.5; return runAt(me, deepFirst ? bx + 0.5 : bx - 1.5, deepFirst ? by + 2.5 : by + 1); }
   if (prep === 'inside' && holder) return toward(me, holder.p[0] + 3, holder.p[1] + 2, 4);   // trailing on the carrier's inside (towards the middle)
   if (prep === 'wrap' && holder) return toward(me, holder.p[0] - 2.5, holder.p[1] + 1.5, 4);  // round the outside, towards our box
   if (prep === 'middle') return toward(me, 25, by + 3, 3);                                     // the offload option in the middle
@@ -135,11 +147,26 @@ function place(W, me, PH, NX, c) {
   return c ? support(W, me, c) : toward(me, me.lane ?? me.p[0], by + 3, 2);
 }
 
+/**
+ * One script (Pete, 15 Dec 2026): the sub-off move, then the sub-on move, both on the engine. The out move runs its
+ * phases; once they are done (after touch 3 in the Standard, with the wing at half) the in move takes over: the wing
+ * feeds the fresh men coming on. The out move's last subs still go off as scheduled.
+ */
+export function subChain(outId, inId) {
+  const M = MOVES[outId], o = subOut(outId), i = inId === 'open' ? openPlay : subIn(inId === 'in-step'), n = M.phases.length - 1;
+  return function chain(W, me) {
+    if (W.touches < n) return o(W, me);
+    if (W._sb) subSchedule(W, M, W._sb);
+    if (W.ruck && !W.ruck.half && W.ruck.dumper !== 'LW') W.ruck.half = 'LW';
+    return i(W, me);
+  };
+}
+
 /** Box in (touch 4 onwards, the fresh men coming on): Slip and sweep, or Step inside. */
 export function subIn(step) {
   return function subin(W, me) {
-    const id = me.id, P = W.P, c = W.carrier(), S = W._si || (W._si = { phase: 0 });
-    if (W.touches > 3 + 1 || S.open) return openPlay(W, me);
+    const id = me.id, P = W.P, c = W.carrier(), S = W._si || (W._si = { phase: 0, base: W.touches }); // base: the touch the move starts after (3 on its own; the out move's last touch in one script)
+    if (W.touches > S.base + 1 || S.open) return openPlay(W, me);
     const half = P.LW, dLM = P.dLM, dLL = P.dLL, dRM = P.dRM;
     // The ball is down at the mark with LW as half until the right middle is on and coming round.
     if (W.ball.state === 'ground' && W.ruck) {
@@ -153,7 +180,7 @@ export function subIn(step) {
       if (S.phase === 1 && step && id === 'RL') return runAt(me, Math.min(48, (W.ball.pos[0]) + 14), W.ball.pos[1] + 2.5, PHY.vmax); // sweeping wide outside
       if (S.phase === 1 && !step) { S.open = true; return openPlay(W, me); } // the scoop: arrows from here
     }
-    if (W.touches > 3 && S.phase === 0) S.phase = 1;
+    if (W.touches > S.base && S.phase === 0) S.phase = 1;
     if (S.phase === 1) {
       if (step && c && c.id === 'LM' && W.half === 'LM' && P.RL.p[1] >= me.p[1] - 0.3) return { vx: 0, vy: 0, pass: 'RL' };
       if (step && c && c.id === 'RL') { if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true }; const w = P.dRW; if (P.RW && w && len(w.p[0] - me.p[0], w.p[1] - me.p[1]) < 2.5 && P.RW.p[1] >= me.p[1] + 0.3) return { vx: me.v[0], vy: me.v[1], pass: 'RW' }; return runAt(me, Math.min(46, me.p[0] + 2), me.p[1] - 8); } // 2 on 1 with our winger
