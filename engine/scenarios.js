@@ -144,8 +144,9 @@ export const tapOff = (seed = 1, { system = 'wave', y = 35, play = 'taxi' } = {}
   const std = { LW: 5, LL: 13, LM: 21, RM: 29, RL: 37, RW: 45 };
   // Taxi on the right: LW, LL, RL, LM, RM, RW. FUBAR from a tap (Pete, 15 Dec 2026): the usual order, RM taps and drives
   // into their middle; the 32 Long and the backdoor follow from there.
-  const at = play === 'fubar' ? { LW: [5, 2], LL: [13, 2], LM: [21, 3], RM: [29, 0], RL: [37, 2], RW: [45, 2] } : { LW: [5, 2], LL: [13, 2], RL: [21, 2], LM: [29, 0], RM: [33, 1.5], RW: [45, 2] };
-  const brain = { taxi, fubar }[play] || taxi, carrier = play === 'fubar' ? 'RM' : 'LM';
+  // Both start from the 32 set-up (Pete, 15 Dec 2026): RM taps and fixes their middle, RL half, LM the runner.
+  const at = { LW: [5, 2], LL: [13, 2], LM: [21, 3], RM: [29, 0], RL: [37, 2], RW: [45, 2] };
+  const brain = { taxi, fubar }[play] || taxi, carrier = 'RM';
   let pos = Object.fromEntries(Object.keys(std).map((id, i) => ['d' + id, [std[id] - Math.sign(std[id] - 25) * 1.5 + j(i + 20), y - 10]]));
   return createWorld({ seed, onY: y - 10, ball: carrier, players: [
     ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain })),
