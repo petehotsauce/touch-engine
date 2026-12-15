@@ -271,6 +271,15 @@
    "speed_ms": 3
   }
  },
+ "C-DUMP-03": {
+  "tier": "coaching",
+  "title": "The dumper clears the ruck at once",
+  "status": "proposed",
+  "settings": {
+   "clear_m": 3,
+   "clear_k": 4
+  }
+ },
  "C-HALF-01": {
   "tier": "coaching",
   "title": "The half: an option until the touch, then a fast ruck",

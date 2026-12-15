@@ -176,3 +176,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 ## 2026-12-15 — 32 Short: dumper splits harder and wider; wrapper to the inside
 - The dumper starts his split as soon as the half picks up (not once the ball is in the air), to at least 4 m outside their link and 6 m outside the ruck mark, shuffling hard (k 4). The wrapper goes round behind the runner to his inside, quickly (k 5), rather than to his outside.
 - Effect: 32 Short vs Corner–shut 14, Corner–hold 14, Man on 12, Press 13, Squeeze 12 (of 16).
+
+## 2026-12-15 — The dumper clears the ruck at once (C-DUMP-03)
+- New rule: the dumper puts the ball down and, as soon as it is played, clears straight into his play's position: the 32 Short split, the ML split, or 3 m towards the open side by default. Hips to the front, never backwards. The 23s and the quickie/splitter family already did this.
+- Effect: old-grade matches 29/100 (32 before). 32 Short: Corner–shut 13, Corner–hold 13, Man on 14, Squeeze 13, but Press 3 (was 13): their toucher is back in the game and touches the runner. Cause not found yet. ML vs Man on 5 (was 14).

@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, preDepth, threat } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, preDepth, threat, dumperClear } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -61,7 +61,7 @@ export function play32Short(W, me) {
     if (W.ball.state === 'ground') {
       if (!W.ruck.half) W.ruck.half = 'RL';
       if (id === 'RL') return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
-      if (id === 'RM') return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), DUMP.speed_ms ?? 3, 4); // dumps at the mark
+      if (id === 'RM') return dumperClear(W, me, [Math.max(dRL.p[0] + (S.split_outside_m ?? 4), m[0] + (S.split_mark_m ?? 6)), m[1] + (S.split_depth_m ?? 1.5)]); // dumps, then straight into his split (C-DUMP-03)
       if (id === 'LM') {
         // Timed strike: take the pass at pace just inside the ball, then go.
         // A diagonal line (Pete, 15 Dec 2026): he waits wide and deep, then runs flat out on a straight diagonal
@@ -340,7 +340,7 @@ function ruck1(W, me, half = 'RL') {
   const m = W.ruck.mark;
   if (!W.ruck.half) W.ruck.half = half;
   if (me.id === W.ruck.half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
-  if (me.id === W.ruck.dumper) return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), DUMP.speed_ms ?? 3, 4);
+  if (me.id === W.ruck.dumper) return dumperClear(W, me); // dumps, then clears the ruck at once (C-DUMP-03)
   return null;
 }
 /** Run at a point flat out. */

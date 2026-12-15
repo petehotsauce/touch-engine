@@ -5,7 +5,7 @@
 // (The legacy 33 platform has RM shift right and pass inside to LM first; here the ball starts with the carrier.)
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, dumperClear } from './read.js';
 
 const S = (R['B-33-01'] && R['B-33-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -65,7 +65,7 @@ export function make33(play) {
       case 'backdoor': case 'backdoor-step': case 'backdoor-qb': {
         // RL sweeps behind the half, right to left, takes off and collects at speed (C-ATT-SWEEP-01).
         const side = -1;
-        if (ground && id === dumper) return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), 3, 4);
+        if (ground && id === dumper) return dumperClear(W, me); // C-DUMP-03
         if (id === 'RL' && W.ball.who !== 'RL' && !(W.ball.state === 'air' && W.ball.flight.to === 'RL') && !(car && car.id !== half)) {
           if (ground) me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + 0.3;
           return takeOff(W, me, [m[0] + (S.bd_wait_out_m ?? 4), m[1] + (S.bd_wait_depth_m ?? 4)], [bx - (S.bd_catch_inside_m ?? 1), by + (S.bd_catch_behind_m ?? 1.5)], (me.mem.tPick ?? W.t) + 0.3 + 0.25, [tch.p[0] + side * 3, tch.p[1]]);
@@ -92,7 +92,7 @@ export function make33(play) {
         if (play === 'ml') {
           const dIn = P.dLL, heels = () => [om.p[0] - (S.ml_heels_inside_m ?? 0.8), om.p[1] - (S.ml_heels_behind_m ?? 2.5)];
           const runTo = (mm, [x, y]) => { const dx = x - mm.p[0], dy = y - mm.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
-          if (ground && id === dumper) return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), 3, 4);
+          if (ground && id === dumper) return dumperClear(W, me, [Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3), m[1] + 1]); // C-DUMP-03: straight into his split
           // The runner: waits wide and deep on the short side, then strikes flat out on a straight diagonal through the
           // catch point just inside the ball, timed to arrive just after the pick-up.
           if (id === 'LL' && !(car && car.id === 'LL') && !(W.ball.state === 'air' && W.ball.flight.to === 'LL')) {
