@@ -175,7 +175,7 @@ export function tram(W, me) {
     // next pass) we stop tram lines and run arrows: a pop to a runner hitting the hole by the ruck.
     const broken = (S.switch_arrows ?? true) && pistonBroken(W, m);
     if (broken) { // Pete (15 Dec 2026): piston compromised, arrows, wherever the touch was
-      W._trArrows = true; W.ruck.half = half;
+      W._trArrows = true; W._trPiston = false; W.ruck.half = half;
       const runners = DRIVERS.filter(x => x !== half && x !== W.ruck.dumper).sort((a, b) => Math.abs(W.P[a].p[0] - m[0]) - Math.abs(W.P[b].p[0] - m[0])).slice(0, 2).sort((a, b) => W.P[a].p[0] - W.P[b].p[0]);
       W._d4 = { key: 'tram-switch', half, runners, hole: null };
       W.log('read', { who: half, why: 'piston broken: switching to arrows' }); return drive4(W, me);
@@ -186,7 +186,7 @@ export function tram(W, me) {
     // The tram lines themselves (Pete, 15 Dec 2026): the links keep their width and run straight up their own lines; the
     // lines are set at the first ruck (and again when a 33 brings it back to the middle), not moved with every ruck.
     if (!W._trLane || plan.mode === '33') { const cx = plan.mode === '33' ? 25 : m[0], tw = S.tram_m ?? 8; W._trLane = { LL: Math.max(4, cx - tw), RL: Math.min(46, cx + tw) }; }
-    W._tr = { n: W.ruck.n, ...plan }; W.ruck.half = half; for (const k of DRIVERS) W.P[k].mem.pushOut = 0;
+    W._tr = { n: W.ruck.n, ...plan }; W._trPiston = plan.mode === 'tram'; W.ruck.half = half; for (const k of DRIVERS) W.P[k].mem.pushOut = 0;
     W.log('read', { who: half, why: plan.mode === '33' ? 'touched out wide: a short ball to the other middle, a 33 back to the middle' : plan.mode === 'arrows' ? 'piston broken: arrows, pop to the runner at the hole' : `tram lines: out to ${plan.link}, wrap`, to: plan.mode === 'tram' ? plan.link : plan.through });
   }
   const T = W._tr;
@@ -244,20 +244,21 @@ export function tram(W, me) {
       if (bites(theirLink) && wrapOn) { W.log('read', { who: id, why: `their ${theirLink.id.slice(1)} bites in: pop to the wrapper`, to: wr.id }); return { vx: me.v[0], vy: me.v[1], pass: wr.id }; }
       if (bites(shooter) && behind(inn)) { W.log('read', { who: id, why: `their ${shooter.id.slice(1)} bites in: inside to ${inn.id}`, to: inn.id }); return { vx: me.v[0], vy: me.v[1], pass: inn.id }; }
       // their link goes with the wrapper (wider than our link and moving out): the dummy, then the space, in at the pocket
-      if (!me.mem.dummied && on(theirLink) && sd * (theirLink.p[0] - me.p[0]) > (S.link_gone_m ?? 1.5) && sd * theirLink.v[0] > 0.5) { me.mem.dummied = true; W.log('dummy', { who: id, on: theirLink.id }); }
+      if (!me.mem.dummied && on(theirLink) && sd * (theirLink.p[0] - me.p[0]) > (S.link_gone_m ?? 1.5) && sd * theirLink.v[0] > 0.5) { me.mem.dummied = true; W._dummy = { t: W.t, p: [me.p[0], me.p[1]] }; W.log('dummy', { who: id, on: theirLink.id }); }
       const lane = W._trLane ? W._trLane[id] : me.p[0];
       if (me.mem.dummied && tch) { const tx = tch.p[0] + sd * 0.5, ty = tch.p[1] - 1, dx = tx - me.p[0], dy = Math.min(-2, ty - me.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
       return { vx: clamp((lane - me.p[0]) * 1.5, -2, 2), vy: -PHY.vmax }; // square, straight up his line
     }
-    if (T.mode === '33' && id === T.through) return readAndPlay(W, me, { options: [T.half], prefer: () => [25, me.p[1] - 10] });
+    // The 33 back to the middle: he runs it back infield (he was drifting out to the touchline and touched out wide again).
+    if (T.mode === '33' && id === T.through) { const mid = () => [clamp(25, me.p[0] - 8, me.p[0] + 8), me.p[1] - 6]; return readAndPlay(W, me, { options: [T.half], prefer: mid, arc: (W2, m2) => { const [tx, ty] = mid(), dx = tx - m2.p[0], dy = ty - m2.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; } }); }
     // Off the link's slip (Pete, 15 Dec 2026): the inside middle or the wrapper takes it and angles infield at their
     // middle in the pocket (the retreating toucher), to compromise the piston; then arrows, or a 33 and tram lines again.
     if (T.mode === 'tram' && (id === T.through || id === T.half)) {
       const tch = W.P[W.ruck && W.ruck.toucher], pocket = () => tch ? [tch.p[0] + (me.p[0] < tch.p[0] ? -0.5 : 0.5), tch.p[1] - 1] : [25, me.p[1] - 10];
       const arc = (W2, m2) => { const [tx, ty] = pocket(), dx = tx - m2.p[0], dy = Math.min(-2, ty - m2.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
-      // He takes it into the pocket himself, flat out: the touch on their retreating middle is what breaks the piston.
-      if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
-      return arc(W, me);
+      // Pete (15 Dec 2026): it is a 3 v 2 against the shooters, not arrows: he goes to get round them, at the pocket
+      // behind them, and keeps the other two alive (passes if a shooter commits on him).
+      return readAndPlay(W, me, { options: [T.link, id === T.through ? T.half : T.through], prefer: pocket, arc, attackFirst: true });
     }
     return readAndPlay(W, me, { options: DRIVERS.filter(x => x !== id) });
   }

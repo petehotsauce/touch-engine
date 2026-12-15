@@ -19,3 +19,5 @@ Three things follow:
 - **He bites on a dummy.** When the carrier dummies the pass, a stressed defender within 10 m bites 7 times in 10 and chases out harder for 0.5 s, exposing his inside.
 
 **In attack:** a carrier facing a stressed defender drifting out, with his outside pass not on, dummies half the time and takes the inside gap the bite opens.
+
+**Pistons in a 3 v 2 (Pete, 15 Dec 2026).** In tram lines a shooter coming up at the carrier (faster than `shoot_ms`, within `shoot_near_m`) with two attacking options beside the carrier (within `trio_m`) and only one other defender up with him is stressed in the same way: he can bite on a dummy or step in on the carrier.

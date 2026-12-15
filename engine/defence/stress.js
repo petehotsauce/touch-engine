@@ -11,6 +11,13 @@ export function stressed(W, d) {
   const c = W.carrier && W.carrier();
   if (ST.on === false || !c || W.D.includes(c.id) || !d.onside || d.down != null || d.ddive) return 0;
   const sd = Math.sign(d.p[0] - c.p[0]) || 1;
+  // A shooter in a piston facing a 3 v 2 (Pete, 15 Dec 2026, tram lines): coming up at the carrier with two attacking
+  // options beside him (the wrapper and the inside man) and only one other defender up with him: he is stressed too.
+  if (W._trPiston && d.v[1] > (ST.shoot_ms ?? 2) && len(d.p[0] - c.p[0], d.p[1] - c.p[1]) < (ST.shoot_near_m ?? 8)) {
+    const atk = W.A.map(id => W.P[id]).filter(a => a !== c && a.p[1] >= c.p[1] - 0.5 && len(a.p[0] - c.p[0], a.p[1] - c.p[1]) < (ST.trio_m ?? 7)).length + 1;
+    const up = W.D.map(id => W.P[id]).filter(q => q.onside && q.down == null && q.v[1] > (ST.shoot_ms ?? 2) && len(q.p[0] - c.p[0], q.p[1] - c.p[1]) < (ST.shoot_near_m ?? 8)).length;
+    if (atk >= 3 && up <= atk - 1) return sd;
+  }
   if (sd * d.v[0] < (ST.outward_ms ?? 3.5)) return 0;
   const att = W.A.map(id => W.P[id]).filter(a => a !== c && sd * (a.p[0] - d.p[0]) > -1.5 && a.p[1] < c.p[1] + 8).length;
   const def = W.D.map(id => W.P[id]).filter(q => q.onside && q.down == null && sd * (q.p[0] - d.p[0]) >= 0).length;
