@@ -971,6 +971,51 @@
    "edge_m": 10
   }
  },
+ "B-DRIVE4-01": {
+  "tier": "block",
+  "title": "4-man drive (arrows)",
+  "status": "in-new-engine",
+  "settings": {
+   "half_heels_m": 1.5,
+   "runner_side_m": 3,
+   "strike_depth_m": 3,
+   "strike_side_m": 1.5,
+   "hole_max_m": 3,
+   "wing_depth_m": 6,
+   "room_better_m": 3
+  }
+ },
+ "B-TRAM-01": {
+  "tier": "block",
+  "title": "4-man tram lines (read the defence)",
+  "status": "in-new-engine",
+  "settings": {
+   "tram_m": 8,
+   "link_depth_m": 2.5,
+   "through_side_m": 1,
+   "through_depth_m": 3.5,
+   "wrap_side_m": 3,
+   "wrap_depth_m": 1.5,
+   "wide_m": 12,
+   "short_m": 2.5,
+   "wing_depth_m": 6
+  }
+ },
+ "B-WEAVE-01": {
+  "tier": "block",
+  "title": "32 weave (driving with 32 longs)",
+  "status": "in-new-engine",
+  "settings": {
+   "drag_short_m": 3,
+   "drag_ms": 4,
+   "carry_ms": 6,
+   "out_ball_m": 6,
+   "next_depth_m": 2.5,
+   "link_width_m": 13,
+   "link_meet_m": 2,
+   "wing_depth_m": 6
+  }
+ },
  "B-23-01": {
   "tier": "block",
   "title": "23 platform and its plays",

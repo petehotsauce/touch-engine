@@ -1,0 +1,189 @@
+// Level 2 drives on the new engine (Pete, 15 Dec 2026): the 4-man drive (arrows), tram lines and the 32 weave.
+// Each runs through ruck after ruck from our own 7 m line, so phases are threaded together.
+import R from '../rules.json' with { type: 'json' };
+import { PHY, len, clamp } from '../physics.js';
+import { shouldDive } from './basic.js';
+import { readAndPlay, support } from './read.js';
+
+const A4 = () => (R['B-DRIVE4-01'] && R['B-DRIVE4-01'].settings) || {};
+const ARROWS = R['B-ARROWS-01'].settings;
+const DRIVERS = ['LL', 'LM', 'RM', 'RL'];
+function runTime(d, v0 = 0) { let t = 0, x = 0, v = v0; while (x < d && t < 10) { v = Math.min(PHY.vmax, v + PHY.a0 * (1 - v / PHY.vmax) * 0.02); x += v * 0.02; t += 0.02; } return t; }
+const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
+
+/**
+ * B-DRIVE4-01, the 4-man drive (arrows): the two middles and two links rotate so nobody runs twice in a row. The man who
+ * just dumped is the next dummy half; the other two are his runners, almost level with him at pace, one either side.
+ * Every runner attacks the defender who made the last touch (to tire him); the half gives it to the runner with more room.
+ */
+export function drive4(W, me) {
+  const S = A4(), c = W.carrier(), wing = me.id === 'LW' || me.id === 'RW';
+  if (wing) return to(me, me.lane ?? me.p[0], (c ? c.p[1] : W.ruck ? W.ruck.mark[1] : me.p[1]) + (S.wing_depth_m ?? 6), 6, 1.5);
+  // The carrier (not the half): straight up at the hole, the space the last toucher left.
+  if (c && c.id === me.id && W.half !== me.id) {
+    if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
+    const h = W._d4 && W._d4.hole; return { vx: h != null ? clamp((h - me.p[0]) * 1.5, -2, 2) : 0, vy: -PHY.vmax };
+  }
+  // Plan the next ruck once per carry: half = the man who dumped last (else the nearest driver); runners = the other two.
+  const key = (W.ruck ? W.ruck.n : 0) + ':' + (c ? c.id : '');
+  if (c && W.half !== c.id && DRIVERS.includes(c.id) && (!W._d4 || W._d4.key !== key)) {
+    const others = DRIVERS.filter(id => id !== c.id);
+    const prevDump = W.ruck && W.ruck.dumper !== c.id && others.includes(W.ruck.dumper) ? W.ruck.dumper : null;
+    const half = prevDump || others.sort((a, b) => len(W.P[a].p[0] - c.p[0], W.P[a].p[1] - c.p[1]) - len(W.P[b].p[0] - c.p[0], W.P[b].p[1] - c.p[1]))[0];
+    const runners = others.filter(id => id !== half).sort((a, b) => W.P[a].p[0] - W.P[b].p[0]); // [left, right]
+    W._d4 = { key, half, runners, hole: W._d4 && W._d4.hole };
+  }
+  const D = W._d4;
+  if (D && c && W.half !== c.id && DRIVERS.includes(c.id)) {
+    if (me.id === D.half) return { vx: (c.p[0] - me.p[0]) * 2 + c.v[0], vy: clamp((c.p[1] + (S.half_heels_m ?? 1.5) - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + c.v[1] * 0.9 };
+    const i = D.runners.indexOf(me.id);
+    if (i >= 0) { const sd = i === 0 ? -1 : 1, tx = c.p[0] + sd * (S.runner_side_m ?? 3), ty = c.p[1] + (S.strike_depth_m ?? 3); return { vx: clamp((tx - me.p[0]) * 1.5 + c.v[0] * 0.5, -PHY.vmax, PHY.vmax), vy: clamp((ty - me.p[1]) * 1.5 + c.v[1], -PHY.vmax, PHY.vmax) }; }
+  }
+  if (W.ball.state === 'ground' && W.ruck && D) {
+    if (!W.ruck.half) W.ruck.half = D.half;
+    const m = W.ruck.mark, t = W.ruck.toucher && W.P[W.ruck.toucher];
+    if (W.ruck.hole == null) { W.ruck.hole = t ? clamp(t.p[0], m[0] - (S.hole_max_m ?? 3), m[0] + (S.hole_max_m ?? 3)) : m[0]; D.hole = W.ruck.hole; }
+    if (me.id === W.ruck.dumper) return { vx: clamp((m[0] - me.p[0]) * 4, -4, 4), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -4, 4) };
+    if (me.id === D.half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
+    const i = D.runners.indexOf(me.id);
+    if (i >= 0) {
+      // Timed strike at the toucher's hole, one either side of it, taking the pass at pace level with the ball.
+      const sd = i === 0 ? -1 : 1, h = W.P[D.half], bx = W.ruck.hole + sd * (S.strike_side_m ?? 1.5);
+      const tPick = Math.max(W.ruck.rollAt, W.t + (h ? len(h.p[0] - W.ball.pos[0], h.p[1] - W.ball.pos[1]) / 6 : 0));
+      const catchY = W.ball.pos[1] + (ARROWS.catch_behind_m ?? -0.5), holdY = W.ball.pos[1] + (S.strike_depth_m ?? 3);
+      const go = tPick + (ARROWS.flight_s ?? 0.25) - W.t <= runTime(Math.max(0, me.p[1] - catchY), len(me.v[0], me.v[1]));
+      return { vx: clamp((bx - me.p[0]) * 2, -PHY.vmax, PHY.vmax), vy: go ? -PHY.vmax : clamp((holdY - me.p[1]) * 2, -PHY.vmax, PHY.vmax) };
+    }
+    return to(me, me.lane ?? me.p[0], m[1] + 4, 6, 1);
+  }
+  // The half: to the runner with more room (from the nearest live defender), at once.
+  if (W.half === me.id && W.ball.who === me.id && D) {
+    const room = id => Math.min(...W.D.map(d => W.P[d]).filter(d => d.onside).map(d => len(d.p[0] - W.P[id].p[0], d.p[1] - W.P[id].p[1])), 99);
+    // Rotation first: the runner who has run least recently, unless the other has clearly more room (room_better_m).
+    W._ran = W._ran || {}; const [a1, a2] = D.runners.slice().sort((a, b) => (W._ran[a] ?? -9) - (W._ran[b] ?? -9));
+    const pick = a2 && room(a2) > room(a1) + (A4().room_better_m ?? 3) ? a2 : a1; if (pick) W._ran[pick] = W.t;
+    if (pick) return { vx: 0, vy: -1, pass: pick };
+  }
+  if (c) return support(W, me, c);
+  return { vx: 0, vy: 0 };
+}
+
+const TR = () => (R['B-TRAM-01'] && R['B-TRAM-01'].settings) || {};
+const WV = () => (R['B-WEAVE-01'] && R['B-WEAVE-01'].settings) || {};
+const other = { LM: 'RM', RM: 'LM', LL: 'RL', RL: 'LL' };
+
+/** Timed strike onto the ball at (bx, catch point), holding holdDepth behind it until it is time to go. */
+function strike(W, me, bx, holdDepth, catchBehind = -0.5) {
+  const h = W.ruck && W.P[W.ruck.half];
+  const tPick = Math.max(W.ruck.rollAt, W.t + (h ? len(h.p[0] - W.ball.pos[0], h.p[1] - W.ball.pos[1]) / 6 : 0));
+  const catchY = W.ball.pos[1] + catchBehind, holdY = W.ball.pos[1] + holdDepth;
+  const go = tPick + 0.3 - W.t <= runTime(Math.max(0, me.p[1] - catchY), len(me.v[0], me.v[1]));
+  return { vx: clamp((bx - me.p[0]) * 2, -PHY.vmax, PHY.vmax), vy: go ? -PHY.vmax : clamp((holdY - me.p[1]) * 2, -PHY.vmax, PHY.vmax) };
+}
+
+/**
+ * B-TRAM-01, tram lines (read the defence): the two links keep their width and run straight up their own lines either
+ * side of the ruck. The dummy half (the middles take turns) passes out to a link and wraps round him; the other middle
+ * runs the line through the middle. The link reads: their link comes in on him, to the wrapper (2 v 1 on their winger);
+ * their link holds his width, he attacks the 32 himself; their middle shuts the 32, back inside to the other middle.
+ * If our link is touched out wide, the half feeds the other middle short and the middles run a 33 to bring it back to the
+ * middle; then the tram lines start again.
+ */
+export function tram(W, me) {
+  const S = TR(), c = W.carrier(), id = me.id;
+  if (id === 'LW' || id === 'RW') return to(me, me.lane ?? me.p[0], (c ? c.p[1] : W.ruck ? W.ruck.mark[1] : me.p[1]) + (S.wing_depth_m ?? 6), 6, 1.5);
+  // The plan for each ruck, made once the touch is made.
+  if (W.ruck && (!W._tr || W._tr.n !== W.ruck.n)) {
+    const prev = W._tr, m = W.ruck.mark, wide = Math.abs(m[0] - 25) > (S.wide_m ?? 12);
+    let half = prev ? other[prev.half] : 'LM'; if (half === W.ruck.dumper) half = other[half]; if (!['LM', 'RM'].includes(half)) half = 'LM';
+    const feedSide = prev ? -prev.side : 1;
+    const plan = wide ? { mode: '33', half, through: other[half], side: Math.sign(25 - m[0]) || 1 } : { mode: 'tram', half, link: feedSide > 0 ? 'RL' : 'LL', through: other[half], side: feedSide };
+    W._tr = { n: W.ruck.n, ...plan }; W.ruck.half = half;
+    W.log('read', { who: half, why: plan.mode === '33' ? 'touched out wide: a short ball to the other middle, a 33 back to the middle' : `tram lines: out to ${plan.link}, wrap`, to: plan.mode === '33' ? plan.through : plan.link });
+  }
+  const T = W._tr;
+  // Before the first touch: RM drives the first touch; LM comes to dummy half; links keep their width.
+  if (!T) {
+    if (c && c.id === id) return { vx: 0, vy: -PHY.vmax };
+    if (id === 'LM' && c) return { vx: (c.p[0] - me.p[0]) * 2 + c.v[0], vy: clamp((c.p[1] + 1.5 - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + c.v[1] * 0.9 };
+    return to(me, (c ? c.p[0] : 25) + ({ LL: -1, RL: 1, RM: 1 }[id] ?? 0) * (S.tram_m ?? 8), (c ? c.p[1] : me.p[1]) + 3, 6, 1.5);
+  }
+  const m = W.ruck.mark, ground = W.ball.state === 'ground';
+  if (ground) {
+    if (id === W.ruck.dumper) return { vx: clamp((m[0] - me.p[0]) * 4, -4, 4), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -4, 4) };
+    if (id === T.half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
+    if (T.mode === '33' && id === T.through) return strike(W, me, m[0] + T.side * (S.short_m ?? 2.5), 2.5);
+    if (T.mode === 'tram' && id === T.link) return strike(W, me, m[0] + T.side * (S.tram_m ?? 8), S.link_depth_m ?? 2.5);
+    if (T.mode === 'tram' && id === T.through) return strike(W, me, m[0] - T.side * (S.through_side_m ?? 1), S.through_depth_m ?? 3.5);
+    if (id === 'LL' || id === 'RL') return to(me, m[0] + (id === 'RL' ? 1 : -1) * (S.tram_m ?? 8), m[1] + (S.link_depth_m ?? 2.5) + 1, 6, 1.5);
+    return to(me, me.p[0], m[1] + 4, 6, 1);
+  }
+  // The half: out to the link (or short to the other middle), at once.
+  if (W.half === id && W.ball.who === id && !(me.mem.caughtAt > (W.ruck.pickedAt ?? 0))) {
+    const to2 = T.mode === '33' ? T.through : T.link, r = W.P[to2];
+    if (r && r.p[1] >= me.p[1] - 0.5) { me.mem.wrapSide = T.side; return { vx: 0, vy: -2, pass: to2 }; }
+    return { vx: 0, vy: -1 };
+  }
+  if (c && c.id === id) {
+    if (T.mode === 'tram' && id === T.link) {
+      const sd = T.side, theirLink = W.P[sd > 0 ? 'dRL' : 'dLL'], theirMid = W.P[sd > 0 ? 'dRM' : 'dLM'];
+      return readAndPlay(W, me, { options: [T.half, T.through], optionsBy: { [theirLink.id]: [T.half], [theirMid.id]: [T.through] }, prefer: () => [(theirLink.p[0] + theirMid.p[0]) / 2, Math.min(theirLink.p[1], theirMid.p[1]) - 2.5] });
+    }
+    if (T.mode === '33' && id === T.through) return readAndPlay(W, me, { options: [T.half], prefer: () => [25, me.p[1] - 10] });
+    return readAndPlay(W, me, { options: DRIVERS.filter(x => x !== id) });
+  }
+  // The wrapper: round behind the link to his outside.
+  if (c && T.mode === 'tram' && id === T.half && c.id === T.link) return support(W, me, c, [T.side * (S.wrap_side_m ?? 3), S.wrap_depth_m ?? 1.5]);
+  if (c && T.mode === 'tram' && id === T.through && c.id === T.link) return support(W, me, c, [-T.side * (S.through_side_m ?? 3), S.through_depth_m ?? 2]);
+  if (c) return support(W, me, c);
+  return to(me, me.p[0], me.p[1], 3, 1);
+}
+
+/**
+ * B-WEAVE-01, the 32 weave (driving with 32 longs, the Lions warm-up as a drive): the carrying middle drags out towards
+ * his link before he dumps; his link comes in to dummy half and hits the other middle on the out ball, running out to
+ * his own side; that middle drags out to his link for the next touch. Side to side up the pitch.
+ */
+export function weave(W, me) {
+  const S = WV(), c = W.carrier(), id = me.id;
+  if (id === 'LW' || id === 'RW') return to(me, me.lane ?? me.p[0], (c ? c.p[1] : W.ruck ? W.ruck.mark[1] : me.p[1]) + (S.wing_depth_m ?? 6), 6, 1.5);
+  const sideOf = x => (x === 'LM' || x === 'LL') ? -1 : 1, linkOf = x => sideOf(x) < 0 ? 'LL' : 'RL';
+  // The carrying middle: drags out towards his link, then takes the touch.
+  if (c && c.id === id && (id === 'LM' || id === 'RM') && !(W.half === id && !(me.mem.caughtAt > (W.ruck ? W.ruck.pickedAt ?? 0 : 0)))) {
+    if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
+    const s = sideOf(id), l = W.P[linkOf(id)], tx = l.p[0] - s * (S.drag_short_m ?? 3);
+    return { vx: clamp((tx - me.p[0]) * 1.5, -(S.drag_ms ?? 4), S.drag_ms ?? 4), vy: -(S.carry_ms ?? 6) };
+  }
+  // While a middle carries: his link comes in to meet him as the next half; the other middle sets for the out ball.
+  if (c && (c.id === 'LM' || c.id === 'RM') && W.ball.state === 'hold' && c.id !== id) {
+    const s = sideOf(c.id);
+    if (id === linkOf(c.id)) return { vx: clamp((c.p[0] + s * (S.link_meet_m ?? 2) - me.p[0]) * 2 + c.v[0], -PHY.vmax, PHY.vmax), vy: clamp((c.p[1] + 1.5 - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + c.v[1] * 0.9 };
+    if (id === other[c.id]) return to(me, c.p[0] - s * (S.out_ball_m ?? 6) * 0.6, c.p[1] + (S.next_depth_m ?? 2.5) + 1, PHY.vmax, 2);
+  }
+  if (W.ruck && (!W._wv || W._wv.n !== W.ruck.n)) {
+    const d = W.ruck.dumper, s = sideOf(d), half = linkOf(d), next = other[d] && ['LM', 'RM'].includes(d) ? other[d] : (W.P.LM.p[0] < 25 ? 'RM' : 'LM');
+    W._wv = { n: W.ruck.n, s, half, next }; W.ruck.half = half;
+  }
+  const V = W._wv;
+  if (!V) {
+    if (c && c.id === id) return { vx: 0, vy: -PHY.vmax };
+    const s = sideOf(id), base = { LL: 12, LM: 4.5, RM: 4.5, RL: 12 }[id];
+    return to(me, (c ? c.p[0] : 25) + s * base - (c ? sideOf(c.id) * 0 : 0), (c ? c.p[1] : me.p[1]) + (id === 'LL' || id === 'RL' ? 1 : 2.5), 6, 1.5);
+  }
+  const m = W.ruck.mark, ground = W.ball.state === 'ground';
+  if (ground) {
+    if (id === W.ruck.dumper) return { vx: clamp((m[0] - me.p[0]) * 4, -4, 4), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -4, 4) };
+    if (id === V.half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
+    if (id === V.next) return strike(W, me, m[0] - V.s * (S.out_ball_m ?? 6), S.next_depth_m ?? 2.5); // the out ball, running out to his own side
+    if (id === linkOf(V.next)) return to(me, m[0] - V.s * (S.link_width_m ?? 13), m[1] + 1.5, 6, 1.5);
+    return to(me, me.p[0], m[1] + 3, 6, 1);
+  }
+  if (W.half === id && W.ball.who === id && !(me.mem.caughtAt > (W.ruck.pickedAt ?? 0))) {
+    const r = W.P[V.next]; if (r.p[1] >= me.p[1] - 0.5) return { vx: 0, vy: -2, pass: V.next }; return { vx: 0, vy: -1 };
+  }
+  if (c && c.id === id) return readAndPlay(W, me, { options: DRIVERS.filter(x => x !== id) });
+  // After the pass: the half (a link) goes back out to his width; the dumper comes round to support.
+  if (c && (id === 'LL' || id === 'RL')) return to(me, c.p[0] + sideOf(id) * (S.link_width_m ?? 13) * (sideOf(id) === sideOf(c.id) ? 0.25 : 1), c.p[1] + 1.5, PHY.vmax, 2);
+  if (c) return support(W, me, c);
+  return to(me, me.p[0], me.p[1], 3, 1);
+}
