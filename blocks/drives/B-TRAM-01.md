@@ -19,3 +19,5 @@ The link reads it live:
 - their middle shuts the 32: back inside to the other middle.
 
 If our link is touched out wide (the ruck more than `wide_m` from the centre), the half feeds the other middle short (`short_m`) and the middles run a 33 to bring it back to the middle; then the tram lines start again.
+
+**Fixed lines (Pete, 15 Dec 2026).** The tram lines are set at the first ruck (and again at the middle after a 33), and the links keep to them rather than moving with each ruck. The far link runs up his own line, deep enough for a legal long ball, so he is out wide to finish when the other side breaks the line. The half's feed goes to the toucher's side, read against their other middle wherever he is (v the piston: touch on our LM, RM feeds LL and wraps).

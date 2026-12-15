@@ -82,10 +82,10 @@ export function contact(d, me) {
  * a point [x, y]; a gap near it is worth a little more, so the play's line wins when the gaps are close. He keeps
  * scanning: a clearly better gap (more than keep_m) takes over.
  */
-export function scan(W, me, prefer) {
+export function scan(W, me, prefer, peek = false) {
   const SC = (R['C-ATT-SCAN-01'] && R['C-ATT-SCAN-01'].settings) || {};
   const ahead = SC.ahead_m ?? 15, front = W.D.map(id => W.P[id]).filter(d => threat(W, d) && d.p[1] < me.p[1] - (RD.in_front_m ?? 0.3) && me.p[1] - d.p[1] < ahead && Math.abs(d.p[0] - me.p[0]) < (SC.across_m ?? 15));
-  if (!front.length) return { vx: 0, vy: -PHY.vmax };
+  if (!front.length) return { vx: 0, vy: -PHY.vmax, room: 99 };
   front.sort((a, b) => a.p[0] - b.p[0]);
   const posts = [{ id: 'L', p: [SC.touchline_m ?? 0.5, me.p[1]] }, ...front, { id: 'R', p: [50 - (SC.touchline_m ?? 0.5), me.p[1]] }];
   const dv = SC.defender_ms ?? 5, heels = SC.heels_behind_m ?? 2.5;
@@ -105,9 +105,10 @@ export function scan(W, me, prefer) {
     if (prefer) score += (SC.prefer_m ?? 1.5) * Math.max(0, 1 - len(gx - prefer[0], gy - prefer[1]) / (SC.prefer_radius_m ?? 4));
     const key = A.id + '|' + B.id;
     if (me.mem.gap === key) score += SC.keep_m ?? 0.75;
-    if (!best || score > best.score) best = { key, gx, gy, score, L, dx, dy };
+    if (!best || score > best.score) best = { key, gx, gy, score, L, dx, dy, room };
   }
-  if (!best) return { vx: 0, vy: -PHY.vmax };
+  if (!best) return { vx: 0, vy: -PHY.vmax, room: 99 };
+  if (peek) { const L2 = best.L; return { vx: best.dx / L2 * PHY.vmax, vy: best.dy / L2 * PHY.vmax, room: best.room, key: best.key }; }
   if (me.mem.gap !== best.key) { me.mem.gap = best.key; W.log('scan', { who: me.id, gap: best.key.replace(/\bd/g, 'their '), score: +best.score.toFixed(1) }); }
   return { vx: best.dx / best.L * PHY.vmax, vy: best.dy / best.L * PHY.vmax };
 }
@@ -366,7 +367,9 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // A catch-pass receiver who is still behind the ball checks his run onto it (E-PASS-04 'check'), so it isn't forward.
     const legal = (a, f) => !f || f.p1[1] >= f.p0[1] - (RF.fwd_tol_m ?? 0.5) || (cpass && a.p[1] >= me.p[1] + (CP.check_behind_m ?? 0.5));
     const paceAt = (a, T) => { let v = Math.max(0, -a.v[1], len(a.v[0], a.v[1]) * 0.7); for (let t = 0; t < T; t += 0.02) v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; return v; };
-    const keeps = (a, f) => platform || (a.p[1] - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (f && len(f.p1[0] - f.p0[0], f.p1[1] - f.p0[1]) <= (RD.pop_m ?? 3) ? (RD.pop_min_pace_ms ?? 3.5) : (RD.min_pace_ms ?? 5))); // a short pop to a man coming round needs less pace
+    // A free man out wide (space_m of room) is judged where the ball meets him, running onto it (Pete, 15 Dec 2026: ML, LM's
+    // 3 v 2 with RW free outside); otherwise by how deep he stands now.
+    const keeps = (a, f) => platform || ((f && room(W, a, new Set()) >= (EG.space_m ?? 8) ? f.p1[1] : a.p[1]) - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (f && len(f.p1[0] - f.p0[0], f.p1[1] - f.p0[1]) <= (RD.pop_m ?? 3) || behindFor(W, a) < 0 ? (RD.pop_min_pace_ms ?? 3.5) : (RD.min_pace_ms ?? 5))); // C-ATT-SPLIT-01: a splitting dumper is fed for the ball, not his pace // a short pop to a man coming round needs less pace
     // Room when and where the ball lands: every defender gets there at recover_ms after reacting to the pass.
     // A defender carries on his present course for his reaction time (a man committed on the carrier keeps going
     // at him), then turns for the landing point at recover_ms.
@@ -389,7 +392,11 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     const engagedPast = f => {
       if (!f || EG.on === false) return true;
       const lo = Math.min(me.p[0], f.p1[0]), hi = Math.max(me.p[0], f.p1[0]);
-      const unfixed = W.D.map(id => W.P[id]).filter(d => d.p[0] > lo + 0.3 && d.p[0] < hi - 0.3 && d.p[1] < Math.max(me.p[1], f.p1[1]) + 1 && !engaged(d));
+      // The receiver's own man (within at_receiver_m across of where the ball lands) isn't passed across: he is the next
+      // man to draw (Pete, 15 Dec 2026, ML v corner–shut: LM's 3 v 2 with RL and RW outside).
+      // Only with a man of ours beyond the receiver to carry the overlap on.
+      const pdir0 = Math.sign(f.p1[0] - me.p[0]) || 1, beyond = W.A.some(id => { const b = W.P[id]; return b !== me && pdir0 * (b.p[0] - f.p1[0]) > 2; }), rcv = beyond ? EG.at_receiver_m ?? 1.0 : -99;
+      const unfixed = W.D.map(id => W.P[id]).filter(d => d.p[0] > lo + 0.3 && d.p[0] < hi - 0.3 && pdir0 * (f.p1[0] - d.p[0]) > rcv && d.p[1] < Math.max(me.p[1], f.p1[1]) + 1 && !engaged(d));
       if (!unfixed.length) return true;
       // Open (Pete, 15 Dec 2026): from where he catches he can make a line break. Every unengaged defender in front
       // of him is too far across to get to his line before he is past: he reaches that defender's depth (both closing:
@@ -469,7 +476,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     if (!pick && blockedBy && !live) me.mem.engage = { id: blockedBy.id, t: W.t, t0: W.t };
     // C-ATT-ENGAGE-01: with a wide pass held back for lack of engagement and time in hand, he bounces out to square
     // up that defender now (which also takes him away from the man closing on him) rather than stepping.
-    const bounceW = punish ? null : engageBounce(W, me);
+    const bounceW = punish ? null : engageBounce(W, me, prefer);
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
     // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).
@@ -542,7 +549,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
   }
   // C-ATT-ENGAGE-01: an overlap opportunity spotted (a man of his with space out wide, space_m of room) that he
   // can't use yet because a defender in between isn't engaged: he bounces out at that defender to square him up.
-  if (EG.on !== false && !onMe && !(me.mem.engage && W.t - me.mem.engage.t < (EG.bounce_s ?? 0.6))) {
+  if (EG.on !== false && !onMe && !(me.mem.engage && W.t - me.mem.engage.t < (EG.bounce_s ?? 0.6)) && !ownGap(W, me, prefer)) {
     // Count each side: our men out there (and him) against their defenders who can still get there. The touchline
     // is one more defender on a side where their outside man has less than touchline_gap_m to it (Pete, 15 Dec
     // 2026: a winger can give space on his outside; the touchline covers it).
@@ -559,6 +566,11 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       const outer = theirs.length ? Math.max(...theirs.map(q => sd * q.p[0])) * sd : me.p[0];
       const tl = (sd < 0 ? outer : 50 - outer) < (EG.touchline_gap_m ?? 4) ? 1 : 0;
       const margin = ours.length + 1 - theirs.length - tl;
+      // The next man out is the one to fix: if he is already within engage_m, he isn't jumped to square up the man
+      // beyond him; the carrier keeps attacking him till he commits (Pete, 15 Dec 2026: ML, LM drifted across at their
+      // wing while their link, right in front of him, made the touch).
+      const nearest = [...theirs].sort((x, y) => Math.abs(x.p[0] - me.p[0]) - Math.abs(y.p[0] - me.p[0]))[0];
+      if (nearest && len(nearest.p[0] - me.p[0], nearest.p[1] - me.p[1]) <= (EG.engage_m ?? 5)) continue;
       const d = theirs.filter(q => len(q.p[0] - me.p[0], q.p[1] - me.p[1]) > (EG.engage_m ?? 5)).sort((x, y) => Math.abs(x.p[0] - me.p[0]) - Math.abs(y.p[0] - me.p[0]))[0];
       const space = Math.max(0, ...ours.map(id => room(W, W.P[id], new Set())));
       if (d && margin >= 0 && space >= (EG.space_m ?? 8) && (!best || margin > best.margin || (margin === best.margin && space > best.space))) best = { d, margin, space };
@@ -566,7 +578,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     if (best && Math.abs(best.d.p[0] - me.p[0]) < (EG.look_across_m ?? 12)) me.mem.engage = { id: best.d.id, t: W.t, t0: W.t };
   }
   // C-ATT-ENGAGE-01: a wide pass held back because the man outside isn't engaged: bounce out and square him up.
-  { const bw = engageBounce(W, me); if (bw) { bw.commit(); return { vx: bw.vx, vy: bw.vy }; } }
+  { const bw = engageBounce(W, me, prefer); if (bw) { bw.commit(); return { vx: bw.vx, vy: bw.vy }; } }
   // No read on: he runs. With scanning on (C-ATT-SCAN-01) he runs at the best gap, the play's line his preference.
   const SC = (R['C-ATT-SCAN-01'] && R['C-ATT-SCAN-01'].settings) || {};
   if (SC.on !== false) return scan(W, me, prefer ? prefer(W, me) : null);
@@ -726,9 +738,17 @@ export function preDepth(me, catchPt, pace, dx) {
   return catchPt[1] + Math.max(1.5, passDepth({ v: [0, -pace] }, dx));
 }
 
+/** C-ATT-ENGAGE-01 (Pete, 15 Dec 2026, the backdoor X): engaging is for when he can't get through himself. With a
+ *  gap of his own (own_gap_m of room on the scan) he runs it, on his arc to the line, and keeps the overlap for later. */
+function ownGap(W, me, prefer) {
+  if (EG.own_gap_m == null || W.ball.who !== me.id || W.half === me.id) return false;
+  const g = scan(W, me, prefer ? prefer(W, me) : null, true);
+  return g.room >= EG.own_gap_m;
+}
 /** C-ATT-ENGAGE-01: bounce out at the defender to square up (his inside shoulder) while he isn't yet engaged. */
-function engageBounce(W, me) {
+function engageBounce(W, me, prefer) {
   if (!me.mem.engage || W.t - me.mem.engage.t >= (EG.bounce_s ?? 0.6)) return null;
+  if (ownGap(W, me, prefer)) { me.mem.engage = null; return null; } // the line has opened for him: he takes it
   const d = W.P[me.mem.engage.id];
   if (!d || !threat(W, d) || len(d.p[0] - me.p[0], d.p[1] - me.p[1]) <= (EG.engage_m ?? 5)) return null;
   const sd = Math.sign(d.p[0] - me.p[0]) || 1, tx = d.p[0] - sd * (EG.bounce_inside_m ?? 0.5), dx = tx - me.p[0], dy = d.p[1] - me.p[1], L = len(dx, dy) || 1;

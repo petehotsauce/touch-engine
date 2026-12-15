@@ -3,7 +3,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support } from './read.js';
+import { readAndPlay, support, passDepth } from './read.js';
 
 const A4 = () => (R['B-DRIVE4-01'] && R['B-DRIVE4-01'].settings) || {};
 const ARROWS = R['B-ARROWS-01'].settings;
@@ -64,7 +64,7 @@ function upSide(W, m, fallback = 1) {
     // turns and runs on the other side of him).
     if (R0._tside == null) {
       const near = W.D.map(id => W.P[id]).filter(d => d !== t && !/W$/.test(d.id) && Math.abs(d.p[0] - m[0]) < (OP().up_window_m ?? 10));
-      const om = /M$/.test(t.id) ? near.find(d => /M$/.test(d.id)) : null; // a middle touched: his side is away from the other middle
+      const om = /M$/.test(t.id) ? W.P[t.id.replace(/[LR]M$/, x => (x[0] === 'L' ? 'R' : 'L') + 'M')] : null; // a middle touched: his side is away from the other middle, wherever he is (Pete, 15 Dec 2026: v the piston their RL squeezing in beside the toucher had skewed the read to the right)
       const cx = om ? om.p[0] : near.length ? near.reduce((a, d) => a + d.p[0], 0) / near.length : m[0];
       if (Math.abs(t.p[0] - cx) > 0.15) R0._tside = Math.sign(t.p[0] - cx);
     }
@@ -180,6 +180,9 @@ export function tram(W, me) {
     const plan = wide ? { mode: '33', half, through: other[half], side: Math.sign(25 - m[0]) || 1 }
       : broken ? { mode: 'arrows', half, through: other[half], side: feedSide }
       : { mode: 'tram', half, link: feedSide > 0 ? 'RL' : 'LL', through: other[half], side: feedSide };
+    // The tram lines themselves (Pete, 15 Dec 2026): the links keep their width and run straight up their own lines; the
+    // lines are set at the first ruck (and again when a 33 brings it back to the middle), not moved with every ruck.
+    if (!W._trLane || plan.mode === '33') { const cx = plan.mode === '33' ? 25 : m[0], tw = S.tram_m ?? 8; W._trLane = { LL: Math.max(4, cx - tw), RL: Math.min(46, cx + tw) }; }
     W._tr = { n: W.ruck.n, ...plan }; W.ruck.half = half;
     W.log('read', { who: half, why: plan.mode === '33' ? 'touched out wide: a short ball to the other middle, a 33 back to the middle' : plan.mode === 'arrows' ? 'piston broken: arrows, pop to the runner at the hole' : `tram lines: out to ${plan.link}, wrap`, to: plan.mode === 'tram' ? plan.link : plan.through });
   }
@@ -193,16 +196,16 @@ export function tram(W, me) {
   const m = W.ruck.mark, ground = W.ball.state === 'ground';
   if (ground) {
     // Feed the side with the defender furthest up the pitch (Pete, 15 Dec 2026): read until the ball is lifted.
-    if (T.mode === 'tram' && (OP().up_side ?? true)) { const u = upSide(W, m, T.side); if (u !== T.side) { T.side = u; T.link = u > 0 ? 'RL' : 'LL'; } }
+    if (T.mode === 'tram' && (OP().up_side ?? true)) { const u = upSide(W, m, T.side); if (u !== T.side) { T.side = u; T.link = u > 0 ? 'RL' : 'LL'; W.log('read', { who: T.half, why: `their toucher is on the ${u > 0 ? 'right' : 'left'}: out to ${T.link}, wrap`, to: T.link }); } }
     if (id === W.ruck.dumper) return { vx: clamp((m[0] - me.p[0]) * 4, -4, 4), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -4, 4) };
     if (id === T.half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
     if (T.mode === '33' && id === T.through) return strike(W, me, m[0] + T.side * (S.short_m ?? 2.5), 2.5);
     if (T.mode === 'arrows' && id === T.through) return strike(W, me, m[0] + T.side * (S.arrows_side_m ?? 1.5), S.arrows_depth_m ?? 3);
     // The far link holds his tram line too: he is the mispass option against a 3-player piston.
-    if (T.mode === 'tram' && id === other[T.link]) return strike(W, me, m[0] - T.side * (S.tram_m ?? 8), (S.link_depth_m ?? 2.5) + 0.5);
-    if (T.mode === 'tram' && id === T.link) return strike(W, me, m[0] + T.side * (S.tram_m ?? 8), S.link_depth_m ?? 2.5);
+    if (T.mode === 'tram' && id === other[T.link]) return strike(W, me, W._trLane[id], (S.link_depth_m ?? 2.5) + 0.5);
+    if (T.mode === 'tram' && id === T.link) return strike(W, me, W._trLane[id], S.link_depth_m ?? 2.5);
     if (T.mode === 'tram' && id === T.through) return strike(W, me, m[0] - T.side * (S.through_side_m ?? 1), S.through_depth_m ?? 3.5);
-    if (id === 'LL' || id === 'RL') return to(me, m[0] + (id === 'RL' ? 1 : -1) * (S.tram_m ?? 8), m[1] + (S.link_depth_m ?? 2.5) + 1, 6, 1.5);
+    if (id === 'LL' || id === 'RL') return to(me, W._trLane ? W._trLane[id] : m[0] + (id === 'RL' ? 1 : -1) * (S.tram_m ?? 8), m[1] + (S.link_depth_m ?? 2.5) + 1, 6, 1.5);
     return to(me, me.p[0], m[1] + 4, 6, 1);
   }
   // The half: out to the link (or short to the other middle), at once.
@@ -230,6 +233,9 @@ export function tram(W, me) {
   // The wrapper: round behind the link to his outside.
   if (c && T.mode === 'tram' && id === T.half && c.id === T.link) return support(W, me, c, [T.side * (S.wrap_side_m ?? 3), S.wrap_depth_m ?? 1.5]);
   if (c && T.mode === 'tram' && id === T.through && c.id === T.link) return support(W, me, c, [-T.side * (S.through_side_m ?? 3), S.through_depth_m ?? 2]);
+  // The far link stays on his tram line, running up it level with the play and deep enough for a legal long ball:
+  // when the other side breaks the line he is the man out wide to finish.
+  if (c && T.mode === 'tram' && (id === 'LL' || id === 'RL') && W._trLane) { const ty = c.p[1] + Math.max(S.link_depth_m ?? 2.5, passDepth(c, W._trLane[id] - c.p[0])); return { vx: clamp((W._trLane[id] - me.p[0]) * 1.5, -4, 4), vy: clamp((ty - me.p[1]) * 2 + Math.min(0, c.v[1]), -PHY.vmax, 3) }; }
   if (c) return support(W, me, c);
   return to(me, me.p[0], me.p[1], 3, 1);
 }
@@ -279,6 +285,9 @@ export function weave(W, me) {
   if (c && c.id === id) return readAndPlay(W, me, { options: DRIVERS.filter(x => x !== id) });
   // After the pass: the half (a link) goes back out to his width; the dumper comes round to support.
   if (c && (id === 'LL' || id === 'RL')) return to(me, c.p[0] + sideOf(id) * (S.link_width_m ?? 13) * (sideOf(id) === sideOf(c.id) ? 0.25 : 1), c.p[1] + 1.5, PHY.vmax, 2);
+  // The far link stays on his tram line, running up it level with the play and deep enough for a legal long ball:
+  // when the other side breaks the line he is the man out wide to finish.
+  if (c && T.mode === 'tram' && (id === 'LL' || id === 'RL') && W._trLane) { const ty = c.p[1] + Math.max(S.link_depth_m ?? 2.5, passDepth(c, W._trLane[id] - c.p[0])); return { vx: clamp((W._trLane[id] - me.p[0]) * 1.5, -4, 4), vy: clamp((ty - me.p[1]) * 2 + Math.min(0, c.v[1]), -PHY.vmax, 3) }; }
   if (c) return support(W, me, c);
   return to(me, me.p[0], me.p[1], 3, 1);
 }

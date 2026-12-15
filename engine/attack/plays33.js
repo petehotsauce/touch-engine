@@ -199,6 +199,14 @@ export function make33(play) {
             const rl = P.RL, w = to(me, Math.min(47, rl.p[0] + (S.ml_rw_out_m ?? 6)), rl.p[1] + (S.ml_rw_depth_m ?? 1.5), PHY.vmax, 3);
             return { ...w, vy: Math.min(w.vy, Math.max(0.5, rl.v[1])) };
           }
+          // RL comes up once the ball comes back to the dumper (Pete, 15 Dec 2026: LM had a 3 v 2 with RL and RW outside,
+          // but RL was still at his set depth, 5 m back): flat out to ml_rl_depth_m behind the ball, so the overlap is live.
+          // Not earlier: off LL a deep RL is the long ball's target.
+          const toDumper = (car && car.id === dumper) || (W.ball.state === 'air' && W.ball.flight.to === dumper);
+          if (id === 'RL' && toDumper) {
+            const ref = car ? car.p[1] : W.ball.flight.p1[1], ty = ref + (S.ml_rl_depth_m ?? 2.5);
+            if (me.p[1] > ty + 0.5) { const w = car ? outside(W, me, car, side) : { vx: 0, vy: 0 }; return { vx: w.vx, vy: -Math.min(PHY.vmax, 4 + 2 * (me.p[1] - ty)) }; }
+          }
           if (ground && id === dumper) return dumperClear(W, me, [Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3), m[1] + 1]); // C-DUMP-03: straight into his split
           // The runner: waits wide and deep on the short side, then strikes flat out on a straight diagonal through the
           // catch point just inside the ball, timed to arrive just after the pick-up.
@@ -223,7 +231,7 @@ export function make33(play) {
             if (id === half) { const ws = me.mem.wrapSide ?? 1, wx = car.p[0] + ws * (S.ml_wrap_side_m ?? 3); if (Math.abs(me.p[0] - wx) < 1.5 && me.p[1] > car.p[1]) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, car, [ws * (S.ml_wrap_side_m ?? 3), 1.5]); return to(me, wx, Math.max(car.p[1] + 1.5, me.p[1] - 0.5), PHY.vmax, 3); }
             // The dumper: split, then run on at pace (no standing to gain depth: only what a legal pass needs), set to
             // take a pass that pushes him out (Pete, 15 Dec 2026).
-            if (id === dumper) { me.mem.pushOut = side; const tx = Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) { const w = to(me, tx, car.p[1] + 1.5, PHY.vmax, 4); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; } me.mem.split = true; const dx = Math.max(3.5, me.p[0] - car.p[0]); return support(W, me, car, [dx, passDepth(car, dx, me) + (S.ml_dumper_extra_m ?? 0.5)]); }
+            if (id === dumper) { me.mem.pushOut = side; const tx = Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) { const w = to(me, tx, car.p[1] + 1.5, PHY.vmax, 4); return { vx: w.vx, vy: Math.min(w.vy, me.p[1] < car.p[1] + 0.5 ? (S.ml_split_back_ms ?? 2.5) : 0), face: -Math.PI / 2 }; } /* ahead of the runner, he drifts back as he splits so the feed is on (Pete, 15 Dec 2026: ML v corner–hold) */ me.mem.split = true; const dx = Math.max(3.5, me.p[0] - car.p[0]), sw = support(W, me, car, [dx, passDepth(car, dx, me) + (S.ml_dumper_extra_m ?? 0.5)]); return me.p[1] < car.p[1] + 0.5 ? { ...sw, vy: Math.max(sw.vy, Math.min(S.ml_split_back_ms ?? 2.5, (car.p[1] + 1 - me.p[1]) * 2)) } : sw; }
             return outside(W, me, car, side);
           }
           if (car && car.id === dumper) {
