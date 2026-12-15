@@ -258,9 +258,9 @@ export function squareUp(W, me) {
   return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
 }
 
-export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null, attackFirst = false } = {}) {
+export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null, attackFirst = false, punish = false } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
-  { const cc = cornerCall(W, me, options); if (cc) return cc; }
+  if (!punish) { const cc = cornerCall(W, me, options); if (cc) return cc; } // the punisher attacks the offside men, no corner call (C-ATT-PUNISH-01)
   if (Math.abs(me.v[0]) > 1.5 && -me.v[1] > 2) me.mem.runSide = Math.sign(me.v[0]); // the way he is running with it (C-ATT-SQUARE-01)
   if (!arc) arc = (W2, m2) => stretchOut(W2, m2) || squareUp(W2, m2);
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
@@ -417,7 +417,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     if (!pick && blockedBy && !live) me.mem.engage = { id: blockedBy.id, t: W.t, t0: W.t };
     // C-ATT-ENGAGE-01: with a wide pass held back for lack of engagement and time in hand, he bounces out to square
     // up that defender now (which also takes him away from the man closing on him) rather than stepping.
-    const bounceW = engageBounce(W, me);
+    const bounceW = punish ? null : engageBounce(W, me);
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
     // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).
@@ -452,7 +452,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // Check the run to buy time for the pass (Pete, 15 Dec 2026): a man coming at him, a team-mate outside him to pass to
     // but no pass on yet: he eases off (to check_ms) rather than accelerating into the touch.
     const mateOut = W.A.some(id => { const a = W.P[id]; return a !== me && a.p[1] >= me.p[1] + (RD.behind_m ?? 0.3) && Math.sign(a.p[0] - me.p[0]) === Math.sign(me.p[0] - dd.p[0] || 1) && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < (RD.receiver_max_m ?? 20); });
-    if (!pick && mateOut && RD.check_ms != null && closing(dd, me) > 1 && ttc < (RD.check_ttc_s ?? 1.2) && ttc > (RD.pass_window_s ?? 0.35) && !me.mem.stepped) {
+    if (!punish && !pick && mateOut && RD.check_ms != null && closing(dd, me) > 1 && ttc < (RD.check_ttc_s ?? 1.2) && ttc > (RD.pass_window_s ?? 0.35) && !me.mem.stepped) {
       if (!me.mem.checked) { me.mem.checked = true; W.log('check', { who: me.id, on: did }); }
       const sp = len(me.v[0], me.v[1]) || 1, k = Math.min(1, RD.check_ms / sp); return { vx: me.v[0] * k, vy: me.v[1] * k };
     }

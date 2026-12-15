@@ -19,6 +19,25 @@ function outside(W, me, c, side) {
 }
 
 export const PLAYS23 = ['punish', 'ninja', 'cindy', 'fake-punish'];
+/**
+ * C-ATT-PUNISH-01 (Pete, 15 Dec 2026): the punisher. With the ball back from the quick return he goes flat out
+ * straight at the feet of the offside men on the short side (their retreating toucher and whoever is still offside
+ * with him), at the gap between the toucher and their winger, before they are back: no bounce, no checking, no
+ * corner call. The step and the dive come from the read, timed against when they get onside; he goes back inside to
+ * RM only if their onside middle shuts on him.
+ */
+function punishRun(W, me, dRW) {
+  const PU = (R['C-ATT-PUNISH-01'] && R['C-ATT-PUNISH-01'].settings) || {};
+  const t = W.ruck && W.P[W.ruck.toucher];
+  if (!t) return null;
+  if (!me.mem.punish) { me.mem.punish = true; W.log('punish', { who: me.id, on: t.id }); }
+  // Where the toucher will be as I get there: aim between him and their winger, at their heels.
+  const gx = dRW ? (t.p[0] + dRW.p[0]) / 2 : t.p[0] + (PU.past_m ?? 2), gy = Math.min(t.p[1], dRW ? dRW.p[1] : t.p[1]) - (PU.heels_m ?? 2);
+  const tx = me.p[0] + clamp(gx - me.p[0], -(PU.max_across_m ?? 3), PU.max_across_m ?? 3); // straight at them: not a bounce
+  const dx = tx - me.p[0], dy = gy - me.p[1], d = len(dx, dy) || 1;
+  return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+}
+
 export function make23(play) {
   return function play23(W, me) {
     const id = me.id, P = W.P, dRL = P.dRL, dRW = P.dRW, dRM = P.dRM, dLM = P.dLM;
@@ -61,7 +80,7 @@ export function make23(play) {
           const rl = P.RL; if (W.t - me.mem.stepT > (S.ninja_drag_s ?? 0.5) && rl.mem.back && len(rl.p[0] - me.p[0], rl.p[1] - me.p[1]) < 3 && rl.p[1] >= me.p[1] - 0.3) return { ...runAt(me, me.p[0] - 3, me.p[1] - 1, 5), pass: 'RL' };
           return runAt(me, me.p[0] - 4, me.p[1] - 1, 5);
         }
-        if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, play === 'punish' ? { options: ['RM', 'RW'], prefer: () => [dRW.p[0] - 1, dRW.p[1] - 2] } : { options: ['RM', 'LM'], prefer: () => gapHeels(dRM, dRL) }); return outside(W, me, car, play === 'punish' ? 1 : -1); }
+        if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, play === 'punish' ? { options: ['RM'], punish: true, arc: (W2, m2) => punishRun(W2, m2, dRW) } : { options: ['RM', 'LM'], prefer: () => gapHeels(dRM, dRL) }); return outside(W, me, car, play === 'punish' ? 1 : -1); }
         if (car && car.id !== 'RM') { if (id === car.id) return readAndPlay(W, me, {}); return support(W, me, car); }
         if (id === 'RW') return to(me, me.lane ?? me.p[0], m[1] + 2, 6, 1);
         return hold();

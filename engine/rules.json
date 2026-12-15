@@ -103,6 +103,14 @@
    "fallback": true
   }
  },
+ "C-ATT-PUNISH-01": {
+  "title": "The punisher",
+  "settings": {
+   "heels_m": 2,
+   "past_m": 2,
+   "max_across_m": 3
+  }
+ },
  "C-ATT-QUICK-01": {
   "title": "The quickie half",
   "settings": {
