@@ -80,7 +80,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
       </div>
       <div class="setrow"><button type="button" class="gearbtn" id="pbBtn" aria-expanded="false" aria-controls="pbBox"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.7 7.7 0 0 0-2.6-1.5L14 2.4h-4l-.4 2.5a7.7 7.7 0 0 0-2.6 1.5l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4.9 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Playback settings</button><button type="button" class="gearbtn" id="gmBtn" aria-expanded="false" aria-controls="gpBox"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Game model settings</span></button></div>
       <div class="gear" id="pbBox" role="region" aria-label="Playback settings" hidden><div class="viewopts" role="group" aria-label="View">
-        <label><input type="checkbox" id="oZoom" checked> Close-up</label><label><input type="checkbox" id="oChan" checked> Channels</label><label><input type="checkbox" id="oMirror"> Mirror side</label>
+        <label><input type="checkbox" id="oZoom"> Close-up</label><label><input type="checkbox" id="oChan" checked> Channels</label><label><input type="checkbox" id="oMirror"> Mirror side</label>
         <label title="Show which way each player is facing"><input type="checkbox" id="oFov" checked> Field of view</label><label title="Pause for a moment on every touch during playback"><input type="checkbox" id="oFreeze" checked> Freeze on touch</label><label title="Yellow arrows for the runs that matter in this phase"><input type="checkbox" id="oTele" checked> Telestrator</label>
         <label><input type="checkbox" id="oTrail" checked> Trails</label><label title="Show the coaching notes on the pitch and pause at every touch"><input type="checkbox" id="oCap"> Coaching notes</label>
         <label class="seedl">Run <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
@@ -371,7 +371,8 @@ window.engShow = id => { // an old playbook id such as '32-short', '33-backdoor-
 if (window.__engPending) { const pd = window.__engPending; window.__engPending = null; SHOW = pd.ids; DEFV = !!pd.def; viewOrder(); if (pd.show) window.engShow(pd.show); }
 viewOrder(); pick();
 // Playback and the broadcast graphics (Pete, 15 Dec 2026: bring back the old visual identity).
-const OPT = { zoom: true, chan: true, mirror: false, fov: true, freeze: true, tele: true, trail: true, cap: false };
+// The whole pitch, both in-goals, in every tab by default (Pete, 15 Dec 2026); Close-up in Playback settings.
+const OPT = { zoom: false, chan: true, mirror: false, fov: true, freeze: true, tele: true, trail: true, cap: false };
 for (const [k, id] of [['zoom', 'oZoom'], ['chan', 'oChan'], ['mirror', 'oMirror'], ['fov', 'oFov'], ['freeze', 'oFreeze'], ['tele', 'oTele'], ['trail', 'oTrail'], ['cap', 'oCap']])
   $(id).onchange = e => { OPT[k] = e.target.checked; if (k === 'cap') { $('cnb').setAttribute('aria-pressed', String(OPT.cap)); if (!OPT.cap) $('tvcap').hidden = true; } if (k === 'zoom') frame(); draw(); };
 let SPEED = 1, holdUntil = 0, capAt = -1, PH = [], phNow = -1;
