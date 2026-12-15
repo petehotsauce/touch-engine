@@ -5,7 +5,7 @@
 // (The legacy 33 platform has RM shift right and pass inside to LM first; here the ball starts with the carrier.)
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, dumperClear } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, dumperClear, unpressured } from './read.js';
 
 const S = (R['B-33-01'] && R['B-33-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -24,7 +24,7 @@ function outside(W, me, c, side) {
   if (Math.sign(me.p[0] - c.p[0]) !== side) return support(W, me, c);
   // The overlap men (as the Short screen's 3 on 2, overnight 14-15 Dec 2026): they hold their width, halfway between
   // their lane and 4 m apart outside the carrier, and run up at his forward pace, staying behind him for a legal ball.
-  const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 5)), lx = clamp(((me.lane ?? me.p[0]) + c.p[0] + side * 4 * k) / 2, 2, 48);
+  const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 5)), sp = 4 * (unpressured(W, c) ? ((R['C-ATT-ENGAGE-01'] || {}).settings || {}).free_gap_k ?? 1.35 : 1), lx = clamp(((me.lane ?? me.p[0]) + c.p[0] + side * sp * k) / 2, 2, 48); // wider when nobody engages him
   const fwd = Math.max(3, -c.v[1]), minY = c.p[1] + (S.overlap_behind_m ?? 1.5) * k;
   return { vx: clamp((lx - me.p[0]) * 1.5, -4, 4), vy: me.p[1] < minY ? Math.min(1.5, (minY - me.p[1]) * 2) : -fwd };
 }

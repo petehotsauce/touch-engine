@@ -30,11 +30,30 @@
    "long_speed_factor": 0.85
   }
  },
+ "C-ATT-CORNER-01": {
+  "title": "The runner against a cornering toucher",
+  "settings": {
+   "look_s": 1,
+   "step_ok_s": 0.7,
+   "step_land_m": 2,
+   "step_room_m": 4,
+   "look_m": 8,
+   "beat_margin_m": 1,
+   "past_m": 1,
+   "free_m": 3,
+   "pass_max_m": 12,
+   "infield_m": 1.5,
+   "second_fwd_m": 2,
+   "second_ms": 5
+  }
+ },
  "C-ATT-ENGAGE-01": {
   "tier": "coaching",
   "title": "Engage before you use the overlap",
   "status": "proposed",
   "settings": {
+   "free_m": 5,
+   "free_gap_k": 1.35,
    "on": true,
    "engage_m": 5,
    "mark_m": 4.5,
@@ -76,7 +95,6 @@
   "title": "Read the defenders' actions (core decision making)",
   "status": "in-new-engine",
   "settings": {
-   "near_onside_s": 0.8,
    "bite_m": 1.8,
    "step_in_m": 5,
    "step_in_speed_ms": 1.5,

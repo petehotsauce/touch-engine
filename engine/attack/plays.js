@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, preDepth, threat, dumperClear } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, preDepth, threat, dumperClear, unpressured } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -221,7 +221,7 @@ function handReads(W, me, P, dRL, dLM) {
  *  deeper each man out, so the overlap holds (as for the wrapper in 32 Short). Others match his angle. */
 function outsideSupport(W, me, ref, away, rank = null, gap = null) {
   if (Math.sign(me.p[0] - ref.p[0]) !== away) return support(W, me, ref);
-  const g = gap ?? (S.outside_gap_m ?? 4);
+  const g = (gap ?? (S.outside_gap_m ?? 4)) * (unpressured(W, ref) ? ((R['C-ATT-ENGAGE-01'] || {}).settings || {}).free_gap_k ?? 1.35 : 1); // bounce out when nobody engages him
   // With a rank (1 = the first man out), he closes to that spot (Pete, 15 Dec 2026: the link should be in
   // slip-pass distance of the runner, not left wide); without one he keeps at least his present width.
   const k = rank ?? Math.max(1, Math.round(Math.abs(me.p[0] - ref.p[0]) / g));

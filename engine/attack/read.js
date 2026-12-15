@@ -17,16 +17,23 @@ const CP = (R['C-ATT-CATCHPASS-01'] && R['C-ATT-CATCHPASS-01'].settings) || {}, 
  * Is defender d a threat (Pete, 15 Dec 2026)? Attackers are not afraid of being touched by an offside player unless
  * he is close to being onside, as in the side-step rule: onside, or within near_onside_m of the onside line.
  */
-// Pete, 15 Dec 2026: a defender cornering back fast is read by where he will be onside, not where he is: he counts once
-// he is within near_onside_s of getting onside at his current retreat speed.
-export const threat = (W, d) => { const gap = d.p[1] - (W.onY ?? -99); return d.onside || gap <= (RD.near_onside_m ?? 1.5) || (d.v[1] < -1 && gap / -d.v[1] <= (RD.near_onside_s ?? 0.6)); };
+export const threat = (W, d) => d.onside || d.p[1] - (W.onY ?? -99) <= (RD.near_onside_m ?? 1.5); // the cornering toucher seen coming is C-ATT-CORNER-01's
+/**
+ * Nobody is engaging the carrier (Pete, 15 Dec 2026): no live defender within free_m of him coming at him. He keeps
+ * attacking, and the men outside him bounce out wider for a stronger overlap (C-ATT-ENGAGE-01).
+ */
+export function unpressured(W, c) {
+  if (!c) return false;
+  return !W.D.some(id => { const d = W.P[id]; return threat(W, d) && d.down == null && len(d.p[0] - c.p[0], d.p[1] - c.p[1]) < (EG.free_m ?? 5) && closing(d, c) > 1; });
+}
 
 /** How fast defender d is closing on attacker a (m/s). */
 export const closing = (d, a) => { const dx = a.p[0] - d.p[0], dy = a.p[1] - d.p[1], L = len(dx, dy) || 1; return (d.v[0] * dx + d.v[1] * dy) / L; };
 
 /** Has defender d committed, and to what? Returns a short reason or null. */
 export function committed(W, d, me) {
-  if (!threat(W, d) || d.p[1] > me.p[1] - (RD.in_front_m ?? 0.3)) return null; // only defenders in front of him: one chasing from behind is beaten while he keeps running
+  const seen = threat(W, d) || (me.mem.cornerCall === 'beat' && W.ruck && W.ruck.toucher === d.id); // the toucher he has decided to step (C-ATT-CORNER-01)
+  if (!seen || d.p[1] > me.p[1] - (RD.in_front_m ?? 0.3)) return null; // only defenders in front of him: one chasing from behind is beaten while he keeps running
   const dist = len(d.p[0] - me.p[0], d.p[1] - me.p[1]);
   if (dist < (RD.bite_m ?? 1.8)) return 'is on him';
   // C-ATT-CATCHPASS-01 (Pete, 15 Dec 2026): just after the catch, his outside defender (away from the pass) rushing him
@@ -117,8 +124,44 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
  * The carrier's decision. line: (W, me) => want, his play's first port of call. options: attacker ids in the
  * play's order of preference (default: everyone). Returns a want; a pass carries `pass`.
  */
+/**
+ * C-ATT-CORNER-01 (Pete, 15 Dec 2026): the runner against a cornering toucher. Can he beat the toucher outright (be
+ * clear of where the toucher gets onside, or past him, by the time he does)? Then he keeps running (the step behind
+ * him is in the read). If not, one call, once: pass out to the short side he is attacking if a man there is free;
+ * otherwise set up the second phase, stepping in early, infield of the first ruck, so he doesn't run away from the
+ * half (who is half again).
+ */
+function cornerCall(W, me, options) {
+  const CN = (R['C-ATT-CORNER-01'] && R['C-ATT-CORNER-01'].settings) || {};
+  if (CN.on === false || !W.ruck || W.half === me.id) return null;
+  const t = W.P[W.ruck.toucher];
+  if (me.mem.cornerCall === 'second') return secondPhase(W, me, CN);
+  if (!t || t.onside || t.down != null || me.mem.cornerCall) return null;
+  const gap = t.p[1] - (W.onY ?? -99), tOn = gap / Math.max(0.5, -t.v[1]);
+  if (t.p[1] > me.p[1] + 1 || tOn > (CN.look_s ?? 1.0) || len(t.p[0] - me.p[0], t.p[1] - me.p[1]) > (CN.look_m ?? 8)) return null;
+  const q = [me.p[0] + me.v[0] * tOn, me.p[1] + me.v[1] * tOn], pOn = [t.p[0] + t.v[0] * tOn, W.onY];
+  const beat = len(q[0] - pOn[0], q[1] - pOn[1]) > PHY.reach + (CN.beat_margin_m ?? 1.0) || q[1] < pOn[1] - (CN.past_m ?? 1.0);
+  const side = Math.sign(me.v[0]) || 1;
+  // Or beat him with the step behind him: time for it (step_ok_s before he is onside) and room where it lands, inside.
+  const land = [me.p[0] - side * (CN.step_land_m ?? 2), me.p[1] - 1.5];
+  const stepOn = tOn >= (CN.step_ok_s ?? 0.7) && W.D.map(id => W.P[id]).every(d => d === t || !d.onside || len(d.p[0] - land[0], d.p[1] - land[1]) > (CN.step_room_m ?? 4));
+  if (beat || stepOn) { me.mem.cornerCall = 'beat'; W.log('corner_call', { who: me.id, call: beat ? 'beat him' : 'step him' }); return null; }
+  const free = a => { const r = Math.min(...W.D.map(id => W.P[id]).filter(d => threat(W, d) && d.id !== t.id).map(d => len(d.p[0] - a.p[0], d.p[1] - a.p[1]))); return r > (CN.free_m ?? 3); };
+  const out = (options || []).map(id => W.P[id]).filter(a => a && a.id !== me.id && side * (a.p[0] - me.p[0]) > 1 && a.p[1] >= me.p[1] + (RD.behind_m ?? 0.3) && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < (CN.pass_max_m ?? 12) && free(a))
+    .sort((a, b) => Math.abs(a.p[0] - me.p[0]) - Math.abs(b.p[0] - me.p[0]))[0];
+  if (out) { me.mem.cornerCall = 'pass'; W.log('corner_call', { who: me.id, call: 'pass', to: out.id }); out.mem.from = me.id; out.mem.fromT = W.t; return { vx: 0, vy: -PHY.vmax, pass: out.id }; }
+  me.mem.cornerCall = 'second'; me.mem.secondX = W.ruck.mark[0] - side * (CN.infield_m ?? 1.5); W.log('corner_call', { who: me.id, call: 'second phase' });
+  return secondPhase(W, me, CN);
+}
+/** Second phase set-up: in, towards a touch infield of the first ruck, close to the half. */
+function secondPhase(W, me, CN) {
+  const tx = me.mem.secondX ?? me.p[0], dx = tx - me.p[0], dy = -(CN.second_fwd_m ?? 2), d = len(dx, dy) || 1, v = CN.second_ms ?? 5;
+  return { vx: dx / d * v, vy: dy / d * v, cut: !me.mem.secondCut && (me.mem.secondCut = true) };
+}
+
 export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
+  { const cc = cornerCall(W, me, options); if (cc) return cc; }
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
   // as gone when he looks for the free man.
   const gone = new Map();

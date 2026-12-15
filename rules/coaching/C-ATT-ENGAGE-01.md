@@ -4,7 +4,7 @@ tier: coaching
 title: Engage before you use the overlap
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { on: true, engage_m: 5, mark_m: 4.5, bounce_s: 0.6, bounce_inside_m: 0.5, space_m: 8, look_across_m: 12, proj_s: 0.8, touchline_gap_m: 0, loop_m: 4, push_x: 0.5, outside_m: 2, bounce_max_s: 1.5 }
+settings: { free_m: 5, free_gap_k: 1.35, on: true, engage_m: 5, mark_m: 4.5, bounce_s: 0.6, bounce_inside_m: 0.5, space_m: 8, look_across_m: 12, proj_s: 0.8, touchline_gap_m: 0, loop_m: 4, push_x: 0.5, outside_m: 2, bounce_max_s: 1.5 }
 exceptions: ["A skip pass over an unengaged defender is allowed if it goes to an open man (no unengaged defender square on him)."]
 tests: []
 source: "Pete, 15 Dec 2026 (ML vs Corner–shut skipped to the wing with no overlap: bounce out to square up the link and make the 3 v 2)"
@@ -20,3 +20,5 @@ An overlap only works if the defenders are engaged first. Every defender the bal
 **Why:** a pass that skips an unfixed defender just moves the ball to a man who is still marked. The defender drifts across with the ball and makes the touch. Squaring him up first is what turns space out wide into a real overlap.
 
 **In the model:** a check in the read (C-ATT-READ-01) on every pass, and a bounce-out run when a wide pass was held back for this reason.
+
+**Keep attacking when nobody engages (Pete, 15 Dec 2026).** A runner on a punch line (Splitter, ML, 32 Short) whom no defender is engaging (no live defender within `free_m` coming at him) keeps carrying: their engagement is what opens the chances. Meanwhile the dumper and the men outside him bounce out wider (their spacing × `free_gap_k`), for a stronger overlap.
