@@ -14,9 +14,12 @@ for (const P of ATTACK) {
     const dk = Q.def || P.def, key = `${P.id}/${Q.id}/${V.id}`; out[key] = {};
     for (const Dp of DEFENCE[dk]) for (const Dv of Dp.variants) {
       if (skip.test(Dv.name) || skip.test(Dp.name)) continue;
-      const mk = V.make ? V.make(Dv.id) : (s => makePlay(s, { system: Dv.id, y: LINE_Y, play: V.id }));
-      let t = 0; for (let s = 1; s <= N; s++) { try { const W = runScenario(mk, s, P.view === 'line' && !Q.def ? 30 : 60, false); if (W.outcome.k === 'try') t++; } catch (e) {} }
-      out[key][Dv.id] = t;
+      // Line defences also conditioned to expect the punish (D-ANTICIPATE-01): '<id>+punish'.
+      for (const sys of dk === 'line' ? [Dv.id, Dv.id + '+punish'] : [Dv.id]) {
+        const mk = V.make ? V.make(sys) : (s => makePlay(s, { system: sys, y: LINE_Y, play: V.id }));
+        let t = 0; for (let s = 1; s <= N; s++) { try { const W = runScenario(mk, s, P.view === 'line' && !Q.def ? 30 : 60, false); if (W.outcome.k === 'try') t++; } catch (e) {} }
+        out[key][sys] = t;
+      }
     }
     process.stderr.write(key + ' ' + JSON.stringify(out[key]) + '\n');
   }

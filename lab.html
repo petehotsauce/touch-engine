@@ -43,6 +43,8 @@ ol.log li.on{color:var(--ink)}
 ol.log b{font-variant-numeric:tabular-nums;font-weight:600}
 .rule{font-size:13px;color:var(--mute);margin-left:4px}
 .foot{font-size:13px;color:var(--mute);margin-top:14px}
+.more{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:10px}.morehd{margin:0;font:800 italic 16px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--mute);letter-spacing:.04em}
+.gp{display:grid;gap:6px}.gp[hidden]{display:none}.gp label{display:flex;gap:8px;align-items:center;font-size:16px;min-height:40px;cursor:pointer}.gp input{width:20px;height:20px;accent-color:var(--orange)}
 .mm{display:grid;gap:6px;margin:0 0 12px}.mm[hidden]{display:none}.mmsw{display:flex;gap:8px;flex-wrap:wrap}
 .mmsw button{border:1.5px solid var(--line);background:var(--panel);color:var(--ink);min-height:40px;padding:0 14px;font:700 15px Barlow,sans-serif;cursor:pointer}
 .mmsw button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -67,16 +69,18 @@ button:focus-visible,select:focus-visible,.ptog input:focus-visible{outline:3px 
   <section>
     <div class="picker">
       <div class="pk" id="pAttBox"><span class="pkl" id="attLbl">Attack</span><div class="drills" id="pPlat" role="group" aria-label="Platform"></div><div class="drills sub" id="pPlay" role="group" aria-label="Play"></div><div class="drills sub" id="pVar" role="group" aria-label="Variant"></div></div>
-      <div class="pk" id="pDefBox"><span class="pkl" id="defLbl">Defence</span><div class="drills" id="pPol" role="group" aria-label="Defence policy"></div><div class="drills sub" id="pDvar" role="group" aria-label="Defence variant"></div><div class="drills sub" id="pAnt" role="group" aria-label="Conditioned"></div><div class="drills sub" id="pLine" role="group" aria-label="Line defence inside 12 m"></div></div>
+      <div class="pk" id="pDefBox"><span class="pkl" id="defLbl">Defence</span><div class="drills" id="pPol" role="group" aria-label="Defence policy"></div><div class="drills sub" id="pDvar" role="group" aria-label="Defence variant"></div><div class="drills sub" id="pLine" role="group" aria-label="Line defence inside 12 m"></div></div>
     </div>
     <div class="mm" id="mmBox" hidden><div class="mmsw" role="group" aria-label="Strong or weak against"><button type="button" data-mm="s" aria-pressed="false">Strong against</button><button type="button" data-mm="w" aria-pressed="false">Weak against</button></div><p class="mmtxt" id="mmTxt"></p></div>
-    <div class="pitch"><canvas id="cv" aria-label="Pitch"></canvas><label class="ptog" id="antBox" hidden><input type="checkbox" id="antT" role="switch"> Expecting the punish</label></div>
+    <div class="pitch"><canvas id="cv" aria-label="Pitch"></canvas></div>
     <div class="ctl">
       <button class="go" id="go">Play</button><button id="restart">Restart</button>
       <label for="seed">Run <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
       <label for="spd">Speed <select id="spd"><option value="0.5">½×</option><option value="1" selected>1×</option></select></label>
       <span class="clock" id="clock">0.0 s</span>
     </div>
+    <div class="more" id="moreBox"><h3 class="morehd">More options</h3><div id="moreSlot"></div>
+      <div class="gp" id="gpBox" hidden><span class="pkl">Gameplay</span><label><input type="checkbox" id="antC"> Their defence expects the punish (conditioned)</label></div></div>
   </section>
   <aside class="side">
     <h2 id="dname"></h2><p class="what" id="dwhat"></p>
@@ -220,42 +224,50 @@ let SHOW = null, DEFV = false, mm = null; // DEFV: the defensive view (our defen
 // The defensive view puts our defence first and calls the attack theirs; on the pitch, orange is then the defence.
 function viewOrder() {
   const pk = document.querySelector('.picker'), a = $('pAttBox'), d = $('pDefBox');
-  if (DEFV) pk.insertBefore(d, a); else pk.insertBefore(a, d);
+  // Only the relevant options on top (ours); the other side's options go below the pitch, in More options (Pete, 15 Dec 2026).
+  const slot = $('moreSlot'); if (DEFV) { pk.appendChild(d); slot.appendChild(a); } else { pk.appendChild(a); slot.appendChild(d); }
   $('attLbl').textContent = DEFV ? 'Their attack' : 'Attack'; $('defLbl').textContent = DEFV ? 'Our defence' : 'Defence';
 }
 const ESCN = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const NRUNS = (MATRIX && MATRIX.n) || 8;
 // Every defence variant of a kind, and every attack variant on the shown platforms that meets that kind of defence.
-const defVariants = dk => (DEFENCE[dk] || []).flatMap(Dp => Dp.variants.map(Dv => ({ Dp, Dv }))).filter(x => MATRIX && Object.values(MATRIX.r).some(r => x.Dv.id in r));
+const defVariants = dk => (DEFENCE[dk] || []).flatMap(Dp => Dp.variants.map(Dv => ({ Dp, Dv }))).filter(x => MATRIX && Object.values(MATRIX.r).some(r => x.Dv.id in r || (x.Dv.id + '+punish') in r));
 const attVariants = dk => shown().filter(P => (P.def || null) && P.plays.some(Q => (Q.def || P.def) === dk)).flatMap(P => P.plays.filter(Q => (Q.def || P.def) === dk).flatMap(Q => Q.variants.map(V => ({ P, Q, V, key: `${P.id}/${Q.id}/${V.id}` }))));
 const pname = x => (x.P.view === 'line' ? x.P.name + ' ' : '') + x.Q.name + (x.Q.variants.length > 1 && x.V.name !== x.Q.name ? ': ' + x.V.name : '');
 const dname = x => x.Dp.variants.length > 1 ? x.Dp.name + ' (' + x.Dv.name.toLowerCase() + ')' : x.Dp.name;
 const ruleT = id => RULES && RULES[id] ? RULES[id].title : null;
 // Strong against / weak against (Pete, 15 Dec 2026), from the engine's results (tools/matrix.mjs: every play against every defence, NRUNS runs).
+// Columns of the results: each defence, and for line defences the same defence expecting the punish ('<id>+punish').
+const colOf = (Dv, ant) => Dv.id + (ant === 'punish' ? '+punish' : '');
+const defCols = (dk, r) => defVariants(dk).flatMap(x => [{ ...x, ant: 'none' }, { ...x, ant: 'punish' }]).filter(x => r && colOf(x.Dv, x.ant) in r);
+const dlabel = x => dname(x) + (x.ant === 'punish' ? ', expecting the punish' : '');
 function strongWeak(which) {
   const key = `${sel.plat}/${sel.play}/${sel.vr}`, cur = drill && drill.dk;
   if (!DEFV) {
     const r = MATRIX && MATRIX.r[key]; if (!r) return;
-    const opts = defVariants(cur).filter(x => x.Dv.id in r).sort((a, b) => which === 's' ? r[b.Dv.id] - r[a.Dv.id] : r[a.Dv.id] - r[b.Dv.id]);
-    if (!opts.length) return; sel.pol = opts[0].Dp.id; sel.dv = opts[0].Dv.id;
+    // Strong against: the defence it scores most against; weak against: the one that stops it, conditioned where that is
+    // what stops it (a defence expecting the punish).
+    const opts = defCols(cur, r).sort((a, b) => which === 's' ? r[colOf(b.Dv, b.ant)] - r[colOf(a.Dv, a.ant)] : r[colOf(a.Dv, a.ant)] - r[colOf(b.Dv, b.ant)]);
+    if (!opts.length) return; sel.pol = opts[0].Dp.id; sel.dv = opts[0].Dv.id; sel.ant = opts[0].ant;
   } else {
-    const opts = attVariants(cur).filter(x => MATRIX && MATRIX.r[x.key] && sel.dv in MATRIX.r[x.key]).sort((a, b) => which === 's' ? MATRIX.r[a.key][sel.dv] - MATRIX.r[b.key][sel.dv] : MATRIX.r[b.key][sel.dv] - MATRIX.r[a.key][sel.dv]);
+    const col = colOf({ id: sel.dv }, sel.ant);
+    const opts = attVariants(cur).filter(x => MATRIX && MATRIX.r[x.key] && col in MATRIX.r[x.key]).sort((a, b) => which === 's' ? MATRIX.r[a.key][col] - MATRIX.r[b.key][col] : MATRIX.r[b.key][col] - MATRIX.r[a.key][col]);
     if (!opts.length) return; sel.plat = opts[0].P.id; sel.play = opts[0].Q.id; sel.vr = opts[0].V.id;
   }
   mm = which; pick(); load();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (!b || !$('mmBox').contains(b)) return; strongWeak(b.dataset.mm); });
 function mmText(P, Q, V, Dp, Dv, dk) {
-  const box = $('mmBox'), key = `${P.id}/${Q.id}/${V.id}`, r = MATRIX && MATRIX.r[key];
-  box.hidden = !Dv || !r || !(Dv.id in r);
+  const box = $('mmBox'), key = `${P.id}/${Q.id}/${V.id}`, r = MATRIX && MATRIX.r[key], col = Dv ? colOf(Dv, sel.ant) : null;
+  box.hidden = !Dv || !r || !(col in r);
   box.querySelectorAll('[data-mm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mm === mm)));
   if (box.hidden) return;
-  const n = r[Dv.id];
+  const n = r[col];
   if (!DEFV) {
-    const all = defVariants(dk).filter(x => x.Dv.id in r), best = [...all].sort((a, b) => r[b.Dv.id] - r[a.Dv.id])[0], worst = [...all].sort((a, b) => r[a.Dv.id] - r[b.Dv.id])[0];
-    $('mmTxt').innerHTML = `Scores in <b>${n} of ${NRUNS}</b> runs against this defence. Strong against <b>${ESCN(dname(best))}</b> (${r[best.Dv.id]} of ${NRUNS}); weak against <b>${ESCN(dname(worst))}</b> (${r[worst.Dv.id]} of ${NRUNS}).`;
+    const all = defCols(dk, r), v = x => r[colOf(x.Dv, x.ant)], best = [...all].sort((a, b) => v(b) - v(a))[0], worst = [...all].sort((a, b) => v(a) - v(b))[0];
+    $('mmTxt').innerHTML = `Scores in <b>${n} of ${NRUNS}</b> runs against this defence. Strong against <b>${ESCN(dlabel(best))}</b> (${v(best)} of ${NRUNS}); weak against <b>${ESCN(dlabel(worst))}</b> (${v(worst)} of ${NRUNS}).`;
   } else {
-    const all = attVariants(dk).filter(x => MATRIX.r[x.key] && Dv.id in MATRIX.r[x.key]), t = x => MATRIX.r[x.key][Dv.id];
+    const all = attVariants(dk).filter(x => MATRIX.r[x.key] && col in MATRIX.r[x.key]), t = x => MATRIX.r[x.key][col];
     const best = [...all].sort((a, b) => t(a) - t(b))[0], worst = [...all].sort((a, b) => t(b) - t(a))[0];
     $('mmTxt').innerHTML = `Their play scores in <b>${n} of ${NRUNS}</b> runs against us. Strong against <b>${ESCN(pname(best))}</b> (${t(best)} of ${NRUNS}); weak against <b>${ESCN(pname(worst))}</b> (${t(worst)} of ${NRUNS}).`;
   }
@@ -274,13 +286,13 @@ function renderNotes(P, Q, V, Dp, Dv, dk) {
   if (!DEFV) {
     h += `<h3>Coaching</h3>`;
     if (N) h += `<p>${ESCN(N.idea)}</p>` + fold('Decision making, in order', lis(N.reads, 'ol'), true) + fold('Cues', lis(N.cues)) + fold('Rules it is played by', ruleList(N.rules));
-    if (r) h += fold('Against each defence (engine, ' + NRUNS + ' runs)', '<div class="mx">' + defVariants(dk).filter(x => x.Dv.id in r).sort((a, b) => r[b.Dv.id] - r[a.Dv.id]).map(x => `<span>${ESCN(dname(x))}</span><span>${r[x.Dv.id]} of ${NRUNS}</span>`).join('') + '</div>');
+    if (r) h += fold('Against each defence (engine, ' + NRUNS + ' runs)', '<div class="mx">' + defCols(dk, r).sort((a, b) => r[colOf(b.Dv, b.ant)] - r[colOf(a.Dv, a.ant)]).map(x => `<span>${ESCN(dlabel(x))}</span><span>${r[colOf(x.Dv, x.ant)]} of ${NRUNS}</span>`).join('') + '</div>');
     const R0 = N && RS && RS[N.old]; if (R0) h += fold('Research and video', `<p>${R0.lead}</p>` + (R0.def ? '<p><b>What the defence does</b></p><ul>' + R0.def.map(x => `<li>${x}</li>`).join('') + '</ul>' : '') + (R0.how ? '<p><b>Exploiting the space</b></p><ul>' + R0.how.map(x => `<li>${x}</li>`).join('') + '</ul>' : '') + (R0.opts ? '<p><b>Options</b></p><ul>' + R0.opts.map(x => `<li>${x}</li>`).join('') + '</ul>' : '') + src(R0));
   } else {
     h += `<h3>Defending this</h3>`;
     if (DN) h += `<p>${ESCN(DN.idea)}</p>` + fold('Our decision making', lis(DN.reads, 'ol'), true) + (DN.roles && DN.roles.length ? fold('Roles on each touch', lis(DN.roles)) : '') + fold('Rules it is played by', ruleList(DN.rules));
     if (N) h += fold('What their attack wants', `<p>${ESCN(N.idea)}</p>` + lis(N.reads, 'ol'));
-    if (Dv) { const all = attVariants(dk).filter(x => MATRIX.r[x.key] && Dv.id in MATRIX.r[x.key]); if (all.length) h += fold('Against each of their plays (engine, ' + NRUNS + ' runs: their tries)', '<div class="mx">' + all.sort((a, b) => MATRIX.r[a.key][Dv.id] - MATRIX.r[b.key][Dv.id]).map(x => `<span>${ESCN(pname(x))}</span><span>${MATRIX.r[x.key][Dv.id]} of ${NRUNS}</span>`).join('') + '</div>'); }
+    if (Dv) { const col = colOf(Dv, sel.ant), all = attVariants(dk).filter(x => MATRIX.r[x.key] && col in MATRIX.r[x.key]); if (all.length) h += fold('Against each of their plays (engine, ' + NRUNS + ' runs: their tries)', '<div class="mx">' + all.sort((a, b) => MATRIX.r[a.key][col] - MATRIX.r[b.key][col]).map(x => `<span>${ESCN(pname(x))}</span><span>${MATRIX.r[x.key][col]} of ${NRUNS}</span>`).join('') + '</div>'); }
     const R0 = N && RS && RS[N.old]; if (R0 && R0.def) h += fold('How to stop it (research)', '<ul>' + R0.def.map(x => `<li>${x}</li>`).join('') + '</ul>' + src(R0));
   }
   const nk = (DEFV ? 'def-' : '') + ((N && N.old) || ('eng-' + key.replace(/\//g, '-')));
@@ -305,8 +317,8 @@ function pick() {
   row('pPlat', AT, P.id, 'plat'); row('pPlay', P.plays, Q.id, 'play'); row('pVar', Q.variants, V.id, 'vr');
   $('pDefBox').hidden = !Dp; if (Dp) { row('pPol', D, Dp.id, 'pol'); row('pDvar', Dp.variants, Dv.id, 'dv'); }
   const canLine = !!Dv && MIDSYS.includes(Dv.id); if (canLine) { if (!LINEDEF.some(x => x.id === sel.ld)) sel.ld = 'shut'; row('pLine', LINEDEF, sel.ld, 'ld'); $('pLine').hidden = false; } else $('pLine').hidden = true;
-  const canAnt = dk === 'line'; if (!canAnt) sel.ant = 'none'; if (canAnt) row('pAnt', ANTS, sel.ant, 'ant'); else $('pAnt').hidden = true;
-  $('antBox').hidden = !canAnt; $('antT').checked = sel.ant === 'punish';
+  const canAnt = dk === 'line'; if (!canAnt) sel.ant = 'none';
+  $('gpBox').hidden = !canAnt; $('antC').checked = sel.ant === 'punish';
   try { localStorage.setItem('labsel', JSON.stringify(sel)); } catch (e) {}
   mmText(P, Q, V, Dp, Dv, dk); renderNotes(P, Q, V, Dp, Dv, dk);
   const dname = Dv ? (Dp.variants.length > 1 ? Dp.name + ' (' + Dv.name.toLowerCase() + ')' : Dp.name) + (sel.ant === 'punish' ? ', expecting the punish' : '') + (canLine ? ', then ' + LINEDEF.find(x => x.id === sel.ld).name.slice(6) + ' inside 12 m' : '') : '';
@@ -317,7 +329,7 @@ function pick() {
 document.querySelector('.picker').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, id = b.dataset.id;
   if (k === 'plat') { sel.plat = id; sel.play = sel.vr = null; } else if (k === 'play') { sel.play = id; sel.vr = null; } else if (k === 'vr') sel.vr = id; else if (k === 'pol') { sel.pol = id; sel.dv = null; } else if (k === 'ant') sel.ant = id; else if (k === 'ld') sel.ld = id; else sel.dv = id;
   mm = null; pick(); load(); };
-$('antT').onchange = () => { sel.ant = $('antT').checked ? 'punish' : 'none'; pick(); load(); };
+$('antC').onchange = () => { sel.ant = $('antC').checked ? 'punish' : 'none'; mm = null; pick(); load(); };
 window.engSection = (ids, o = {}) => { SHOW = ids && ids.length ? ids : null; DEFV = !!o.def; mm = null; viewOrder(); if (W) setPlay(false); pick(); load(); };
 window.engStop = () => { if (W) setPlay(false); };
 window.engShow = id => { // an old playbook id such as '32-short', '33-backdoor-step', 'tap-taxi'
@@ -328,7 +340,7 @@ window.engShow = id => { // an old playbook id such as '32-short', '33-backdoor-
   sel.plat = P.id; sel.play = Q.id; sel.vr = V.id; pick(); load(); return true;
 };
 if (window.__engPending) { const pd = window.__engPending; window.__engPending = null; SHOW = pd.ids; DEFV = !!pd.def; viewOrder(); if (pd.show) window.engShow(pd.show); }
-pick();
+viewOrder(); pick();
 function load() {
   W = runScenario(drill.make, +$('seed').value, drill.view === 'drill' ? 12 : 40, true);
   const dr = drill.view === 'drive', line = drill.view === 'line'; Y0 = dr || line ? -8 : -2; Y1 = dr ? 78 : line ? 30 : 34; cv.parentElement.style.aspectRatio = `${X1 - X0}/${Y1 - Y0}`; size();
