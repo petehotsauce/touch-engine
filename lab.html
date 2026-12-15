@@ -458,8 +458,9 @@ function draw() {
   if (OPT.tele && drill.view !== 'drill') {
     const nt = W.events.find(e => (e.k === 'touch' || e.k === 'try' || e.k === 'turnover') && e.t > T + 0.01), tEnd = nt ? nt.t : (W.frames[W.frames.length - 1].t);
     const got = W.events.filter(e => (e.k === 'catch' || e.k === 'pick') && e.t > T && e.t <= tEnd);
-    const runners = []; const cur = W.events.filter(e => (e.k === 'catch' || e.k === 'pick') && e.t <= T).pop();
-    if (cur && !(nt && nt.k === 'touch' && nt.t - T > 6)) runners.push({ who: cur.who, t: null });
+    const runners = []; let cur = W.events.filter(e => (e.k === 'catch' || e.k === 'pick') && e.t <= T).pop();
+    if (!cur) { const nx = W.events.find(e => (e.k === 'pass' || e.k === 'touch') && e.t > T); if (nx) cur = { who: nx.k === 'pass' ? nx.from : nx.who }; } // the man who starts with it
+    if (cur && f.P[cur.who] && !(nt && nt.k === 'touch' && nt.t - T > 6)) runners.push({ who: cur.who, t: null });
     for (const e of got) runners.push({ who: e.who, t: e.t });
     const seen = new Set();
     for (const r of runners) {
@@ -531,7 +532,7 @@ $('go').onclick = () => setPlay(!playing);
 $('bigplay').onclick = () => setPlay(true);
 $('restart').onclick = () => { ft = 0; draw(); setPlay(true); };
 $('spdb').onclick = e => { SPEED = SPEED === 1 ? 0.5 : SPEED === 0.5 ? 2 : 1; e.currentTarget.textContent = (SPEED === 0.5 ? '½' : SPEED) + '×'; };
-$('scrub').oninput = e => { setPlay(false); ft = Math.round(+e.target.value / 1000 * (W.frames.length - 1)); draw(); };
+$('scrub').oninput = e => { const v = +e.target.value; ft = Math.round(v / 1000 * (W.frames.length - 1)); setPlay(false); };
 cv.addEventListener('click', () => { if (playing) setPlay(false); });
 $('seed').onchange = load;
 const ro = new ResizeObserver(size); ro.observe(cv);
