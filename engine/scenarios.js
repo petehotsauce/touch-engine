@@ -87,7 +87,13 @@ const wingWidth = (brain, play) => (W, me) => {
   // The man inside him: our nearest player infield of him.
   const inside = W.A.map(id => W.P[id]).filter(a => a !== me && side * (me.p[0] - a.p[0]) > 0).sort((a, b) => side * (b.p[0] - a.p[0]))[0];
   if (!opp || !inside || (c && c.id === inside.id) || air === inside.id) return out;
-  const lim = clamp(opp.p[0] + side * (g.outside_m ?? 1), 2, 48);
+  // In the attacking third only (Pete, 15 Dec 2026): the line plays are always there; a tap-off or drive gets there later.
+  const by = c ? c.p[1] : W.ball.pos ? W.ball.pos[1] : W.ruck ? W.ruck.mark[1] : 99;
+  if (by > (g.third_m ?? 23.3)) return out;
+  // Their winger too far infield (Pete, 15 Dec 2026: the wings bunched): then he doesn't follow him in; he holds his
+  // width, within band_m of the touchline.
+  const edge = side < 0 ? (g.band_m ?? 8) : 50 - (g.band_m ?? 8);
+  const lim = clamp(side < 0 ? Math.min(opp.p[0] - (g.outside_m ?? 1), edge) : Math.max(opp.p[0] + (g.outside_m ?? 1), edge), 2, 48);
   if (side * (me.p[0] - lim) >= 0 && side * (out.vx || 0) >= -0.1) return out;           // already wide enough
   const vx = clamp((lim - me.p[0]) * (g.k ?? 3), -(g.max_ms ?? 6), g.max_ms ?? 6);
   return side * (me.p[0] - lim) < 0 ? { ...out, vx } : { ...out, vx: side > 0 ? Math.max(out.vx || 0, 0) : Math.min(out.vx || 0, 0) };
@@ -150,7 +156,7 @@ export const tapOff = (seed = 1, { system = 'wave', y = 35, play = 'taxi', finis
   const brain = { taxi, fubar }[play] || taxi, carrier = 'RM';
   let pos = Object.fromEntries(Object.keys(std).map((id, i) => ['d' + id, [std[id] - Math.sign(std[id] - 25) * 1.5 + j(i + 20), y - 10]]));
   const W = createWorld({ seed, onY: y - 10, ball: carrier, players: [
-    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain })),
+    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain: wingWidth(brain, play) })),
     ...Object.keys(std).map(id => ({ id: 'd' + id, team: 'D', p: pos['d' + id], brain: SYSTEMS[system].make() })),
   ] });
   W.finish = finish; // Taxi: the line move it finishes on (Pete, 15 Dec 2026)
