@@ -224,15 +224,44 @@ export function tram(W, me) {
   }
   if (c && c.id === id) {
     if (T.mode === 'tram' && id === T.link) {
-      const sd = T.side, theirLink = W.P[sd > 0 ? 'dRL' : 'dLL'], theirMid = W.P[sd > 0 ? 'dRM' : 'dLM'];
-      return readAndPlay(W, me, { options: [T.half, T.through], optionsBy: { [theirLink.id]: [T.half], [theirMid.id]: [T.through] }, prefer: () => [(theirLink.p[0] + theirMid.p[0]) / 2, Math.min(theirLink.p[1], theirMid.p[1]) - 2.5] });
+      // Jon's tram line, as Pete reads it (15 Dec 2026): the link holds his width and runs straight at his opposite man's
+      // inside shoulder. Their link comes in on him: pop to the wrapper. Their link swims off to the wrapper: attack the
+      // hole himself. Their shooting middle (the one up in the piston, not the toucher) comes across hard: slip the inside
+      // ball to the dumper, who held a little wide on the inside. Either way he angles back infield at the middle in
+      // the pocket (their retreating toucher), so the next touch is in the middle and the drive can go to arrows.
+      const sd = T.side, theirLink = W.P[sd > 0 ? 'dRL' : 'dLL'], tch = W.P[W.ruck && W.ruck.toucher];
+      const mids = ['dLM', 'dRM'].map(q => W.P[q]), shooter = mids.filter(q => q !== tch).sort((a, b) => Math.abs(a.p[0] - me.p[0]) - Math.abs(b.p[0] - me.p[0]))[0] || W.P[sd > 0 ? 'dRM' : 'dLM'];
+      const inS = -sd, pocket = tch || shooter;
+      const prefer = () => len(theirLink.p[0] - me.p[0], theirLink.p[1] - me.p[1]) > (S.angle_in_m ?? 4) && !me.mem.angled
+        ? [theirLink.p[0] + inS * (S.shoulder_m ?? 0.5), theirLink.p[1]]
+        : (me.mem.angled = true, [pocket.p[0] + sd * 0.5, pocket.p[1] - 1]);
+      const wr = W.P[T.half], wrapped = sd * (wr.p[0] - me.p[0]) > (S.wrapped_m ?? 1.5); // the wrapper is only an option once he is round, on the outside
+      const opts = wrapped ? [T.half, T.through] : [T.through];
+      // His line is the play's, not a bounce or stretch: straight at the shoulder, then in at the pocket, flat out.
+      const arc = (W2, m2) => { const [tx, ty] = prefer(), dx = tx - m2.p[0], dy = Math.min(-2, ty - m2.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
+      return readAndPlay(W, me, { options: opts, optionsBy: { [theirLink.id]: wrapped ? [T.half] : [], [shooter.id]: [T.through] }, prefer, arc });
     }
     if (T.mode === '33' && id === T.through) return readAndPlay(W, me, { options: [T.half], prefer: () => [25, me.p[1] - 10] });
     return readAndPlay(W, me, { options: DRIVERS.filter(x => x !== id) });
   }
   // The wrapper: round behind the link to his outside.
-  if (c && T.mode === 'tram' && id === T.half && c.id === T.link) return support(W, me, c, [T.side * (S.wrap_side_m ?? 3), S.wrap_depth_m ?? 1.5]);
-  if (c && T.mode === 'tram' && id === T.through && c.id === T.link) return support(W, me, c, [-T.side * (S.through_side_m ?? 3), S.through_depth_m ?? 2]);
+  // The wrapper and the inside man go as soon as the ball is out to the link (in the air too), flat out: the wrapper round
+  // behind him to his outside, the dumper a little wide on his inside (Jon's tram lines: the runner's three options).
+  // The man the pass is going to runs onto it, flat out up his line (he was stopping dead while it was in the air).
+  if (W.ball.state === 'air' && W.ball.flight.to === id && T.mode === 'tram') return { vx: clamp(((W._trLane && W._trLane[id]) ?? me.p[0]) - me.p[0], -2, 2), vy: -PHY.vmax };
+  const lk = W.P[T.link], toLink = T.mode === 'tram' && ((c && c.id === T.link) || (W.ball.state === 'air' && W.ball.flight.to === T.link));
+  if (toLink && id === T.half) {
+    const ref = c ? lk.p : W.ball.flight.p1, ox = ref[0] + T.side * (S.wrap_side_m ?? 3), oy = ref[1] + (S.wrap_depth_m ?? 1.5);
+    const outside = T.side * (me.p[0] - ref[0]) > 1;
+    const [tx, ty] = outside ? [ox, oy] : [ref[0] + T.side * 0.5, Math.max(oy, ref[1] + 2.5)]; // round the back first
+    const dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d * 3 + 3);
+    return { vx: dx / d * sp + (c ? c.v[0] * 0.5 : 0), vy: dy / d * sp + (c ? Math.min(0, c.v[1]) * 0.8 : 0) };
+  }
+  if (toLink && id === T.through) {
+    const ref = c ? lk.p : W.ball.flight.p1, tx = ref[0] - T.side * (S.inside_side_m ?? 3.5), ty = ref[1] + (S.through_depth_m ?? 1.5);
+    const dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d * 3 + 3);
+    return { vx: dx / d * sp + (c ? c.v[0] * 0.5 : 0), vy: dy / d * sp + (c ? Math.min(0, c.v[1]) * 0.8 : 0) };
+  }
   // The far link stays on his tram line, running up it level with the play and deep enough for a legal long ball:
   // when the other side breaks the line he is the man out wide to finish.
   if (c && T.mode === 'tram' && (id === 'LL' || id === 'RL') && W._trLane) { const ty = c.p[1] + Math.max(S.link_depth_m ?? 2.5, passDepth(c, W._trLane[id] - c.p[0])); return { vx: clamp((W._trLane[id] - me.p[0]) * 1.5, -4, 4), vy: clamp((ty - me.p[1]) * 2 + Math.min(0, c.v[1]), -PHY.vmax, 3) }; }
