@@ -21,7 +21,7 @@ export const SYSTEMS = {
   // Corner-hold (D-HOLD-01): toucher pulls his corner; the open side hold in the gaps.
   hold: { name: 'Corner–hold', make: () => setDefence({ cover: S('D-HOLD-01').cover ?? 'mid' }) },
   // Corner-shut (D-SHUT-01): toucher pulls his corner; the open side get onside, then shut in on the man inside their own.
-  shut: { name: 'Corner–shut', make: () => setDefence({ shut: true, gap: S('D-SHUT-01').gap ?? 0.2, cover: S('D-SHUT-01').cover ?? 'link', shutPace: S('D-SHUT-01').shut_pace_ms ?? 3 }) },
+  shut: { name: 'Corner–shut', make: () => setDefence({ shut: true, gap: S('D-SHUT-01').gap ?? 0.2, cover: S('D-SHUT-01').cover ?? 'link', shutPace: S('D-SHUT-01').shut_pace_ms ?? 3, shutPaces: S('D-SHUT-01').shut_paces_ms ?? [2.5, 3.5, 8] }) },
   // Squeeze (D-SQUEEZE-01): nobody pulls a corner; the long side each take the man inside their own; the far winger is free.
   squeeze: { name: 'Squeeze', make: () => setDefence({ shut: true, corner: 0, gap: S('D-SQUEEZE-01').gap ?? 0.2, cover: S('D-SQUEEZE-01').cover ?? 'both' }) },
 

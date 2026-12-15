@@ -4,7 +4,7 @@ tier: defence
 title: "Corner–shut (core line policy)"
 fit_ref: null
 scope: { phases: [line], roles: [defence], defences: [D-SHUT-01] }
-settings: { gap: 0.2, cover: link, shut_pace_ms: 3 }
+settings: { gap: 0.2, cover: link, shut_pace_ms: 3, shut_paces_ms: [2.5, 3.5, 8] }
 exceptions: []
 tests: []
 source: "Lions policy library (playbook); Pete, 14 Dec 2026: four core line policies with variants"
@@ -20,3 +20,5 @@ Toucher pulls a corner towards the short side. Short side hold their man. Open s
 **Cover (Pete, 14 Dec 2026; mapping Claude's first guess):** as the ball is lifted, the touching-side link shuts in on the space behind the (assumed beaten) toucher.
 
 **How hard the shut comes (Pete, 15 Dec 2026):** the shutting middle steps up and in but doesn't shoot hard; his pace across is capped at 3 m/s (shut_pace_ms). That leaves a window for a quick release, or for the runner to get outside him. England Touch's Corner/Shut policy is harder: the long side "leave the attacker they were defending and blitz their inside defender's man" (englandtouch.org.uk, Corner and Shut defence policy). Set shut_pace_ms to null for that version.
+
+**Varying the intensity (Pete, 15 Dec 2026):** the defence doesn't shut the same way every time. At each ruck it picks one of three, equally often: hold off (2.5 m/s across), step in (3.5 m/s) or blitz (flat out, England Touch's version). Each gives the attack a different chance: holding off opens the outside; blitzing hard triggers the quick release, a pop over the runner's outside shoulder to the wrapper. The lab shows which it picked.

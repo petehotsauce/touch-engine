@@ -720,7 +720,12 @@
   "settings": {
    "gap": 0.2,
    "cover": "link",
-   "shut_pace_ms": 3
+   "shut_pace_ms": 3,
+   "shut_paces_ms": [
+    2.5,
+    3.5,
+    8
+   ]
   }
  },
  "D-SQUEEZE-01": {
