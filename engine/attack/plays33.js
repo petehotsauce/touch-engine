@@ -74,6 +74,15 @@ function backdoor(W, me, play = 'backdoor') {
   if (!W.ruck.half) W.ruck.half = 'LM';
   const m = W.ruck.mark, tch = P[W.ruck.toucher] || dRM, ground = W.ball.state === 'ground', bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
   if (ground && id === 'LM') return to(me, bx, by + 0.3, PHY.vmax, 4);
+  // Jon: the dumper takes the touch and steps infield, towards their other middle (not out to the backdoor side).
+  // In the fake and the X he bounces out hard to that side (Pete, 15 Dec 2026): he is the open-side option against a
+  // cornering defence when the half turns back.
+  if (id === 'RM' && !scoop && W.ball.who !== 'RM' && !(car && car.id === 'LL') && !(fake && car && car.id !== 'LM')) {
+    const inDir = -side; // infield: away from the backdoor side, towards their other middle's side
+    if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, PHY.vmax, 4);
+    if (fake) { const lm = P.LM, tx = Math.min(m[0] + inDir * (S.fake_bounce_m ?? 7), (car ? car.p[0] : lm.p[0]) + inDir * (S.fake_out_m ?? 3)); return to(me, tx, (car ? car.p[1] : m[1]) + (S.fake_depth_m ?? 1.2), S.fake_bounce_ms ?? 7, 3); }
+    return runAt(me, m[0] + inDir * (S.bd_step_in_m ?? 3), m[1] - 0.5, S.bd_step_in_ms ?? 5);
+  }
   if (ground && id === 'RM') return dumperClear(W, me); // C-DUMP-03
   // Jon's variants off the same set-up. The scoop (B-SCOOP-01): the half picks it up and runs, outside the toucher first,
   // then back inside if the toucher pulls his corner. The backdoor fake: the half shows the pass to the backdoor runner,
@@ -83,7 +92,7 @@ function backdoor(W, me, play = 'backdoor') {
     if (scoop) return readAndPlay(W, me, { options: ['RL', 'RW', 'RM', 'LL'], prefer: () => [tch.p[0] + 1.5, tch.p[1] - 1], attackFirst: true });
     if (me.mem.fakeT == null) me.mem.fakeT = W.t;
     if (W.t - me.mem.fakeT < (S.fake_show_s ?? 0.35)) return { vx: 1, vy: -1.5, face: 0 }; // shows the pass to the runner
-    return readAndPlay(W, me, { options: xline ? ['LL', 'RM', 'LW'] : ['RM', 'LW', 'LL'], prefer: () => [P.dLL.p[0] + 1, P.dLL.p[1] - 1] });
+    return readAndPlay(W, me, { options: xline ? ['LL', 'RM', 'LW'] : ['RM', 'LW', 'LL'], prefer: () => [P.dLL.p[0] + 1, P.dLL.p[1] - 1], attackFirst: true });
   }
   if (fake && car && car.id === 'LM' && !ground) {
     if (xline && id === 'LL') return support(W, me, car, [-(S.x_inside_m ?? 2), S.x_depth_m ?? 1.5]); // curves in behind the scooper
@@ -102,6 +111,10 @@ function backdoor(W, me, play = 'backdoor') {
   if (W.half === id && W.ball.who === id) { const ll = P.LL, on = ll.mem.tookOff && ll.p[1] >= me.p[1] + 0.3 && len(ll.p[0] - me.p[0], ll.p[1] - me.p[1]) < 5 && ll.v[0] > 2; if (me.mem.pickT == null) me.mem.pickT = W.t; if (!on && W.t - me.mem.pickT < (S.bd_half_wait_s ?? 1.0)) return { vx: 0, vy: -0.5, face: -Math.PI / 2 }; if (ll.p[1] >= me.p[1] + 0.3) return { vx: 0, vy: -0.5, pass: 'LL' }; return readAndPlay(W, me, { options: ['LL', 'RM', 'RL', 'LW'] }); } // waits for the sweeper; never a forward ball
   if (car && car.id === 'LL') {
     if (id === 'LL') return readAndPlay(W, me, { options: ['RL', 'RW', 'RM', 'LM'], arc: sweepArc(tch, side), attackFirst: true }); // the sweeper attacks the line first
+    // Pete and Jon (15 Dec 2026): the half chases on the inside of the sweeper; the dumper has stepped infield (towards
+    // their other middle) and is the deeper inside option. Neither goes wider than the backdoor runner.
+    if (id === 'LM') return support(W, me, car, [-side * (S.bd_half_inside_m ?? 2), S.bd_half_depth_m ?? 1.5]);
+    if (id === 'RM') return support(W, me, car, [-side * (S.bd_dumper_inside_m ?? 4.5), S.bd_dumper_depth_m ?? 2.5]);
     return outsideDeep(W, me, car, side);
   }
   if (car && car.id === id) return readAndPlay(W, me, { options: ['LL', 'LW', 'RL', 'RW', 'RM', 'LM'].filter(x => x !== id) });

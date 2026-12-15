@@ -355,7 +355,7 @@
    "range_m": 8,
    "first_on_m": 2,
    "middle_m": 12,
-   "slip_depth_m": 3,
+   "slip_depth_m": 2,
    "first_engaged_m": 4,
    "inside_m": 0.8,
    "off_m": 3
