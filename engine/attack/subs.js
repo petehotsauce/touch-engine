@@ -51,7 +51,7 @@ const MOVES = {
     // far middle, the first runner, bounces out round their toucher after the touch to check their defence, and subs
     // once the near link has his touch.
     { passes: { RL: { to: 'RM', when: 'now' } }, carry: { RM: gap('dRM', 'dRL', 0.35) }, half: 'RL', prep: { LM: 'shortBounce', RW: 'wide' } },
-    { passes: { RL: { to: 'LM', when: 'hold', hold: 0.6 }, LM: { to: 'LL', when: 'draw' } }, carry: { LM: gap('dLM', 'dLL', 0.6), LL: gap('dLW', 'dLL', 0.65) }, half: 'LM', prep: { LM: 'shortBounce', RM: 'bounceOut', RL: 'sweep', RW: 'wide', LW: 'wide' }, subOnTouch: true },
+    { passes: { RL: { to: 'LM', when: 'hold', hold: 0.6 }, LM: { to: 'LL', when: 'draw' } }, carry: { LM: gap('dLM', 'dLL', 0.6), LL: gap('dLW', 'dLL', 0.65) }, half: 'LM', prep: { LM: 'shortBounce', RM: 'bounceOut', RL: 'sweep', RW: 'wide', LW: 'wide', LL: 'checkWide' }, subOnTouch: true },
     { subNow: ['RM'], passes: { LM: { to: 'RL', when: 'sweep' }, RL: { to: 'LW', when: 'shooter' } }, carry: { RL: gap('dLW', 'dLL', 0.5), LW: boxLane(4) }, half: 'LW', halfIf: { LW: 'RL' }, subOnPass: ['LM'], prep: { RW: 'wide' }, subOnTouch: true },
     { subOnTouch: true }] },
   'out-cascade-hands': { ball: 'RL', set: 'far', phases: [
@@ -165,6 +165,10 @@ function place(W, me, PH, NX, c) {
     const g = PH.carry && PH.carry[id] ? PH.carry[id](W, me) : [bx - 8, by]; return runAt(me, Math.min(g[0], me.p[0] - 1), by + 1.5, PHY.vmax); }
   // the dumper bounces out round the outside of their toucher (away from our box) to check their defence
   if (prep === 'bounceOut') { const t = W.ruck && W.P[W.ruck.toucher]; return toward(me, clamp((t ? t.p[0] : bx) + 3.5, 3, 48), by + 1, 5); }
+  // checks his run (Pete, 15 Dec 2026, the Long): holds his width outside their link, a little deeper, until the pass
+  // comes, instead of drifting infield onto the man passing to him; then on at pace (the catch is the world's)
+  if (prep === 'checkWide' && W.ball.who !== id) { const ln = Math.min(me.lane ?? 13, P.dLL.p[0] - 3), hold = holder && holder.id === 'LM' ? 2 : 3;
+    return toward(me, clamp(Math.min(ln, (holder ? holder.p[0] : bx) - 5), 3, 48), Math.max(by, holder ? holder.p[1] : by) + hold, 3); }
   if (prep === 'inside' && holder) return toward(me, holder.p[0] + 3, holder.p[1] + 2, 4);   // trailing on the carrier's inside (towards the middle)
   if (prep === 'wrap' && holder) return toward(me, holder.p[0] - 2.5, holder.p[1] + 1.5, 4);  // round the outside, towards our box
   if (prep === 'middle') return toward(me, 25, by + 3, 3);                                     // the offload option in the middle
