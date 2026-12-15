@@ -20,7 +20,7 @@ const CORNER = R['C-DEF-CORNER-01'].settings;         // C-DEF-CORNER-01 (releas
  * ball: id of the attacker holding the ball at the start.
  * onY: the defence's onside line at the start (e.g. 10 m from a tap).
  */
-export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTouch = false }) {
+export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTouch = false, bench = null }) {
   let x = (seed * 2654435761) >>> 0 || 1;
   const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
   const W = {
@@ -32,12 +32,19 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
     half: null,               // id of the dummy half while he has the ball
     log(k, o = {}) { this.events.push({ t: +this.t.toFixed(2), k, ...o }); if (k === 'dummy' && this.P[o.who]) this._dummy = { t: this.t, p: this.P[o.who].p.slice() }; },
   };
+  // L-SUB-01 (Pete, 15 Dec 2026): eight subs a side in the interchange boxes (ours on the left, beside halfway; theirs on
+  // the right). Each player wears a number; the roles (LW..RW) stay, the man playing one changes when he subs.
+  W.box = { A: { x0: -6, x1: -1, y0: 25, y1: 45, out: -1 }, D: { x0: 51, x1: 56, y0: 25, y1: 45, out: 51 } };
+  W.bench = bench ? { A: bench.A.slice(), D: bench.D.slice() } : null;
+  const NUM = { LW: 1, LL: 2, LM: 3, RM: 4, RL: 5, RW: 6 };
   for (const q of players) {
-    const pl = { ...q, p: q.p.slice(), v: q.v ? q.v.slice() : [0, 0], t: 0, // a rolling start when the scenario gives a velocity
+    const pl = { num: q.num ?? NUM[q.id.replace(/^d/, '')], ...q, p: q.p.slice(), v: q.v ? q.v.slice() : [0, 0], t: 0, // a rolling start when the scenario gives a velocity
       hip: q.team === 'D' ? Math.PI / 2 : -Math.PI / 2, onside: true, mem: {} };
     W.P[pl.id] = pl; (pl.team === 'A' ? W.A : W.D).push(pl.id);
   }
   W.carrier = () => (W.ball.state === 'hold' ? W.P[W.ball.who] : null);
+  /** L-SUB-01: send a player off: he runs to his team's box; once in it, the next man on the bench comes on in his role. */
+  W.subOff = id => { const pl = W.P[id]; if (pl && W.bench && !pl.mem.subOff && W.ball.who !== id) { pl.mem.subOff = true; W.log('sub_go', { who: id, num: pl.num }); } };
   W.pass = (fromId, toId, ahead, opts = {}) => {
     // E-DIVE-02 (Pete, 15 Dec 2026, the Backdoor): a defender fixed on the passer (close, facing him) can't dive out
     // onto the receiver straight away: his hips are on the passer for fixed_s.
@@ -119,6 +126,7 @@ export function step(W) {
       if (rush && !pl.mem.checked) { pl.mem.checked = true; W.log('check', { who: id }); }
       wants[id] = { vx: W.ball.flight.dir[0] * sp, vy: W.ball.flight.dir[1] * sp };
     }
+    else if (pl.mem.subOff) { const B = W.box[pl.team], tx = (B.x0 + B.x1) / 2, ty = clamp(pl.p[1], B.y0 + 2, B.y1 - 2), dx = tx - pl.p[0], dy = ty - pl.p[1], d = len(dx, dy) || 1; wants[id] = { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; } // L-SUB-01: off to the box, flat out
     else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
     // C-GEN-RESET-01: a reset after a failed attempt near the line. The attack is in no rush: everyone but the dumper and
     // the half jogs back into his line shape (his lane, reset_depth_m behind the mark) while the ball comes back.
@@ -129,7 +137,7 @@ export function step(W) {
     if (pl.team === 'D') wants[id] = applyStress(W, pl, wants[id]); // C-DEF-STRESS-01
     // An attacker without the ball never runs over the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
     const w = wants[id];
-    if (pl.team === 'A' && W.ball.who !== id && w) {
+    if (pl.team === 'A' && W.ball.who !== id && w && !pl.mem.subOff && !pl.mem.entering) {
       if (w.vx > 0) w.vx = Math.min(w.vx, Math.max(0, (48.5 - pl.p[0]) * 3));
       else if (w.vx < 0) w.vx = Math.max(w.vx, -Math.max(0, (pl.p[0] - 1.5) * 3));
     }
@@ -161,8 +169,16 @@ export function step(W) {
     // E-RETREAT-01: planting after the retreat: he can only stop, not push off yet.
     if (pl.settleUntil != null && W.t < pl.settleUntil) wants[id] = { ...wants[id], vx: 0, vy: 0 };
     steer(pl, wants[id], dt);
-    pl.p[0] = clamp(pl.p[0], -1, 51);
-    if (pl.team === 'A' && W.ball.who !== id) { const x = clamp(pl.p[0], 0.3, 49.7); if (x !== pl.p[0]) { pl.p[0] = x; pl.v[0] = 0; } } // a support player stays on the pitch
+    pl.p[0] = clamp(pl.p[0], pl.mem.subOff || pl.mem.entering ? -6 : -1, pl.mem.subOff || pl.mem.entering ? 56 : 51);
+    if (pl.mem.entering && pl.p[0] > 0.5 && pl.p[0] < 49.5) pl.mem.entering = false; // on the pitch
+    // L-SUB-01: in the box: he is off, and the next man comes on in his role at the box's edge.
+    if (pl.mem.subOff) { const B = W.box[pl.team]; if (pl.p[0] > B.x0 - 0.5 && pl.p[0] < B.x1 + 0.01 && pl.p[1] > B.y0 && pl.p[1] < B.y1 || (pl.team === 'D' && pl.p[0] >= B.x0 && pl.p[1] > B.y0 && pl.p[1] < B.y1)) {
+      const off = pl.num, on = W.bench[pl.team].shift(); W.bench[pl.team].push(off);
+      W.log('sub', { team: pl.team, role: id, off, on });
+      pl.num = on; pl.mem = { entering: true, subOnAt: W.t }; pl.p = [B.out, clamp(pl.p[1], B.y0 + 1, B.y1 - 1)]; pl.v = [pl.team === 'A' ? 3 : -3, 0];
+      continue;
+    } }
+    if (pl.team === 'A' && W.ball.who !== id && !pl.mem.subOff && !pl.mem.entering) { const x = clamp(pl.p[0], 0.3, 49.7); if (x !== pl.p[0]) { pl.p[0] = x; pl.v[0] = 0; } } // a support player stays on the pitch
     if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) W.pass(id, wants[id].pass, null, { catchPass: !!wants[id].catchPass, float: !!wants[id].float });
   }
   W.t += dt;
@@ -262,7 +278,7 @@ export function run(W, tMax = 20, { frames = false } = {}) {
   const fr = [];
   while (!W.outcome && W.t < tMax) {
     step(W);
-    if (frames && Math.round(W.t / W.dt) % 2 === 0) fr.push({ t: W.t, P: Object.fromEntries(Object.values(W.P).map(q => [q.id, [q.p[0], q.p[1], q.hip, q.dive ? 'dive' : q.ddive ? 'dive' : q.down != null ? 'down' : '', q.dive ? Math.atan2(q.dive.dir[1], q.dive.dir[0]) : q.ddive ? Math.atan2(q.ddive.dir[1], q.ddive.dir[0]) : (q.mem.lieDir ?? q.hip)]])), ball: W.ball.state === 'air' ? flightPos(W.ball.flight, W.t) : W.ball.state === 'ground' ? W.ball.pos : null, onY: W.onY });
+    if (frames && Math.round(W.t / W.dt) % 2 === 0) fr.push({ t: W.t, P: Object.fromEntries(Object.values(W.P).map(q => [q.id, [q.p[0], q.p[1], q.hip, q.dive ? 'dive' : q.ddive ? 'dive' : q.down != null ? 'down' : '', q.dive ? Math.atan2(q.dive.dir[1], q.dive.dir[0]) : q.ddive ? Math.atan2(q.ddive.dir[1], q.ddive.dir[0]) : (q.mem.lieDir ?? q.hip), q.num]])), ball: W.ball.state === 'air' ? flightPos(W.ball.flight, W.t) : W.ball.state === 'ground' ? W.ball.pos : null, onY: W.onY, ...(W.bench ? { bench: { A: W.bench.A.slice(), D: W.bench.D.slice() } } : {}) });
   }
   if (!W.outcome) W.outcome = { k: 'time', t: W.t };
   W.frames = fr;

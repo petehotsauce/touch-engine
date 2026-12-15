@@ -58,6 +58,31 @@ export const diveDrill = (seed = 1, { off = 0 } = {}) => createWorld({ seed, onY
 // A drive from our own 7 m line (y 63 on a 70 m pitch; Pete, 14 Dec 2026): the ball is played from the
 // line and the defence is 7 m back, as at a rollball.
 import { drive4, tram, weave } from './attack/drives.js';
+import { subOut, subIn, SUBPLAYS } from './attack/subs.js';
+export { SUBPLAYS };
+/**
+ * The sub box moves (Pete, 15 Dec 2026), eight subs a side (L-SUB-01). Box out: the ball on our 7 m line after their
+ * sixth touch, the defence 7 m back in the given system; the middle pod subs as we drive out. Box in: touch 4 onwards,
+ * the fresh men coming on from the box with LW as half beside it.
+ */
+export const subSet = (seed = 1, { system = 'wave', play = 'out-standard' } = {}) => {
+  const P = SUBPLAYS[play], j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5, ids = ['LW', 'LL', 'LM', 'RM', 'RL', 'RW'];
+  const boxIn = P.plat === 'sub', set = P.set, dset = P.dset, onY = boxIn ? 44.4 - 7 : 63 - 7;
+  const NUM = boxIn ? { LW: 1, LL: 10, LM: 9, RM: 8, RL: 7, RW: 6 } : null;
+  const ball = boxIn ? 'LW' : (P.ball[0] && P.ball[0].who) || 'RL';
+  const W = createWorld({ seed, onY, ball, bench: boxIn ? { A: [11, 12, 13, 14, 2, 3, 4, 5], D: [7, 8, 9, 10, 11, 12, 13, 14] } : { A: [7, 8, 9, 10, 11, 12, 13, 14], D: [7, 8, 9, 10, 11, 12, 13, 14] }, players: [
+    ...ids.map((id, i) => ({ id, team: 'A', p: [set[id][0] + (set[id][0] < 0 ? 0 : j(i)), set[id][1] + j(i + 9) * 0.5], lane: [5, 13, 21, 29, 37, 45][i], ...(NUM ? { num: NUM[id] } : {}), brain: boxIn ? subIn(!!P.step) : subOut(play) })),
+    ...(() => { let pos = Object.fromEntries(ids.map((id, i) => ['d' + id, [dset['d' + id][0] + j(i + 20), onY]]));
+      const st = SYSTEMS[system].startAt; if (st) pos = st(pos, 21);
+      return ids.map(id => ({ id: 'd' + id, team: 'D', p: pos['d' + id], brain: SYSTEMS[system].make() })); })(),
+  ] });
+  for (const id of ids) if (W.P[id].p[0] < 0) W.P[id].mem.entering = true; // coming on from the box
+  if (boxIn) { // touch 4 onwards: the ball is down beside our box, LW at half, waiting for the fresh men
+    W.touches = 3; const lw = W.P.LW, mk = [lw.p[0] + 1.4, lw.p[1] - 0.9];
+    W.ball = { state: 'ground', who: null, flight: null, pos: mk }; W.ruck = { n: 3, mark: mk, toucher: null, dumper: null, rollAt: 0, half: 'LW', won: true };
+  }
+  return W;
+};
 const DRIVES = { three: null, four: drive4, tram, weave };
 export const driveSet = (seed = 1, { system = 'hold', start = 63, back = 7, play = 'three' } = {}) => {
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;

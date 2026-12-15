@@ -887,6 +887,14 @@
    "touches": 6
   }
  },
+ "L-SUB-01": {
+  "tier": "law",
+  "title": "Interchange through the box, eight subs a side",
+  "status": "in-engine",
+  "settings": {
+   "subs": 8
+  }
+ },
  "L-TAP-01": {
   "tier": "law",
   "title": "Tap-offs and penalty taps; defenders retire 10 m",

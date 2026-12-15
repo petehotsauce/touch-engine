@@ -101,7 +101,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
 </main>
 
 <script type="module">
-import { runScenario, threeOnTwo, fix32, diveDrill, driveSet, play32, makePlay, tapOff, PLAY_NOTES, DEF_NOTES, MATRIX, RULES } from './engine/scenarios.js';
+import { runScenario, threeOnTwo, fix32, diveDrill, driveSet, subSet, play32, makePlay, tapOff, PLAY_NOTES, DEF_NOTES, MATRIX, RULES } from './engine/scenarios.js';
 {
 const LINE_Y = 14;
 const T32 = 'Our right middle walks up square at their middle and kicks out into the 32 channel; our right link is dummy half (C-ATT-KICK-01). ';
@@ -128,6 +128,16 @@ const ATTACK = [
       { id: 'tram', name: 'Tram lines', what: 'Tram lines (B-TRAM-01): the links keep their width either side of the ruck; the closer middle goes to half, feeds the link on the side with the defender furthest up and wraps; the other middle runs through the middle. The link reads it: their link comes in, to the wrapper; their link holds, the 32 himself; their middle shuts, back inside. Touched out wide, a 33 brings it back to the middle. It opens with a mid-mid dump in the 33 channel (B-OPEN-01).', make: d => s => driveSet(s, { system: d, play: 'tram' }) }] },
     { id: 'weave', name: '32 weave', variants: [
       { id: 'weave', name: '32 weave', what: 'Driving with 32 longs (B-WEAVE-01), the Lions warm-up as a drive: the carrying middle drags out to his link before the dump; the link comes in to half and hits the other middle on the out ball; side to side up the pitch, phase after phase.', make: d => s => driveSet(s, { system: d, play: 'weave' }) }] }] },
+  { id: 'sub', name: 'Sub box', view: 'drive', def: 'mid', plays: [
+    { id: 'out', name: 'Box out', variants: [
+      { id: 'out-standard', name: 'Standard (WIP)', what: 'After defending six touches on our own line we have the ball and sub out the whole middle pod (RM, RL, LL, LM) in three touches while driving to halfway. RM draws their middle outside, LM engages their other middle so RL can run the backdoor into a 3 on 2, and the ball is dumped in the 21 channel as close to our box as possible with LW as dummy half every time. This is the national team\'s go-to Backdoor: start on the far side, pull their defence away from the centre, the near middle (LM) takes touch 1, the far middle passes and the far link runs the hidden route behind the play to take it at speed in the space they left. Engine version: the runs follow the drawn version, the defence plays for real; the middle pod subs (L-SUB-01, eight subs a side).', make: d => s => subSet(s, { system: d, play: 'out-standard' }) },
+      { id: 'out-long', name: 'Long (WIP)', what: 'Against a 4-2 piston. RM rolls the ball in the 32 channel after dragging their middle all the way out, which sets their pistons off. RL follows the ball and throws a long pass to LM, who moves it on to LL before their middle can shoot up. LL gets one more pass away to LW, who runs between their wing and middle to make space for RL\'s backdoor, which runs towards our box. Engine version: the runs follow the drawn version, the defence plays for real; the middle pod subs (L-SUB-01, eight subs a side).', make: d => s => subSet(s, { system: d, play: 'out-long' }) },
+      { id: 'out-cascade-hands', name: 'Hands into Cascade (WIP)', what: 'Against a 4-2 piston. The ball goes through the hands from RL to RM to LM, who reads the pressure: to LL, or a skip pass straight to LW if their link is pressing LL. Once LW has it the cascade is on: the runners hit their offside winger on the box side, which turns the piston back into a flat defence, and each one subs straight after his touch. Engine version: the runs follow the drawn version, the defence plays for real; the middle pod subs (L-SUB-01, eight subs a side).', make: d => s => subSet(s, { system: d, play: 'out-cascade-hands' }) },
+      { id: 'out-doyalson', name: 'Doyalson (WIP)', what: 'A special one: the ball starts on the far side and the wingers keep it alive while the whole middle pod subs. LL goes off straight away and the new LL comes on early; RW comes right across the field as dummy half, so the drive moves diagonally towards our box with fresh legs arriving as it gets there. Engine version: the runs follow the drawn version, the defence plays for real; the middle pod subs (L-SUB-01, eight subs a side).', make: d => s => subSet(s, { system: d, play: 'out-doyalson' }) },
+      { id: 'out-cascade', name: 'Cascade (WIP)', what: 'The drive runs straight up the touchline on our box side, with LW as dummy half every time. LL, LM, RM and RL each take one touch in the box-side lane and peel straight into the box, while RW comes infield as the lone cover. Engine version: the runs follow the drawn version, the defence plays for real; the middle pod subs (L-SUB-01, eight subs a side).', make: d => s => subSet(s, { system: d, play: 'out-cascade' }) }] },
+    { id: 'in', name: 'Box in', variants: [
+      { id: 'in-std', name: 'Slip and sweep (WIP)', what: 'Touch 4 onwards, built fresh (Pete, 13 Dec). The first man on is our right link: he sprints straight into his spot. The second man on is our right middle: he comes round behind the half on a backdoor arc, takes the ball at pace and drives into the 32 channel for a 32 short. The man running close behind him scoops it straight off the ground and the set goes on in arrows. Engine version: the runs follow the drawn version, the defence plays for real; the middle pod subs (L-SUB-01, eight subs a side).', make: d => s => subSet(s, { system: d, play: 'in-std' }) },
+      { id: 'in-step', name: 'Step inside (WIP)', what: 'The alternative to Slip and sweep (Pete, 14 Dec). Same start: the right link is first on, and the right middle comes round behind the half. But instead of passing to the link, he drags as far across the pitch as he can, then steps back in hard on the inside of their right middle into the 33 channel and takes the touch. The left middle sprints in to be dummy half and hits the right link, who sweeps hard round the outside to make a 2 on 1 with our winger. Engine version: the runs follow the drawn version, the defence plays for real; the middle pod subs (L-SUB-01, eight subs a side).', make: d => s => subSet(s, { system: d, play: 'in-step' }) }] }] },
   { id: 'tap', name: 'Tap-off', view: 'drive', def: 'mid', plays: [
     { id: 'taxi', name: 'Taxi (WIP)', variants: [
       { id: 'taxi', name: 'Finish: 32 Short', what: 'From a tap at halfway, on our 32 Short (Pete). RM taps, fixes their middle and dumps; RL pops to LM on the short line and wraps inside; LM takes the touch himself while RM comes forward to be half. The second ruck is a 3-man drive: RM half, RL arcs in off his wrap to run, LM splits out. RL holds it and draws their LL, then feeds the wrap; RM drags their left middle towards LL, who holds his width (C-ATT-LINKWIDTH-01) and comes in to half for the left 32 at the touch (B-TAXI-01). The finish: the 32 Short, RL behind the toucher to the heels of the next man out.', make: d => s => tapOff(s, { system: d }) },
@@ -465,6 +475,14 @@ function draw() {
   for (const y of [25, 45]) line(0, y, 50, y, 1, [3, 7]);
   // The interchange boxes: ours on our left, theirs opposite.
   ctx.strokeStyle = 'rgba(255,255,255,.6)';
+  // The benches (L-SUB-01): the numbers waiting in each box, as the app draws them.
+  if (f.bench) for (const [team, a, b] of [['A', -6, -1], ['D', 51, 56]]) {
+    const ours = (team === 'A') !== DEFV, list = f.bench[team], rr = Math.max(5, m * 0.8);
+    list.forEach((n, i) => { const cx = sx((a + b) / 2 + (OPT.mirror ? 0 : 0)) + (ours ? -1 : 1) * 0, cy = sy(26.5 + i * 2.4);
+      ctx.beginPath(); if (ours) ctx.arc(cx, cy, rr, 0, 7); else ctx.roundRect(cx - rr, cy - rr, rr * 2, rr * 2, rr * 0.3);
+      ctx.fillStyle = ours ? '#f7812e' : '#3e4c59'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = ours ? '#1a1a1a' : 'rgba(255,255,255,.7)'; ctx.stroke();
+      ctx.fillStyle = ours ? '#1a1a1a' : '#fff'; ctx.font = `800 ${Math.max(9, rr * 1.05)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(n), cx, cy + 0.5); });
+  }
   for (const [a, b, t] of [[-6, -1, 'Our box'], [51, 56, 'Their box']]) { ctx.lineWidth = 1; ctx.strokeRect(Math.min(sx(a), sx(b)), sy(25), Math.abs(sx(b) - sx(a)), sy(45) - sy(25)); if (35 > Y0 && 35 < Y1) { ctx.save(); ctx.translate((sx(a) + sx(b)) / 2, sy(35)); ctx.rotate(-Math.PI / 2); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `700 ${Math.max(10, m * 0.8)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); } }
   ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `600 ${Math.max(10, m * 0.9)}px Barlow, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
   for (const [y, t] of [[0, 'Try line'], [7, '7 m'], [25, '10 m'], [35, 'Halfway'], [45, '10 m'], [63, '7 m'], [70, 'Our try line']]) if (y > Y0 && y < Y1) ctx.fillText(t, Math.min(sx(0), sx(50)) + 4, sy(y) - 2);
@@ -514,7 +532,7 @@ function draw() {
   // back on the line he can come forward again without being offside, so he is shown solid.
   const offNow = (id, T, lt) => { if (!lt) return false; const g = W.frames[Math.min(W.frames.length - 1, fAt(lt.t) + 2)], p = g.P[id];
     if (!p || p[1] <= g.onY + 0.25) return false; return !W.events.some(e => e.k === 'onside' && e.who === id && e.t >= lt.t && e.t <= T + 0.01); };
-  for (const [id, [x, y, hip, st, ddir]] of Object.entries(f.P)) {
+  for (const [id, [x, y, hip, st, ddir, num]] of Object.entries(f.P)) {
     const us = (W.P[id].team === 'A') !== DEFV, r = Math.max(8, m * 1.25), cx = sx(x), cy = sy(y), hp = OPT.mirror ? Math.PI - hip : hip;
     const col = us ? '#f7812e' : '#3e4c59', off = W.P[id].team === 'D' && offNow(id, T, lastTouch), pos = id.replace(/^d/, ''), lbl = us ? pos : String(NUM[pos] || pos);
     if (OPT.fov && st !== 'down') { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 4.2 * m, hp - 0.87, hp + 0.87); ctx.closePath(); ctx.fillStyle = us ? 'rgba(247,129,46,.24)' : 'rgba(255,255,255,.16)'; ctx.fill(); }
@@ -538,6 +556,8 @@ function draw() {
       }
     }
     ctx.fillStyle = us ? (off ? col : '#1a1a1a') : (off ? '#3e4c59' : '#fff'); ctx.font = `800 ${Math.max(10, r * (us ? 0.78 : 0.92))}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, cx, cy + 0.5);
+    // his number (L-SUB-01), small under the marker, when the subs are in play
+    if (f.bench && num != null && us) { ctx.font = `700 ${Math.max(9, r * 0.6)}px Barlow, sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(String(num), cx, cy + r + Math.max(7, r * 0.55)); }
   }
   if (f.ball) { ctx.beginPath(); ctx.ellipse(sx(f.ball[0]), sy(f.ball[1]), Math.max(4, m * 0.3), Math.max(3, m * 0.2), 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.stroke(); }
   // Touch count ring and the transport.
