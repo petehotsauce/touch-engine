@@ -96,8 +96,15 @@ export function play32Short(W, me) {
       const lmR = P.LM, near = lmR.p[1] - me.p[1] <= (S.pop_level_m ?? 1.5) && Math.abs(lmR.p[0] - me.p[0]) <= (S.pop_wide_m ?? 3.5);
       if (!near && W.t - me.mem.stepT < (S.half_wait_max_s ?? 1.2)) return { vx: 0, vy: -(S.half_pop_ms ?? 0.5), face: -Math.PI / 2 };
       // Popping as the runner arrives level puts him right behind the runner as he catches: he wraps at once, and wider.
-      me.mem.wrapGo = true; me.mem.wrapSide = Math.sign(P.LM.v[0]) || 1;
+      me.mem.wrapGo = true; me.mem.wrapSide = -(Math.sign(P.LM.v[0]) || 1); // round behind him to his inside (Pete, 15 Dec 2026), quickly
       return { vx: 0, vy: -(S.half_pop_ms ?? 0.5), pass: 'LM', float: S.half_float === true }; // the pop, on the move
+    }
+    // The dumper splits out hard as soon as the half has the ball (Pete, 15 Dec 2026), shuffling across with his hips
+    // to the front (never running back), to be well outside their link when the runner needs him.
+    if (id === 'RM' && W.touches === 1 && !me.mem.split && (W.ball.who === 'RL' || (W.ball.state === 'air' && W.ball.flight.to === 'LM'))) {
+      const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 4), W.ruck.mark[0] + (S.split_mark_m ?? 6));
+      if (Math.abs(me.p[0] - tx) > 1.5) { const w = to(me, tx, W.ruck.mark[1] + (S.split_depth_m ?? 1.5), PHY.vmax, S.split_k ?? 4); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; }
+      me.mem.split = true;
     }
     const lm = P.LM, carrier = c && !W.D.includes(c.id) ? c : null;
     // Whoever has the ball reads the defenders' actions (C-ATT-READ-01); the play gives each his line and options.
@@ -149,8 +156,8 @@ export function play32Short(W, me) {
       if (id === 'RL' && !me.mem.wrapped && !me.mem.wrapGo) { if (lm.p[1] < me.p[1] - (S.wrap_past_m ?? 0.5) || (Math.sign(lm.v[0]) || 1) * (lm.p[0] - me.p[0]) > (S.wrap_cross_m ?? 0.5)) me.mem.wrapGo = true; else return { vx: 0, vy: -(S.half_on_ms ?? 1.5), face: -Math.PI / 2 }; } // on the move: he keeps walking on after his pass while the runner comes past
       // A true wrap (Pete, 15 Dec 2026): round behind the runner to his outside (the way he is running), for the quick
       // release, a pop over his outside shoulder.
-      if (id === 'RL') { const ws = me.mem.wrapSide ?? (me.mem.wrapSide = Math.sign(lm.v[0]) || 1), wx = lm.p[0] + ws * (S.wrap_side_m ?? 3); const into = Math.abs(me.p[0] - wx) < 1.5 && me.p[1] > lm.p[1]; if (into) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, ref, [ws * (S.wrap_side_m ?? 3), S.wrap_depth_m ?? 1.5]); return to(me, wx, Math.max(lm.p[1] + (S.wrap_depth_m ?? 1.5), ref.p[1] + 1), PHY.vmax, 3); } // wraps round behind LM to his inside, then runs with him at pace, ready
-      if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) { const w = to(me, tx, ref.p[1] + (S.split_depth_m ?? 1.5)); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; } me.mem.split = true;
+      if (id === 'RL') { const ws = me.mem.wrapSide ?? (me.mem.wrapSide = Math.sign(lm.v[0]) || 1), wx = lm.p[0] + ws * (S.wrap_side_m ?? 3); const into = Math.abs(me.p[0] - wx) < 1.5 && me.p[1] > lm.p[1]; if (into) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, ref, [ws * (S.wrap_side_m ?? 3), S.wrap_depth_m ?? 1.5]); return to(me, wx, Math.max(lm.p[1] + (S.wrap_depth_m ?? 1.5), ref.p[1] + 1), PHY.vmax, S.wrap_k ?? 5); } // wraps round behind LM to his inside, then runs with him at pace, ready
+      if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 4), m[0] + (S.split_mark_m ?? 6)); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) { const w = to(me, tx, ref.p[1] + (S.split_depth_m ?? 1.5), PHY.vmax, S.split_k ?? 4); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; } // splits out hard (Pete, 15 Dec 2026) me.mem.split = true;
         // Split: he sits deep enough for a legal pass from the runner at pace (Pete, 15 Dec 2026), getting there by
         // easing off while the runner comes past him, never by running back (C-ATT-SUPPORT-01).
         const dx = Math.max(S.split_width_m ?? 3.5, me.p[0] - ref.p[0]); return support(W, me, ref, [dx, Math.max(S.dumper_depth_m ?? 3, passDepth(ref, dx) + (S.dumper_extra_m ?? 1))]); } // splits to the outside of their link, shuffling across with his hips to the front (never running back: depth comes from LM coming past him), then runs LM's angle

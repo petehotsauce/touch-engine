@@ -4,7 +4,7 @@ tier: block
 title: "32 Short"
 fit_ref: null
 scope: { phases: [midfield], roles: [attack], defences: [all] }
-settings: { wing_deeper_m: 4, dumper_depth_m: 3, fix_outside_m: 1.5, half_heels_m: 1.5, runner_side_m: 4, strike_depth_m: 4, catch_behind_m: -0.5, catch_inside_m: 0.5, flight_s: 0.25, heels_inside_m: 0.8, heels_behind_m: 2.5, wrap_side_m: 3, wrap_depth_m: 2.5, split_m: 6, split_outside_m: 2.5, hard_corner_ms: 3, hard_corner_m: 4, step_in_m: 5, step_in_speed_ms: 1.5, bit_in_m: 4, wrap_space_m: 3, hand_coded: false, dummy_m: 4, dummy_hesitate_s: 0.3, beat_mid_m: 1.8, away_ms: 3.5, outside_gap_m: 4, outside_depth_m: 1.5, far_link_depth_m: 4.5, far_wing_depth_m: 6, fix_gap_share: 0.5, fix_lateral_ms: 6 }
+settings: { wing_deeper_m: 4, dumper_depth_m: 3, fix_outside_m: 1.5, half_heels_m: 1.5, runner_side_m: 4, strike_depth_m: 4, catch_behind_m: -0.5, catch_inside_m: 0.5, flight_s: 0.25, heels_inside_m: 0.8, heels_behind_m: 2.5, wrap_side_m: 3, wrap_depth_m: 2.5, split_m: 6, split_outside_m: 4, split_mark_m: 6, hard_corner_ms: 3, hard_corner_m: 4, step_in_m: 5, step_in_speed_ms: 1.5, bit_in_m: 4, wrap_space_m: 3, hand_coded: false, dummy_m: 4, dummy_hesitate_s: 0.3, beat_mid_m: 1.8, away_ms: 3.5, outside_gap_m: 4, outside_depth_m: 1.5, far_link_depth_m: 4.5, far_wing_depth_m: 6, fix_gap_share: 0.5, fix_lateral_ms: 6 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026; Lions playbook 32 Short"
@@ -41,3 +41,6 @@ The half takes his step and passes, then holds his ground if he needs to until t
 
 ## The pop (Pete, 15 Dec 2026)
 The half holds it on the move (0.5 m/s) until the runner is almost level with him (within 1.5 m in depth and 3.5 m across), then pops it up into his path and wraps at once. At most 1.2 s. The runner waits 4 m wide and 4 m deep (his 45 degree diagonal) and times his strike to arrive just after the pick-up.
+
+## Dumper and wrapper (Pete, 15 Dec 2026)
+The dumper splits out hard as soon as the half picks up: shuffling across, hips to the front, to at least 4 m outside their link and 6 m outside the ruck mark (split_outside_m, split_mark_m). The wrapper goes round behind the runner to his inside, quickly.

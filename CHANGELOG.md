@@ -172,3 +172,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 ## 2026-12-15 — ML as a 32 Short one position infield (trial)
 - B-33-01, ML: the link strikes on the 32 Short diagonal at the heels of their other middle; the half pops as he arrives level and wraps 3 m outside; the dumper splits outside their other middle and sits deep; 32 Short-style reads.
 - Effect (16 runs): ML vs Man on 14 (was 3), Corner–shut 5 (8), Corner–hold 3 (6), Press 3 (2), Squeeze 3 (5).
+
+## 2026-12-15 — 32 Short: dumper splits harder and wider; wrapper to the inside
+- The dumper starts his split as soon as the half picks up (not once the ball is in the air), to at least 4 m outside their link and 6 m outside the ruck mark, shuffling hard (k 4). The wrapper goes round behind the runner to his inside, quickly (k 5), rather than to his outside.
+- Effect: 32 Short vs Corner–shut 14, Corner–hold 14, Man on 12, Press 13, Squeeze 12 (of 16).
