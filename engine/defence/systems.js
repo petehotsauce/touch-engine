@@ -99,6 +99,33 @@ function toLine(P, mid) {
     return (W._lineD ? line : mid)(W, me);
   };
 }
+const EX = () => S('C-DEF-PISTON-EXPOSED-01');
+function exposedSideOn(W, me, to, face) {
+  const X = EX(); if (X.on === false || !me.onside) return null;
+  const f = W.ball.state === 'air' ? W.ball.flight : null, c = f ? W.P[f.to] : W.ball.who && W.P[W.ball.who];
+  if (!c || W.D.includes(c.id) || c.id === W.half) return null;
+  // the swim: once he is side on, a pass out goes with him
+  if (f && me.mem.sideOn && W.t - me.mem.sideOn < (X.hold_s ?? 3)) { const sd = me.mem.sideSd; if (Math.sign(f.p1[0] - me.p[0]) === sd || Math.abs(f.p1[0] - me.p[0]) < 3) return { ...to(f.p1[0] - sd * (X.inside_m ?? 0.7), f.p1[1] - 1, PHY.vmax), face, noReact: true }; }
+  if (f) return null;
+  const near = X.near_m ?? 9, ahead = me.p[1] - W.onY;
+  if (!me.mem.sideOn && ahead < (X.up_m ?? 1.5)) return null;                       // he has come up
+  const up = W.D.map(id => W.P[id]).filter(d => d.onside && d.down == null && d.p[1] - W.onY >= (X.up_m ?? 1.5) && len(d.p[0] - c.p[0], d.p[1] - c.p[1]) < near);
+  const atk = W.A.map(id => W.P[id]).filter(a => !a.off && !a.mem.subOff && a.p[1] >= c.p[1] - 2 && len(a.p[0] - c.p[0], a.p[1] - c.p[1]) < (X.atk_m ?? 8));
+  if (!up.includes(me) || up.sort((a, b) => len(a.p[0] - c.p[0], a.p[1] - c.p[1]) - len(b.p[0] - c.p[0], b.p[1] - c.p[1]))[0] !== me) return null;
+  if (atk.length < up.length + 1 || atk.length < 2) { me.mem.sideOn = null; return null; }
+  // the outside option: the side the ball is going (his run, else away from the ruck)
+  const m = W.ruck ? W.ruck.mark : c.p, sd = Math.abs(c.v[0]) > 1 ? Math.sign(c.v[0]) : (Math.sign(c.p[0] - m[0]) || 1);
+  const o = atk.filter(a => a !== c && Math.sign(a.p[0] - c.p[0]) === sd).sort((a, b) => Math.abs(a.p[0] - c.p[0]) - Math.abs(b.p[0] - c.p[0]))[0];
+  if (!o || sd * (o.p[0] - me.p[0]) < (X.outside_m ?? 1)) return null;           // the option is outside him: two on him
+  // ...and nobody else can take him: no other defender between the carrier and him, or near him, within reach in depth
+  const cover = W.D.map(id => W.P[id]).filter(d => d !== me && d.onside && d.down == null && Math.abs(o.p[1] - d.p[1]) < (X.cover_depth_m ?? 6) && (sd * (d.p[0] - c.p[0]) > 0 && sd * (d.p[0] - o.p[0]) < (X.cover_out_m ?? 3)));
+  if (cover.length) { me.mem.sideOn = null; return null; }
+  if (!me.mem.sideOn) W.log('read', { who: me.id, why: `too exposed (${atk.length} attackers v ${up.length} up): side on between ${c.id} and ${o.id}` });
+  me.mem.sideOn = W.t; me.mem.sideSd = sd;
+  if (len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < (X.take_m ?? 2)) return null;      // he's on me: make the touch
+  const tx = c.p[0] + sd * Math.min(X.shade_m ?? 2, 0.4 * Math.abs(o.p[0] - c.p[0])), ty = Math.min(me.p[1], c.p[1] - (X.gap_m ?? 2.5));
+  return { ...to(tx, ty, X.speed_ms ?? 4), face: Math.atan2(c.p[1] - me.p[1], (c.p[0] + o.p[0]) / 2 - me.p[0]), noReact: true };
+}
 export const SYSTEMS = {
   // Line defence: four core policies (D-LINE-*, Pete 14 Dec 2026), each a setting or two on the shared base.
   // Corner-hold (D-HOLD-01): toucher pulls his corner; the open side hold in the gaps.
@@ -336,6 +363,10 @@ export const SYSTEMS = {
             return { ...lw, face: far ? Math.atan2(lw.vy, lw.vx) : Math.PI / 2, noReact: true };
           }
           if (!me.onside) return null;
+          // C-DEF-PISTON-EXPOSED-01 (Pete, 15 Dec 2026): break the pattern when too exposed. A shooter who has come up
+          // and finds more attackers around the ball than defenders up with him doesn't keep shooting: he gets side on
+          // between the carrier and the outside option, covering the carrier, and swims out to the receiver if he passes.
+          { const ex = exposedSideOn(W, me, to, face); if (ex) return ex; }
           // Shoot: the middle at the ball, the links at the first receivers on their side.
           const half = W.half && W.P[W.half], aim = r === 'M' ? 0.4 * my : (P.link_aim_m ?? 1.5) * my;
           if (W.ball.state === 'air') { const f = W.ball.flight; return { ...to(zone(W, me, f.p1[0] + aim), f.p1[1] - 1.0, v), face, noReact: true }; }

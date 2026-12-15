@@ -9,6 +9,7 @@ const RUCKS = R['C-DUMP-01'].settings;
 const RT = (R['C-DEF-RETIRE-01'] && R['C-DEF-RETIRE-01'].settings) || {};
 const MA = (R['C-DEF-MIDALERT-01'] && R['C-DEF-MIDALERT-01'].settings) || {};
 const LB = (R['C-DEF-LINKBITE-01'] && R['C-DEF-LINKBITE-01'].settings) || {};
+const OS = (R['C-DEF-OUTSIDE-01'] && R['C-DEF-OUTSIDE-01'].settings) || {};
 const ZN = (R['C-DEF-ZONE-01'] && R['C-DEF-ZONE-01'].settings) || {};
 
 export const SET = {
@@ -92,7 +93,21 @@ export function zone(W, me, x) {
   // the max gap: the next man out is too far away with an attacker between us: I close it
   const outer = mine.filter(q => dist(q) > myD).sort((a, b) => dist(a) - dist(b))[0], mx = ZN.max_gap_m ?? 10;
   if (outer && dist(outer) - d > mx && W.A.some(a => { const da = sd * (W.P[a].p[0] - bx); return da > d && da < dist(outer); })) d = Math.max(d, dist(outer) - mx);
-  return clamp(bx + sd * d, 1.5, 48.5);
+  return outsideHold(W, me, clamp(bx + sd * d, 1.5, 48.5), live);
+}
+/**
+ * C-DEF-OUTSIDE-01 (Pete, 15 Dec 2026, the Long v piston: their link stepped infield while the attack threatened outside
+ * him, and the near link ran through the hole). A defender off the ball with more attackers outside him (towards his
+ * touchline, within range) than team-mates outside him doesn't step infield: he holds his line or goes out with them.
+ */
+function outsideHold(W, me, x, live) {
+  if (OS.on === false) return x;
+  const out = me.p[0] < 25 ? -1 : 1, rng = OS.range_m ?? 15;
+  const atk = W.A.map(id => W.P[id]).filter(a => !a.off && !(a.mem && a.mem.subOff) && out * (a.p[0] - me.p[0]) > (OS.outside_m ?? 0.5) && Math.abs(a.p[0] - me.p[0]) < rng && a.p[1] > me.p[1] - (OS.past_m ?? 2)).length;
+  const def = live.filter(d => d !== me && d.onside && d.down == null && out * (d.p[0] - me.p[0]) > 0).length;
+  if (atk <= def) return x;
+  if (out * (x - me.p[0]) < 0 && !me.mem.outHold) { me.mem.outHold = W.t; W.log('read', { who: me.id, why: `${atk} attackers outside him, ${def} team-mates: he holds, no step infield` }); }
+  return out < 0 ? Math.min(x, me.p[0]) : Math.max(x, me.p[0]);
 }
 
 /** C-DEF-LINKBITE-01: the link a sweeping carrier is running into (his man to bite in on), or null. Logged once per carrier. */

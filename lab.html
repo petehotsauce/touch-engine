@@ -448,7 +448,27 @@ function load() {
   draw();
 }
 $('infoB').onclick = e => { const w = $('dwhat'), open = w.hidden; w.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open)); };
-$('bugD').onclick = () => { const m = $('moreBox'); m.scrollIntoView({ behavior: 'smooth', block: 'start' }); const b = m.querySelector('button'); if (b) b.focus({ preventScroll: true }); };
+// The score bug's arrow (Pete, 15 Dec 2026): a drop-down of the other side's options right on the pitch. Attacking
+// views list their defences; defensive views list their attacks for this platform.
+function bugMenu() {
+  const AT = shown(), P = AT.find(x => x.id === sel.plat) || AT[0], Q = P.plays.find(x => x.id === sel.play) || P.plays[0], dk = Q.def || P.def, D = dk ? DEFENCE[dk] : [];
+  const noW = t => t.replace(/\s*\(WIP\)/g, '');
+  return DEFV ? P.plays.flatMap(q => q.variants.map(v => ({ name: noW(q.name + (q.variants.length > 1 && v.name !== q.name ? ': ' + v.name : '')), on: q.id === sel.play && v.id === sel.vr, set: () => { sel.play = q.id; sel.vr = v.id; } })))
+    : D.flatMap(d => d.variants.map(v => ({ name: d.variants.length > 1 ? d.name + ' (' + v.name.toLowerCase() + ')' : d.name, on: d.id === sel.pol && v.id === sel.dv, set: () => { sel.pol = d.id; sel.dv = v.id; } })));
+}
+function closeBugMenu() { const m = $('bugDd'); if (m) m.remove(); $('bugD').setAttribute('aria-expanded', 'false'); }
+$('bugD').setAttribute('aria-haspopup', 'listbox'); $('bugD').setAttribute('aria-expanded', 'false');
+$('bugD').onclick = e => {
+  e.stopPropagation(); if ($('bugDd')) { closeBugMenu(); return; }
+  const L = bugMenu(), m = document.createElement('div'); m.className = 'bdd'; m.id = 'en_bugDd'.replace(/^en_/, $('bugD').id.startsWith('en_') ? 'en_' : ''); m.setAttribute('role', 'listbox');
+  m.setAttribute('aria-label', DEFV ? 'Their attack' : 'Their defence');
+  const hd = document.createElement('p'); hd.textContent = DEFV ? 'Their attack' : 'Their defence'; m.appendChild(hd);
+  L.forEach(o => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(o.on)); b.textContent = o.name;
+    b.onclick = ev => { ev.stopPropagation(); closeBugMenu(); o.set(); mm = null; pick(); load(); }; m.appendChild(b); });
+  $('bug').appendChild(m); $('bugD').setAttribute('aria-expanded', 'true'); const cur = m.querySelector('[aria-selected=true]') || m.querySelector('button'); if (cur) cur.focus({ preventScroll: true });
+};
+document.addEventListener('click', e => { const m = $('bugDd'); if (m && !m.contains(e.target)) closeBugMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('bugDd')) { closeBugMenu(); $('bugD').focus(); } });
 function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); draw(); }
 // The crest mown into the grass at halfway: the app's own lion shield, if the page has it.
 let crest = null; { const im = document.querySelector('img[alt="Dutch Lions lion shield"]'); if (im && im.src) { crest = new Image(); crest.src = im.src; crest.onload = () => draw(); } }

@@ -443,6 +443,35 @@
    "off_m": 3
   }
  },
+ "C-DEF-OUTSIDE-01": {
+  "tier": "coaching",
+  "title": "Don't open the outside: no step infield against an outside threat",
+  "status": "in-new-engine",
+  "settings": {
+   "range_m": 15,
+   "outside_m": 0.5,
+   "past_m": 2
+  }
+ },
+ "C-DEF-PISTON-EXPOSED-01": {
+  "tier": "coaching",
+  "title": "Piston: break the pattern when too exposed",
+  "status": "in-new-engine",
+  "settings": {
+   "up_m": 3,
+   "outside_m": 1,
+   "near_m": 9,
+   "atk_m": 8,
+   "cover_depth_m": 6,
+   "cover_out_m": 3,
+   "gap_m": 2.5,
+   "shade_m": 2,
+   "speed_ms": 4,
+   "take_m": 2,
+   "inside_m": 0.7,
+   "hold_s": 3
+  }
+ },
  "C-DEF-RETIRE-01": {
   "tier": "coaching",
   "title": "Retiring starts when the touch is imminent",
