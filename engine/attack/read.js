@@ -395,11 +395,19 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       const marked = W.D.some(id => { const d = W.P[id]; return threat(W, d) && d.p[1] < a.p[1] && Math.abs(d.p[0] - f.p1[0]) < (LP.marked_m ?? 2.5) && f.p1[1] - d.p[1] < (LP.marked_depth_m ?? 15) && d.v[1] > (LP.marked_up_ms ?? 0.5); });
       return chasers.length >= (LP.min_chasers ?? 1) || marked;
     };
+    const insideSkip = a => {
+      if (LP.inside_skip === false) return false;
+      const run = me.mem.runSide || Math.sign(me.v[0]); if (!run) return false;
+      const sd = Math.sign(a.p[0] - me.p[0]); if (sd !== -run) return false; // only a ball back inside, against the way he is running
+      return W.A.some(id => { const b = W.P[id]; return b !== me && b !== a && sd * (b.p[0] - me.p[0]) > 0.5 && sd * (a.p[0] - b.p[0]) > 0.5 && Math.abs(b.p[1] - me.p[1]) < (LP.inside_level_m ?? 4); });
+    };
     for (const pass of [0, 1]) {
       for (const a of open) {
         if (byD && !byD.includes(a.id)) continue;
         if (!cpass && !qrel && !(room(W, a, g) > myRoom + (RD.better_m ?? 1))) continue;
-        if (pass === 0 && longAgainstChase(a)) { if (me.mem.longHeld !== a.id) { me.mem.longHeld = a.id; W.log('hands', { who: me.id, over: a.id }); } continue; }
+        // Never an inside ball that skips the man chasing up the inside (Pete, 15 Dec 2026, ML v man on: RL fed RM, over LM).
+        if (insideSkip(a)) { me.mem.insideSkip = me.mem.insideSkip || {}; if (!me.mem.insideSkip[a.id]) { me.mem.insideSkip[a.id] = true; W.log('hands', { who: me.id, over: a.id, inside: true }); } continue; }
+        if (pass === 0 && longAgainstChase(a)) { me.mem.longHeld = me.mem.longHeld || {}; if (!me.mem.longHeld[a.id]) { me.mem.longHeld[a.id] = true; W.log('hands', { who: me.id, over: a.id }); } continue; }
         usingCP = cpass; if (ok(a)) { pick = a; break; }
         if (cpass) { usingCP = false; if (ok(a)) { pick = a; break; } }
       }
