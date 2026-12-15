@@ -4,7 +4,7 @@ tier: defence
 title: "Corner–hold (core line policy)"
 fit_ref: null
 scope: { phases: [line, midfield], roles: [defence], defences: [D-HOLD-01] }
-settings: { cover: mid }
+settings: { intensity_ms: [2, 3, 4.5], cover: mid }
 exceptions: []
 tests: []
 source: "Touch Screen, see research/defence-sources.md; 14 Dec 2026"
@@ -18,3 +18,5 @@ Defenders stand in the gaps a step off the line (middles 1 m, links 2.5 m, winge
 **Core policy (Pete, 14 Dec 2026):** corner–hold. Variants: Channel, Link snipe.
 
 **Cover (Pete, 14 Dec 2026; mapping Claude's first guess):** as the ball is lifted, the other middle chases hard across to the space behind the (assumed beaten) toucher.
+
+**Intensity (Pete, 15 Dec 2026):** at each ruck the defence picks how hard to come, one of hold off 2 m/s, step in 3 m/s, or come hard 4.5 m/s, for the cover chase. Softer than the corner–shut: the open side hold their gaps. Holding off opens the outside; coming hard triggers the quick release.

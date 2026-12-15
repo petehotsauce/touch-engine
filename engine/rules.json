@@ -669,6 +669,11 @@
   "title": "Corner–hold (core line policy)",
   "status": "in-new-engine",
   "settings": {
+   "intensity_ms": [
+    2,
+    3,
+    4.5
+   ],
    "cover": "mid"
   }
  },
@@ -677,6 +682,11 @@
   "title": "Man on (core line policy)",
   "status": "in-new-engine",
   "settings": {
+   "intensity_ms": [
+    2.5,
+    4,
+    6
+   ],
    "cover": "mid"
   }
  },
@@ -715,6 +725,11 @@
   "title": "Press (variant of corner–shut)",
   "status": "in-new-engine",
   "settings": {
+   "intensity_ms": [
+    4,
+    6,
+    8
+   ],
    "line_speed_ms": 4
   }
  },
@@ -723,14 +738,14 @@
   "title": "Corner–shut (core line policy)",
   "status": "in-new-engine",
   "settings": {
-   "gap": 0.2,
-   "cover": "link",
-   "shut_pace_ms": 3,
-   "shut_paces_ms": [
+   "intensity_ms": [
     2.5,
     3.5,
     8
-   ]
+   ],
+   "gap": 0.2,
+   "cover": "link",
+   "shut_pace_ms": 3
   }
  },
  "D-SQUEEZE-01": {
@@ -738,6 +753,11 @@
   "title": "Squeeze (core line policy)",
   "status": "in-new-engine",
   "settings": {
+   "intensity_ms": [
+    2.5,
+    3.5,
+    6
+   ],
    "gap": 0.2,
    "cover": "both"
   }

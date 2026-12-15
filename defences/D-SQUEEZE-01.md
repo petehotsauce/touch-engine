@@ -4,7 +4,7 @@ tier: defence
 title: "Squeeze (core line policy)"
 fit_ref: null
 scope: { phases: [line], roles: [defence], defences: [D-SQUEEZE-01] }
-settings: { gap: 0.2, cover: both }
+settings: { intensity_ms: [2.5, 3.5, 6], gap: 0.2, cover: both }
 exceptions: []
 tests: []
 source: "Lions policy library (playbook): zone defence, Touch Football Australia's foundation policy; the standard squeeze"
@@ -18,3 +18,5 @@ Zone defence. Nobody pulls a corner: the toucher and the short side retire strai
 **In the model:** the shared base with `shut` and corner 0: the toucher retires straight back; both sides take the man inside their own (gap 0.2).
 
 **Cover (Pete, 14 Dec 2026; mapping Claude's first guess):** as the ball is lifted, the other middle chases and the touching-side link shuts in.
+
+**Intensity (Pete, 15 Dec 2026):** at each ruck the defence picks how hard to come, one of 2.5, 3.5 or 6 m/s for the cover and the shut. Holding off opens the outside; coming hard triggers the quick release.

@@ -147,3 +147,8 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 ## 2026-12-15 — The fix kick-out is a sharp sideways burst
 - C-ATT-KICK-01, kickOutWide: on the 32, 33 and 23 set-ups the carrier walks up square, then makes a planted burst mostly sideways (to 3.5 m outside his defender, 1 m forward) for at most 0.4 s to turn the defender's hips out. Then he goes forward onto the defender's outside shoulder to take the touch. Touches at 1.2–1.4 s, ruck won. Old-grade matches unchanged at 36/100. (Uncapped, the 33 carrier ran round his man and the touch came at 2.25 s: 27/100.)
 - The 32 Short half wraps to the runner's outside once the runner has crossed in front of him.
+
+## 2026-12-15 — Defence intensity, varied per ruck for every policy
+- Each line policy has a baseline intensity range (intensity_ms). At each ruck it picks one, which caps the cover chase and, for shut policies, the shut. Corner–shut [2.5, 3.5, blitz 8] is naturally harder than Corner–hold [2, 3, 4.5]; Man on [2.5, 4, 6]; Squeeze [2.5, 3.5, 6]; Press [4, 6, 8]; Channel as Corner–hold. Logged as "intensity"; the lab narrates it.
+- Before this, the Corner–hold cover had their other middle chase across at 7 m/s (Claude's first-guess mapping of "cover: mid"): the hard shut Pete saw.
+- Effect: old-grade matches 33/100 (36 before). 32 Short vs Corner–hold 0/16: the runner runs into their holding middle; no quick release.

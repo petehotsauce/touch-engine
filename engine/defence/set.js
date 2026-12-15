@@ -28,7 +28,7 @@ export const SET = {
   cover: null,      // who covers the beaten toucher at the pick: 'mid' (chases hard), 'link' (shuts in), 'both' (Pete, 14 Dec 2026)
   toucherBeaten: null, // share of rucks where the toucher is out of the next phase (default C-DUMP-01 toucher_beaten)
   shut: false,      // corner-shut / squeeze: the open side each take the man inside their own once onside
-  shutPaces: null,  // m/s choices for how hard to shut, one picked per ruck (D-SHUT-01)
+  paces: null,      // m/s: the policy's intensity range, one picked per ruck (caps the cover chase and the shut)
   shutPace: null,   // m/s: a shutting biter's cap (conservative shut: step up and in, don't shoot hard); null = blitz
   pre: null,        // a system's own move that overrides the shared reads: (W, me, ctx) => want or null
   slot: null,       // a system's own standing position: (W, me, ctx) => { x, y, cap?, face? } or null
@@ -82,7 +82,7 @@ export function setDefence(opt = {}) {
       const cc = W.carrier();
       if (mine && W.touches === W.ruck.n && (!cc || !W.D.includes(cc.id))) {
         const tgt = cc && cc.id !== W.half ? cc.p : [m0[0] + sideT * 0.5, m0[1] - 2];
-        const dx = tgt[0] - me.p[0], dy = tgt[1] - me.p[1], d = len(dx, dy) || 1, v = me.id === mid ? (C.chaseSpeed ?? 7) : (C.shutSpeed ?? 5);
+        const dx = tgt[0] - me.p[0], dy = tgt[1] - me.p[1], d = len(dx, dy) || 1, v = Math.min(paceFor(W, C), me.id === mid ? (C.chaseSpeed ?? 7) : (C.shutSpeed ?? 5)); // the cover chases only as hard as this ruck's intensity
         if (d > 0.3) return { vx: dx / d * v, vy: dy / d * v, face: Math.atan2(dy, dx), style };
       }
     }
@@ -147,7 +147,7 @@ export function setDefence(opt = {}) {
           const dx = tx - me.p[0], dy = ty - me.p[1], dd = len(dx, dy) || 1e-6;
           // Corner–shut, conservative (Pete, 15 Dec 2026): the shutting defender steps up and in but doesn't shoot
           // hard across: his pace is capped at shutPace, so a quick release can still beat him.
-          const capS = C.shut && !C.shoot && W.ruck && W.ruck.toucher !== me.id ? shutPaceFor(W, C) : Infinity;
+          const capS = C.shut && !C.shoot && W.ruck && W.ruck.toucher !== me.id ? paceFor(W, C) : Infinity;
           return { ...to(tx, ty, Math.min(capS, PHY.vmax * dirFactor(fc, dx / dd, dy / dd))), face: fc };
         }
         let T = 0.25;
@@ -216,21 +216,23 @@ export function setDefence(opt = {}) {
     const out = Math.sign(me.p[0] - bp[0]) || 1, bladed = Math.PI / 2 - out * (C.blade * Math.PI / 180) * (role === 'M' ? 0.5 : 1);
     if (W.ball.state === 'ground') return { ...to(x, W.onY), face };
     // Conservative shut (Pete, 15 Dec 2026): shutting in, he steps up and in at shutPace, not flat out.
-    const capH = C.shut && !C.shoot && W.ruck && W.ruck.toucher !== me.id ? shutPaceFor(W, C) : PHY.vmax;
+    const capH = C.shut && !C.shoot && W.ruck && W.ruck.toucher !== me.id ? paceFor(W, C) : PHY.vmax;
     if (C.hold) { const y = Math.min(W.onY + off, Math.max(W.onY, man.p[1] - C.meet)); return { ...to(x, y, capH), face: bladed }; }
     return to(x, clamp(man.p[1] - C.meet, 0, Math.max(me.p[1], man.p[1] - C.meet)), C.lineSpeed);
   };
 }
 
-/** D-SHUT-01 (Pete, 15 Dec 2026): how hard the defence shuts at this ruck. The defence varies it, so each gives the
- *  attack a different chance: holding off opens the outside; blitzing hard triggers the quick release. Picked once a
- *  ruck from C.shutPaces (m/s; the last, the blitz, is flat out), or C.shutPace if fixed. */
-function shutPaceFor(W, C) {
+/** Intensity (Pete, 15 Dec 2026): how hard the defence comes at this ruck, its cover chasing and its shut. Each
+ *  policy has its own baseline range (C.paces, m/s; the corner-shut naturally harder than the corner-hold) and picks
+ *  one at each ruck, so the attack sees different chances: holding off opens the outside, coming hard triggers the
+ *  quick release. Without a range there is no cap. */
+function paceFor(W, C) {
   if (!W.ruck) return PHY.vmax;
-  if (W.ruck.shutPace == null) {
-    const opts = C.shutPaces && C.shutPaces.length ? C.shutPaces : [C.shutPace ?? PHY.vmax];
-    W.ruck.shutPace = opts[Math.floor(W.rnd() * opts.length)];
-    W.log('shut', { pace: W.ruck.shutPace, kind: W.ruck.shutPace >= PHY.vmax - 0.01 ? 'blitz' : W.ruck.shutPace <= 2.6 ? 'hold off' : 'step in' });
+  if (W.ruck.pace == null) {
+    const opts = C.paces && C.paces.length ? C.paces : (C.shutPace ? [C.shutPace] : [PHY.vmax]);
+    W.ruck.pace = opts[Math.floor(W.rnd() * opts.length)];
+    const lo = Math.min(...opts), hi = Math.max(...opts);
+    W.log('intensity', { pace: W.ruck.pace, kind: W.ruck.pace >= PHY.vmax - 0.01 ? 'blitz' : W.ruck.pace === lo ? 'hold off' : W.ruck.pace === hi ? 'come hard' : 'step in' });
   }
-  return Math.min(PHY.vmax, W.ruck.shutPace);
+  return Math.min(PHY.vmax, W.ruck.pace);
 }
