@@ -9,6 +9,7 @@ const RETIRE = R['L-ONSIDE-01'].settings.retire_m;   // L-ONSIDE-01
 const RUCK = R['C-DUMP-01'].settings;                 // C-DUMP-01
 const TOUCHES = R['L-SIX-01'].settings.touches;       // L-SIX-01
 const DIVE = R['E-DIVE-01'].settings;                 // E-DIVE-01
+const DDIVE = (R['E-DIVE-02'] && R['E-DIVE-02'].settings) || {}; // E-DIVE-02 (defenders)
 const CORNER = R['C-DEF-CORNER-01'].settings;         // C-DEF-CORNER-01 (release)
 
 /**
@@ -116,6 +117,19 @@ export function step(W) {
       pl.dive = { t0: W.t, v: [pl.v[0] * DIVE.keep_speed, pl.v[1] * DIVE.keep_speed], dir: [pl.v[0] / sp, pl.v[1] / sp] };
       W.log('dive', { who: id, y: +pl.p[1].toFixed(1) });
     }
+    // E-DIVE-02: a defender on the ground (after a dive) can't move; a diving defender is committed to his line.
+    if (pl.down != null) { if (W.t < pl.down) { pl.v = [0, 0]; pl.t += dt; continue; } pl.down = null; }
+    if (pl.ddive) {
+      pl.p[0] += pl.ddive.v[0] * dt; pl.p[1] += pl.ddive.v[1] * dt; pl.v = pl.ddive.v.slice(); pl.t += dt;
+      if (W.t - pl.ddive.t0 >= (DDIVE.flight_s ?? 0.4)) { if (!pl.ddive.hit) W.log('dive_miss', { who: id }); pl.down = W.t + (pl.ddive.hit ? (DDIVE.touch_down_s ?? 1.0) : (DDIVE.miss_down_s ?? 1.8)); pl.ddive = null; pl.v = [0, 0]; }
+      continue;
+    }
+    if (pl.team === 'D' && pl.onside && DDIVE.min_speed_ms != null && shouldDDive(W, pl)) {
+      const sp = len(pl.v[0], pl.v[1]) || 1, k = DDIVE.keep_speed ?? 0.85;
+      pl.ddive = { t0: W.t, v: [pl.v[0] * k, pl.v[1] * k], dir: [pl.v[0] / sp, pl.v[1] / sp] };
+      W.log('ddive', { who: id, on: W.ball.who });
+      continue;
+    }
     if (pl.dive) { pl.p[0] += pl.dive.v[0] * dt; pl.p[1] += pl.dive.v[1] * dt; pl.v = pl.dive.v.slice(); pl.t += dt; continue; }
     steer(pl, wants[id], dt);
     pl.p[0] = clamp(pl.p[0], -1, 51);
@@ -162,7 +176,9 @@ export function step(W) {
     }
   } else if (c) {
     if (c.p[1] <= 0 && W.half !== c.id) { W.outcome = { k: 'try', who: c.id, t: W.t, x: c.p[0] }; W.log('try', { who: c.id }); return; }
-    const toucher = W.D.map(id => W.P[id]).find(d => d.onside && canTouch(d, c));
+    // A diving defender reaches further, straight ahead along his dive (E-DIVE-02).
+    const toucher = W.D.map(id => W.P[id]).find(d => d.onside && d.down == null && (d.ddive ? diveReach(d, c, W.t) : canTouch(d, c)));
+    if (toucher && toucher.ddive) toucher.ddive.hit = true;
     if (toucher) touch(W, c, toucher);
     // C-DEF-CORNER-01: the toucher, back onside and within reach of the half, calls release.
     if (W.ruck && !W.ruck.released && W.half === c.id) { const tc = W.P[W.ruck.toucher]; if (tc && tc.onside && len(tc.p[0] - c.p[0], tc.p[1] - c.p[1]) <= CORNER.release_m) { W.ruck.released = true; W.log('release', { by: tc.id }); } }
@@ -210,4 +226,41 @@ export function run(W, tMax = 20, { frames = false } = {}) {
   if (!W.outcome) W.outcome = { k: 'time', t: W.t };
   W.frames = fr;
   return W;
+}
+
+/** E-DIVE-02: is the defender's dive reach on the carrier (within full stretch, inside the dive cone)? */
+function diveReach(d, c, now) {
+  const dx = c.p[0] - d.p[0], dy = c.p[1] - d.p[1], D = len(dx, dy) || 1;
+  const cos = (dx * d.ddive.dir[0] + dy * d.ddive.dir[1]) / D;
+  // His hands get there through the dive: reach grows from standing to full stretch over its flight.
+  const el = Math.min(1, (now - d.ddive.t0) / (DDIVE.flight_s ?? 0.4));
+  return D <= PHY.reach + ((DDIVE.dive_reach_m ?? 2.6) - PHY.reach) * el && cos >= Math.cos((DDIVE.max_angle_deg ?? 30) * Math.PI / 180);
+}
+
+/** E-DIVE-02 (Pete, 15 Dec 2026): does a defender dive now? Only with momentum, at a carrier straight ahead and just
+ *  out of reach, when he would miss on his feet; and only some of the time. */
+function shouldDDive(W, d) {
+  const c = W.carrier();
+  if (!c || c.dive || W.D.includes(c.id)) return false;
+  const sp = len(d.v[0], d.v[1]);
+  if (sp < (DDIVE.min_speed_ms ?? 5)) return false;
+  const tf = (DDIVE.flight_s ?? 0.4) / 2, qx = c.p[0] + c.v[0] * tf, qy = c.p[1] + c.v[1] * tf;
+  const dx = qx - d.p[0], dy = qy - d.p[1], D = len(dx, dy) || 1;
+  if (D <= PHY.reach || D > (DDIVE.dive_reach_m ?? 2.6)) return false;
+  if ((dx * d.v[0] + dy * d.v[1]) / (D * sp) < Math.cos((DDIVE.max_angle_deg ?? 30) * Math.PI / 180)) return false;
+  // He would miss on his feet: on present courses the carrier never comes within standing reach in look_s.
+  // Or he is rushing the passer and a dive gets him there gain_s sooner than his feet would (Pete's quickie: he dives
+  // to stop the pass; if the ball has gone, he is out of the game).
+  let tFeet = Infinity;
+  for (let t = 0; t <= (DDIVE.look_s ?? 0.5); t += 0.05) {
+    if (len(c.p[0] + c.v[0] * t - d.p[0] - d.v[0] * t, c.p[1] + c.v[1] * t - d.p[1] - d.v[1] * t) <= PHY.reach) { tFeet = t; break; }
+  }
+  // When the dive gets there: his reach grows from standing to full stretch over the dive.
+  const tDive = (DDIVE.flight_s ?? 0.4) * Math.max(0, Math.min(1, (D - PHY.reach) / ((DDIVE.dive_reach_m ?? 2.6) - PHY.reach)));
+  if (tFeet !== Infinity && tFeet - tDive < (DDIVE.gain_s ?? 0.2)) return false;
+  // One decision per chance (per carrier he is diving at): he goes only some of the time.
+  const key = c.id + ':' + (W.heldSince ?? 0).toFixed(2);
+  if (d.mem.diveKey === key) return false;
+  d.mem.diveKey = key;
+  return W.rnd() < (DDIVE.chance ?? 0.5);
 }

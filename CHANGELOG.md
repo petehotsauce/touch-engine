@@ -100,3 +100,10 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - B-32-SHORT-01: the winger takes his spot (7.5 m outside the dumper, deeper) in the set-up, for the same reason.
 - C-ATT-CATCHPASS-01: rush_m 12, medium_m 12 (the flat-pass range). He takes the nearest free man first. If a long catch-pass won't come off, he gathers and passes normally at once, with no draw, rather than skipping to a man further out.
 - Effect: old-grade matches 43/100 (was 37). 32 Long vs Squeeze: runner to link to wing.
+
+## 2026-12-15 — Defenders dive for touches (E-DIVE-02)
+- New engine rule. An onside defender dives at the carrier only when all hold: he is running at least 4.5 m/s; the carrier is within 30° of his run; the carrier is beyond standing reach (1.32 m) but within full stretch (2.6 m); and the dive gains him something (he'd miss on his feet in the next 0.5 s, or it touches at least 0.1 s sooner). Even then he goes half the time, one decision per chance.
+- The dive is 0.4 s in a straight line at 85% speed; reach grows from standing to full stretch during it. It touches only a man still holding the ball.
+- Cost: miss, 1.8 s on the ground then up from standing; touch, 1.0 s on the ground.
+- Frequency over 420 drill runs: 12 dives (9 touches, 3 misses). Old-grade matches 44/100 (was 43).
+- Lab narrates "Their X dives at Y" and "misses the dive and is on the ground".

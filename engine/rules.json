@@ -274,6 +274,23 @@
    "decide_m": 4
   }
  },
+ "E-DIVE-02": {
+  "tier": "engine",
+  "title": "Defenders diving for a touch",
+  "status": "proposed",
+  "settings": {
+   "min_speed_ms": 4.5,
+   "max_angle_deg": 30,
+   "dive_reach_m": 2.6,
+   "flight_s": 0.4,
+   "keep_speed": 0.85,
+   "miss_down_s": 1.8,
+   "touch_down_s": 1,
+   "chance": 0.5,
+   "look_s": 0.5,
+   "gain_s": 0.1
+  }
+ },
  "E-FIX-01": {
   "tier": "engine",
   "title": "A defender is fixed when his hips are turned 90°",
