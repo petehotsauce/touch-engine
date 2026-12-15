@@ -4,7 +4,7 @@ tier: coaching
 title: "Read the defenders' actions (core decision making)"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, lane_look_s: 0.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 2.5, chase_m: 6, chase_ms: 2.5, look_deg: 45, look_m: 6, pass_window_s: 0.35, step_back_s: 0.5, step_face_s: 0.8, in_front_m: 0.3, decide_s: 1.0, better_m: 1, min_pace_ms: 5, max_extra_depth_m: 3, recover_ms: 4, catch_room_m: 0.5, decide_margin_m: 0.6, step_angle_deg: 60, step_min_odds: 0.5, step_max_odds: 0.95, step_wrongfoot_s: 0.3, dive_over_pass_m: 2, pass_decide_s: 0.6, pop_m: 3, pop_min_pace_ms: 3.5 }
+settings: { bite_m: 1.8, step_in_m: 5, step_in_speed_ms: 1.5, hard_corner_m: 4, hard_corner_ms: 3, bite_in_speed_ms: 2, bite_in_m: 9, behind_m: 0.3, receiver_max_m: 20, lane_m: 1.5, lane_look_s: 0.5, open_m: 2.5, no_return_s: 1.5, go_line_m: 5, square_m: 1.0, used_s: 2.5, chase_m: 6, chase_ms: 2.5, look_deg: 45, look_m: 6, pass_window_s: 0.35, step_back_s: 0.5, step_face_s: 0.8, in_front_m: 0.3, decide_s: 1.0, better_m: 1, min_pace_ms: 5, max_extra_depth_m: 3, recover_ms: 4, catch_room_m: 0.5, decide_margin_m: 0.6, step_angle_deg: 60, step_min_odds: 0.5, step_max_odds: 0.95, step_wrongfoot_s: 0.3, dive_over_pass_m: 2, pass_decide_s: 0.6, pop_m: 3, pop_min_pace_ms: 3.5, shoot_m: 7, shoot_ms: 4 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: the decision making in 32 Short should be core to the model"
@@ -45,3 +45,6 @@ Every carrier runs his play's line, its first port of call (for 32 Short: the sp
 
 ## Offside threat
 An offside defender only counts as a threat (for reads, room and touches) once he is within `near_onside_m` (1.5 m) of being onside, as with the side-step rule. Attackers are not afraid of him before that.
+
+## The quick release (Pete, 15 Dec 2026)
+A defender shooting hard at the carrier (closing at 4 m/s or more from within 7 m, shoot_ms and shoot_m) is a trigger straight away. The carrier anticipates it, by a pre-call or by seeing him coming, so he needs less thinking time: no draw, no better-off margin, he pops at once to the man the play names (the wrapper first, then the dumper, in the 32 Short).

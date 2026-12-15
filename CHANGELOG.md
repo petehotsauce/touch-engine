@@ -159,3 +159,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - 32 Short: the half's pop to the runner is floated (60% speed, float_k) and passed on the move. He walks on at 1.5 m/s until the runner has crossed, then wraps to the outside.
 - A pop of 3 m or less needs only 3.5 m/s at the catch (pop_min_pace_ms).
 - Effect: 32 Short vs Corner–hold 14/16 (was 0) and Squeeze 16, but the runner throws long to the wing rather than popping to the wrapper. Man on fell to 6/16. Old-grade matches 32/100 (33 before).
+
+## 2026-12-15 — The quick release is anticipated
+- C-ATT-READ-01: a new trigger, "shoots at him" (closing at 4 m/s or more from within 7 m). The carrier anticipates it (a pre-call or seeing the shooter coming), so he releases at once: no draw, no better-off margin.
+- Effect: 32 Short vs Corner–shut 14, Corner–hold 16, Man on 16 (was 6), Press 13, Squeeze 16. Old-grade matches 32/100.

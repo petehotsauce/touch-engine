@@ -113,7 +113,9 @@
    "dive_over_pass_m": 2,
    "pass_decide_s": 0.6,
    "pop_m": 3,
-   "pop_min_pace_ms": 3.5
+   "pop_min_pace_ms": 3.5,
+   "shoot_m": 7,
+   "shoot_ms": 4
   }
  },
  "C-ATT-SCAN-01": {

@@ -31,6 +31,9 @@ export function committed(W, d, me) {
   // is a trigger: a catch-pass to the man outside.
   if (me.mem.caughtAt != null && W.t - me.mem.caughtAt < (CP.window_s ?? 0.6) && me.mem.catchFromX != null
     && Math.sign(d.p[0] - me.p[0]) === Math.sign(me.p[0] - me.mem.catchFromX) && dist < (CP.rush_m ?? 9) && closing(d, me) >= (CP.rush_ms ?? 3)) return 'rushes him';
+  // The quick release (Pete, 15 Dec 2026): a defender shooting hard at him (closing at shoot_ms or more from within
+  // shoot_m) is anticipated, by a pre-call or by seeing him coming, so it's a trigger at once, earlier than others.
+  if (dist < (RD.shoot_m ?? 7) && closing(d, me) >= (RD.shoot_ms ?? 4)) return 'shoots at him';
   if (dist < (RD.step_in_m ?? 5) && Math.sign(me.p[0] - d.p[0]) * d.v[0] > (RD.step_in_speed_ms ?? 1.5)) return 'steps in';
   if (dist < (RD.hard_corner_m ?? 4) && closing(d, me) > (RD.hard_corner_ms ?? 3)) return 'comes hard';
   // Chases too hard: coming across at him fast from the side (the non-touching middle cornering hard).
@@ -170,6 +173,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     let usingCP = why === 'rushes him';
     const plan = a => W.planPass ? W.planPass(me.id, a.id, { catchPass: usingCP }) : null;
     const cpass = why === 'rushes him';
+    const qrel = why === 'shoots at him'; // anticipated: no draw, no better-off margin, pop at once
     // A catch-pass receiver who is still behind the ball checks his run onto it (E-PASS-04 'check'), so it isn't forward.
     const legal = (a, f) => !f || f.p1[1] >= f.p0[1] - (RF.fwd_tol_m ?? 0.5) || (cpass && a.p[1] >= me.p[1] + (CP.check_behind_m ?? 0.5));
     const paceAt = (a, T) => { let v = Math.max(0, -a.v[1], len(a.v[0], a.v[1]) * 0.7); for (let t = 0; t < T; t += 0.02) v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; return v; };
@@ -228,7 +232,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     let pick;
     for (const a of open) {
       if (byD && !byD.includes(a.id)) continue;
-      if (!cpass && !(room(W, a, g) > myRoom + (RD.better_m ?? 1))) continue;
+      if (!cpass && !qrel && !(room(W, a, g) > myRoom + (RD.better_m ?? 1))) continue;
       usingCP = cpass; if (ok(a)) { pick = a; break; }
       if (cpass) { usingCP = false; if (ok(a)) { pick = a; break; } }
     }
