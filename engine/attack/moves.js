@@ -126,6 +126,14 @@ export function wrapDeep(me, car, side, S = ST()) {
 export function ruckHalf(W, me, runner, S = ST(), range = null) {
   if (W.ball.state === 'ground') return quickPick(W, me);
   if (me.mem.pickN !== W.ruck.n) { me.mem.pickN = W.ruck.n; me.mem.pickT = W.t; me.mem.gaveUp = false; } // per ruck: a man can be half more than once in a move
+  // A defender in reach of him (at the line the defence stands on the ball): he can't wait for the runner to be on;
+  // it comes straight out to the runner if that is legal, else to anyone behind (L-HALF-01: never touched as half).
+  const danger = W.D.some(k => { const q = W.P[k]; return q.onside && len(q.p[0] - me.p[0], q.p[1] - me.p[1]) < (S.half_danger_m ?? 1.8); });
+  if (danger && W.ball.who === me.id) {
+    const f = W.planPass && W.planPass(me.id, runner), legalR = !f || (f.p1[1] - f.p0[1]) / f.T - me.v[1] >= 0;
+    const to2 = legalR && W.P[runner] ? runner : (W.A.map(x => W.P[x]).filter(a => a !== me && a.p[1] >= me.p[1] + 0.3).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0] || {}).id;
+    if (to2) { if (!me.mem.dangerLog) { me.mem.dangerLog = true; W.log('read', { who: me.id, why: `a defender on the ball: straight out to ${to2}` }); } return { vx: 0, vy: 0, pass: to2 }; }
+  }
   const r = W.P[runner], on = len(r.p[0] - me.p[0], r.p[1] - me.p[1]) < (range ?? S.pop_range_m ?? 4.5) && (range != null || len(r.v[0], r.v[1]) > (S.pop_runner_ms ?? 3)); // on the move, any direction (the quick release can go across)
   if (on || W.t - me.mem.pickT >= (S.pop_wait_s ?? 0.4)) {
     const w = quickPop(W, me, runner);
@@ -166,6 +174,33 @@ export function fubar(W, me) {
         return readAndPlay(W, me, { options: ['LM'], prefer: () => [g[0], g[1] - 2.5], attackFirst: true });
       }
       if (id === 'LM' && car && car.id === 'RL' && rlBack) return to(me, P.RL.p[0] - 1.2, P.RL.p[1] + 1.5, PHY.vmax, 3); // follows his pass to be half
+      // LM's read, as Jon scripts it (Pete, 15 Dec 2026: it went off script, LM went wide 49 times in 56): once he is
+      // engaged he counts the outside. A real 3 v 2 (LM, LL, LW against no more than two defenders out there, nobody
+      // chasing him from inside): play it. Otherwise they have chased him out: the inside ball to RL between their
+      // middles, which is LL's trigger for the backdoor.
+      if (id === 'LM' && car && car.id === 'LM' && !me.mem.fbCall) {
+        const near = Math.min(...W.D.map(k => len(P[k].p[0] - me.p[0], P[k].p[1] - me.p[1])));
+        if (me.mem.lmCaught == null) me.mem.lmCaught = W.t;
+        if (near < (S.decide_m ?? 4) || W.t - me.mem.lmCaught > (S.decide_s ?? 1.6)) {
+          const side = Math.sign((P.LL.p[0] - me.p[0]) || -1); // his outside
+          const outD = W.D.map(k => P[k]).filter(q => (q.p[0] - me.p[0]) * side > -1 && q.p[1] < me.p[1] + 1 && q.p[1] > me.p[1] - (S.out_seen_m ?? 12));
+          const chase = W.D.map(k => P[k]).some(q => (q.p[0] - me.p[0]) * side < -1 && len(q.p[0] - me.p[0], q.p[1] - me.p[1]) < (S.chase_m ?? 4) && q.v[0] * side > (S.chase_ms ?? 2));
+          const three = outD.length <= 2 && !chase, rl = P.RL, rlOk = rl.p[1] >= me.p[1] - 0.3 && len(rl.p[0] - me.p[0], rl.p[1] - me.p[1]) < 10;
+          me.mem.fbCall = three || !rlOk ? 'out' : 'in';
+          W.log('read', { who: id, why: me.mem.fbCall === 'out' ? `they shut: the 3 v 2 outside (${outD.length} out there)` : `they chase him out (${outD.length} out there${chase ? ', one chasing' : ''}): the inside ball to RL` });
+          if (me.mem.fbCall === 'in') return { vx: me.v[0], vy: me.v[1], pass: 'RL' };
+        }
+      }
+      if (id === 'LM' && car && car.id === 'LM' && me.mem.fbCall === 'out') return readAndPlay(W, me, { options: ['LL', 'LW'], attackFirst: true });
+      if (id === 'LM' && car && car.id === 'LM' && me.mem.fbCall === 'in') return { vx: me.v[0], vy: me.v[1], pass: 'RL' };
+      // RL runs the inside line between their middles, but stays behind LM's hands (a legal inside ball) until it comes.
+      if (id === 'RL' && car && car.id === 'LM' && me.mem.caughtAt <= (W.ruck.pickedAt ?? 0) + 0.01 && W.half !== 'RL') {
+        const g = gap(P.dLM, P.dRM), lm = P.LM;
+        return to(me, g[0], Math.max(lm.p[1] + (S.rl_behind_m ?? 1.2), g[1] + 1), PHY.vmax, 3);
+      }
+      if (id === 'RL' && car && car.id === 'LM' && W.half !== 'RL') { const g = gap(P.dLM, P.dRM), lm = P.LM; return to(me, g[0], Math.max(lm.p[1] + (S.rl_behind_m ?? 1.2), g[1] + 1), PHY.vmax, 3); }
+      // Until he decides, LM carries on his out line (no pass yet).
+      if (id === 'LM' && car && car.id === 'LM' && !me.mem.fbCall) { const w = play32Long(W, me); return { vx: w.vx, vy: w.vy, face: w.face }; }
     }
     return play32Long(W, me);
   }

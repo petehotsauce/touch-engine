@@ -211,7 +211,8 @@ export function step(W) {
     // A diving defender reaches further, straight ahead along his dive (E-DIVE-02).
     const toucher = W.D.map(id => W.P[id]).find(d => d.onside && d.down == null && (d.ddive ? diveReach(d, c, W.t) : canTouch(d, c)));
     if (toucher && toucher.ddive) toucher.ddive.hit = true;
-    if (toucher) touch(W, c, toucher);
+    // The half picks up and plays it in one action (L-HALF-01): he can't be touched in the instant he lifts it.
+    if (toucher && !(W.half === c.id && W.ruck && W.ruck.pickedAt === W.t)) touch(W, c, toucher);
     // C-DEF-CORNER-01: the toucher, back onside and within reach of the half, calls release.
     if (W.ruck && !W.ruck.released && W.half === c.id) { const tc = W.P[W.ruck.toucher]; if (tc && tc.onside && len(tc.p[0] - c.p[0], tc.p[1] - c.p[1]) <= CORNER.release_m) { W.ruck.released = true; W.log('release', { by: tc.id }); } }
   }
