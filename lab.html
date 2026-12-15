@@ -185,14 +185,18 @@ const ANTS = [{ id: 'none', name: 'Not conditioned' }, { id: 'punish', name: 'Ex
 try { const v = JSON.parse(localStorage.getItem('labsel') || 'null'); if (v && v.plat) sel = { ...sel, ...v }; } catch (e) {}
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const row = (el, items, cur, key) => { $(el).hidden = items.length < 2 && key !== 'plat'; $(el).innerHTML = items.map(x => `<button data-k="${key}" data-id="${esc(x.id)}" aria-pressed="${x.id === cur}">${esc(x.name)}</button>`).join(''); };
+// The Playbook app shows this viewer in each of its sections, each with its own platforms (Pete, 15 Dec 2026):
+// window.engSection(['32', '33', '23']) limits the platform row; window.engShow(oldPlayId) jumps to a play.
+let SHOW = null;
+const shown = () => ATTACK.filter(x => !SHOW || SHOW.includes(x.id));
 function pick() {
-  const P = ATTACK.find(x => x.id === sel.plat) || ATTACK[0]; sel.plat = P.id;
+  const AT = shown(), P = AT.find(x => x.id === sel.plat) || AT[0]; sel.plat = P.id;
   const Q = P.plays.find(x => x.id === sel.play) || P.plays[0]; sel.play = Q.id;
   const V = Q.variants.find(x => x.id === sel.vr) || Q.variants[0]; sel.vr = V.id;
   const view = Q.view || P.view, dk = Q.def || P.def; // a play can be shown and defended as its own kind (FUBAR under Tap-off is a line move)
   const D = dk ? DEFENCE[dk] : [], Dp = D.find(x => x.id === sel.pol) || D[0], Dv = Dp ? (Dp.variants.find(x => x.id === sel.dv) || Dp.variants[0]) : null;
   if (Dp) { sel.pol = Dp.id; sel.dv = Dv.id; }
-  row('pPlat', ATTACK, P.id, 'plat'); row('pPlay', P.plays, Q.id, 'play'); row('pVar', Q.variants, V.id, 'vr');
+  row('pPlat', AT, P.id, 'plat'); row('pPlay', P.plays, Q.id, 'play'); row('pVar', Q.variants, V.id, 'vr');
   $('pDefBox').hidden = !Dp; if (Dp) { row('pPol', D, Dp.id, 'pol'); row('pDvar', Dp.variants, Dv.id, 'dv'); }
   const canLine = !!Dv && MIDSYS.includes(Dv.id); if (canLine) { if (!LINEDEF.some(x => x.id === sel.ld)) sel.ld = 'shut'; row('pLine', LINEDEF, sel.ld, 'ld'); $('pLine').hidden = false; } else $('pLine').hidden = true;
   const canAnt = dk === 'line'; if (!canAnt) sel.ant = 'none'; if (canAnt) row('pAnt', ANTS, sel.ant, 'ant'); else $('pAnt').hidden = true;
@@ -207,6 +211,16 @@ document.querySelector('.picker').onclick = e => { const b = e.target.closest('b
   if (k === 'plat') { sel.plat = id; sel.play = sel.vr = null; } else if (k === 'play') { sel.play = id; sel.vr = null; } else if (k === 'vr') sel.vr = id; else if (k === 'pol') { sel.pol = id; sel.dv = null; } else if (k === 'ant') sel.ant = id; else if (k === 'ld') sel.ld = id; else sel.dv = id;
   pick(); load(); };
 $('antT').onchange = () => { sel.ant = $('antT').checked ? 'punish' : 'none'; pick(); load(); };
+window.engSection = ids => { SHOW = ids && ids.length ? ids : null; if (W) setPlay(false); pick(); load(); };
+window.engStop = () => { if (W) setPlay(false); };
+window.engShow = id => { // an old playbook id such as '32-short', '33-backdoor-step', 'tap-taxi'
+  const m = /^(32|33|23|tap)-(.+)$/.exec(String(id || '')); if (!m) return false;
+  const P = ATTACK.find(x => x.id === m[1]); if (!P) return false;
+  const Q = P.plays.find(q => m[2] === q.id || m[2].startsWith(q.id + '-')) || P.plays.find(q => q.variants.some(v => v.id === m[2]));
+  if (!Q) return false; const V = Q.variants.find(v => v.id === m[2]) || Q.variants[0];
+  sel.plat = P.id; sel.play = Q.id; sel.vr = V.id; pick(); load(); return true;
+};
+if (window.__engPending) { const pd = window.__engPending; window.__engPending = null; SHOW = pd.ids; if (pd.show) window.engShow(pd.show); }
 pick();
 function load() {
   W = runScenario(drill.make, +$('seed').value, drill.view === 'drill' ? 12 : 40, true);
