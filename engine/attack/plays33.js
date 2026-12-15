@@ -37,9 +37,61 @@ function outsideDeep(W, me, c, side) {
 /** The other middle of theirs (not the toucher). */
 const otherMid = (W) => { const t = W.ruck && W.ruck.toucher; return W.P[t === 'dLM' ? 'dRM' : 'dLM']; };
 
+/**
+ * B-33-01 Backdoor (Pete, 15 Dec 2026). LM has the ball and kicks out at their LM, engaging him on his outside, and
+ * slips a pass to RM before the touch. RM takes the touch on the inside of their RM in the 33 channel and dumps; LM
+ * comes round to be half. The slip is LL's trigger: he sweeps behind the ruck, left to right, and the half feeds him on
+ * an outside arc round their toucher.
+ */
+function backdoor(W, me) {
+  const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM, side = 1, c = W.carrier(), car = c && !W.D.includes(c.id) ? c : null;
+  const inAir = to2 => W.ball.state === 'air' && W.ball.flight.to === to2;
+  if (W.touches === 0) {
+    if (id === 'LM' && W.ball.who === 'LM') {
+      const dd = len(dLM.p[0] - me.p[0], dLM.p[1] - me.p[1]), rm = P.RM;
+      // The slip: once their LM is engaged on his outside (close, or coming at him), and RM is behind him.
+      const cl = ((dLM.v[0] - me.v[0]) * (me.p[0] - dLM.p[0]) + (dLM.v[1] - me.v[1]) * (me.p[1] - dLM.p[1])) / (dd || 1);
+      if (me.mem.kicked && (dd < (S.bd_slip_m ?? 2.5) || (cl > 1 && (dd - PHY.reach) / cl < (S.bd_slip_s ?? 0.45))) && rm.p[1] >= me.p[1] + 0.3 && Math.abs(rm.p[0] - me.p[0]) < 4.5) { W._bdSlip = W.t; return { vx: me.v[0], vy: me.v[1], pass: 'RM' }; }
+      if (!me.mem.kicked && dd > (S.kick_dist_m ?? 5)) return jogLine(me, dLM, side);
+      return kickOutWide(W, me, dLM, side, [dLM.p[0] + side * 1.2, dLM.p[1] - 1]);
+    }
+    if (id === 'LM') return to(me, P.RM.p[0] - 1.2, P.RM.p[1] + 1.5, PHY.vmax, 3); // round to be half
+    if (id === 'RM' && W.ball.who === 'RM') return runAt(me, Math.max(dRM.p[0] - (S.bd_inside_m ?? 0.5), dLM.p[0] + 1.8), Math.min(me.p[1] - 1, dRM.p[1])); // the touch on the inside of their RM
+    if (id === 'RM' && !inAir('RM')) { const lm = P.LM; return to(me, Math.min(lm.p[0] + (S.bd_rm_max_m ?? 3.5), Math.max(lm.p[0] + (S.bd_rm_out_m ?? 2.5), dRM.p[0] - (S.bd_rm_inside_m ?? 0.8))), lm.p[1] + (S.bd_rm_depth_m ?? 1.2), PHY.vmax, 3); } // set on their RM's inside shoulder
+    if (id === 'LL') {
+      // Waits deep on the left; LM's slip sends him: across the back towards the coming ruck, still deep.
+      if (W._bdSlip == null) return to(me, P.LM.p[0] - (S.bd_ll_side_m ?? 6), P.LM.p[1] + (S.bd_ll_depth_m ?? 3.5), PHY.vmax, 2); // tucked in behind LM's inside, ready to go
+      me.mem.tookOff = true; return runAt(me, P.RM.p[0] - (S.bd_ll_round_m ?? 2), P.RM.p[1] + (S.bd_ll_deep_m ?? 3.5), PHY.vmax); // the slip is his trigger: away on the sweep
+    }
+    if (id === 'RM') return { vx: me.v[0], vy: me.v[1] };
+    return to(me, me.lane ?? me.p[0], (car ? car.p[1] : me.p[1]) + 2, 6, 1);
+  }
+  if (W.touches !== 1 || !W.ruck) return { vx: 0, vy: 0 };
+  if (!W.ruck.half) W.ruck.half = 'LM';
+  const m = W.ruck.mark, tch = P[W.ruck.toucher] || dRM, ground = W.ball.state === 'ground', bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
+  if (ground && id === 'LM') return to(me, bx, by + 0.3, PHY.vmax, 4);
+  if (ground && id === 'RM') return dumperClear(W, me); // C-DUMP-03
+  if (id === 'LL' && W.ball.who !== 'LL' && !inAir('LL') && !(car && car.id !== 'LM')) {
+    // Round the back of the ruck flat out (C-ATT-SWEEP-01): deep behind it first, then through the catch point just
+    // outside the ball, onto the outside arc.
+    me.mem.tookOff = true;
+    const deepFirst = me.p[0] < bx - (S.bd_round_m ?? 1.5);
+    return runAt(me, deepFirst ? bx - 0.5 : bx + (S.bd_catch_out_m ?? 1.5), deepFirst ? by + (S.bd_catch_behind_m ?? 2.5) : by + 1);
+  }
+  if (W.half === id && W.ball.who === id) { const ll = P.LL, on = ll.mem.tookOff && ll.p[1] >= me.p[1] + 0.3 && len(ll.p[0] - me.p[0], ll.p[1] - me.p[1]) < 5 && ll.v[0] > 2; if (me.mem.pickT == null) me.mem.pickT = W.t; if (!on && W.t - me.mem.pickT < (S.bd_half_wait_s ?? 1.0)) return { vx: 0, vy: -0.5, face: -Math.PI / 2 }; if (ll.p[1] >= me.p[1] + 0.3) return { vx: 0, vy: -0.5, pass: 'LL' }; return readAndPlay(W, me, { options: ['LL', 'RM', 'RL', 'LW'] }); } // waits for the sweeper; never a forward ball
+  if (car && car.id === 'LL') {
+    if (id === 'LL') return readAndPlay(W, me, { options: ['RL', 'RW', 'RM', 'LM'], arc: sweepArc(tch, side) });
+    return outsideDeep(W, me, car, side);
+  }
+  if (car && car.id === id) return readAndPlay(W, me, { options: ['LL', 'LW', 'RL', 'RW', 'RM', 'LM'].filter(x => x !== id) });
+  if (car) return outsideDeep(W, me, car, side);
+  return to(me, me.lane ?? me.p[0], m[1] + 3, 6, 1);
+}
+
 export function make33(play) {
   const fam = FAMILY[play] || 'b', { dumper, half } = roles(fam);
   return function play33(W, me) {
+    if (play === 'backdoor') return backdoor(W, me);
     const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM;
     // Phase 0: the carrier walks up square at their middle, then kicks out into the 33 channel (between their middles)
     // and takes the touch there (C-ATT-KICK-01, C-ATT-FIX-01). The half follows on his heels; the rest hold their lanes.
