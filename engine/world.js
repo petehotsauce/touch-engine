@@ -9,6 +9,7 @@ import { leadPass, flightPos, INTERCEPT } from './ball.js';
 const RETIRE = R['L-ONSIDE-01'].settings.retire_m;   // L-ONSIDE-01
 const RUCK = R['C-DUMP-01'].settings;                 // C-DUMP-01
 const TOUCHES = R['L-SIX-01'].settings.touches;       // L-SIX-01
+const RESET = (R['C-GEN-RESET-01'] && R['C-GEN-RESET-01'].settings) || {}; // C-GEN-RESET-01
 const DIVE = R['E-DIVE-01'].settings;                 // E-DIVE-01
 const RET = (R['E-RETREAT-01'] && R['E-RETREAT-01'].settings) || {}; // E-RETREAT-01
 const DDIVE = (R['E-DIVE-02'] && R['E-DIVE-02'].settings) || {}; // E-DIVE-02 (defenders)
@@ -119,6 +120,12 @@ export function step(W) {
       wants[id] = { vx: W.ball.flight.dir[0] * sp, vy: W.ball.flight.dir[1] * sp };
     }
     else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
+    // C-GEN-RESET-01: a reset after a failed attempt near the line. The attack is in no rush: everyone but the dumper and
+    // the half jogs back into his line shape (his lane, reset_depth_m behind the mark) while the ball comes back.
+    if (pl.team === 'A' && W.ruck && W.ruck.reset && W.ball.state === 'ground' && id !== W.ruck.dumper && id !== W.ruck.half && W.t < W.ruck.rollAt - (RESET.ready_s ?? 0.6)) {
+      const m = W.ruck.mark, tx = clamp(pl.lane ?? pl.p[0], 2, 48), ty = m[1] + (RESET.depth_m ?? 3), dx = tx - pl.p[0], dy = ty - pl.p[1], dd = len(dx, dy) || 1, sp = Math.min(RESET.jog_ms ?? 4, dd * 2);
+      wants[id] = { vx: dx / dd * sp, vy: dy / dd * sp };
+    }
     if (pl.team === 'D') wants[id] = applyStress(W, pl, wants[id]); // C-DEF-STRESS-01
     // An attacker without the ball never runs over the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
     const w = wants[id];
@@ -236,6 +243,14 @@ function touch(W, c, d) {
   for (const id of W.D) W.P[id].mem = {}; // a new phase: fresh reads
   W.ruck = { n: W.touches, mark, toucher: d ? d.id : null, dumper: c.id, won: !square, rollAt: W.t + (RUCK.roll_s ?? 0.35) + (square ? RUCK.lost_delay_s : 0), half: null };
   W.ball = { state: 'ground', who: null, flight: null, pos: [mark[0], mark[1] + 0.5] };
+  // C-GEN-RESET-01 (Pete, 15 Dec 2026): a failed attempt to score (a touch within zone_m of the line) resets both sides:
+  // bringing the ball back takes a while, the defence gets set, and the attack is in no rush. Not when the touch is a
+  // pre-called phase (the 32's second phase, a scripted move) or there is an obvious vulnerability (a defender, other
+  // than the toucher, caught upfield of the ball, out of the line).
+  if (RESET.on !== false && mark[1] < (RESET.zone_m ?? 5.5) && !(W.preCalled && W.touches <= W.preCalled)) {
+    const out = W.D.filter(k => k !== (d && d.id) && W.P[k].p[1] > mark[1] + (RESET.out_m ?? 3)).length;
+    if (out < (RESET.vuln_out ?? 1)) { W.ruck.reset = true; W.ruck.rollAt += RESET.reset_s ?? 3; W.log('reset', { y: +mark[1].toFixed(1) }); }
+  }
   W.log('touch', { n: W.touches, who: c.id, by: d ? d.id : null, won: !square, contest, since: +since.toFixed(2), close: +close.toFixed(1), ...(dom ? { dominant: true } : {}), x: +mark[0].toFixed(1), y: +mark[1].toFixed(1) });
   if (W.endOnTouch) { W.outcome = { k: 'touch', who: c.id, by: d ? d.id : null, t: W.t, y: mark[1] }; return; }
   if (W.touches >= TOUCHES) { W.outcome = { k: 'changeover', t: W.t }; W.log('changeover'); }

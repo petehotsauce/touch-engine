@@ -165,6 +165,7 @@ const DEFENCE = {
     { id: 'press', name: 'Press', variants: [{ id: 'press', name: 'Press' }] }],
 };
 const WORDS = {
+  reset: e => `A failed attempt ${e.y} m out: both sides reset, the ball comes back slowly (C-GEN-RESET-01)`,
   bite: e => `${e.who} bites on ${e.on}`, hesitate: e => `${e.who} hesitates`, stepin: e => `${e.who} steps in for ${e.for}`,
   draw: e => `${e.who} draws ${e.by} and passes`, pass: e => `${e.from} to ${e.to}, ${e.type} pass`, catch: e => `${e.who} takes it`,
   risk: e => `${e.by} gets close to the pass`, touch: e => `Touch on ${e.who} by ${e.by}: ruck ${e.won ? 'won' : 'lost'}${e.contest === 'shot' ? ' (shot up early: square)' : e.contest === 'read' ? ' (time to read him: stepped)' : ''}`,

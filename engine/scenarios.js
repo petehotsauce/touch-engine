@@ -136,7 +136,7 @@ export const play23 = (seed = 1, { system = 'hold', y = 14, play = 'punish' } = 
   W.p23 = true; // the 23 plays keep the read as signed off (Pete, 15 Dec 2026: back to how they were)
   return W;
 };
-export const makePlay = (seed, { system, y, play }) => (F33[play] ? play33 : PLAYS23.includes(play) ? play23 : play32)(seed, { system, y, play });
+export const makePlay = (seed, { system, y, play }) => { const W = (F33[play] ? play33 : PLAYS23.includes(play) ? play23 : play32)(seed, { system, y, play }); W.preCalled = 2; return W; }; // C-GEN-RESET-01: the play's set-up touch and its second phase are pre-called
 
 /** Tap-off moves (B-TAXI-01): a tap at about y m out (halfway is 35), the defence 10 m back in the given system.
  *  Taxi on the right starts LW, LL, RL, LM, RM, RW (Jon: different starting spots, so they arrive in position). */
@@ -154,6 +154,7 @@ export const tapOff = (seed = 1, { system = 'wave', y = 35, play = 'taxi', finis
     ...Object.keys(std).map(id => ({ id: 'd' + id, team: 'D', p: pos['d' + id], brain: SYSTEMS[system].make() })),
   ] });
   W.finish = finish; // Taxi: the line move it finishes on (Pete, 15 Dec 2026)
+  W.preCalled = play === 'fubar' ? 2 : 3; // C-GEN-RESET-01: the scripted phases (no reset)
   return W;
 };
 
