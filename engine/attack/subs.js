@@ -117,7 +117,7 @@ function place(W, me, PH, NX, c) {
   const prep = (PH.prep || {})[id], holder = c || (W.half && P[W.half]);
   // the man the next pass is for: at pace onto it, from behind the ball
   const feedTo = holder && PH.passes && PH.passes[holder.id] && PH.passes[holder.id].to;
-  if (feedTo === id && holder) { const tg = PH.carry && PH.carry[id] ? PH.carry[id](W, me) : [me.p[0], by - 10]; const ty = Math.max(by + 1.5, Math.min(me.p[1], by + 3)); return toward(me, clamp(tg[0] + (bx - tg[0]) * 0.3, 2, 48), W.ball.state === 'ground' ? by + 3 : ty, 4); }
+  if (feedTo === id && holder && !prep) { const tg = PH.carry && PH.carry[id] ? PH.carry[id](W, me) : [me.p[0], by - 10]; const ty = Math.max(by + 1.5, Math.min(me.p[1], by + 3)); return toward(me, clamp(tg[0] + (bx - tg[0]) * 0.3, 2, 48), W.ball.state === 'ground' ? by + 3 : ty, 4); }
   if (prep === 'backdoor' || prep === 'backdoor-mid') { // round the back of the ruck, towards our box (or the middle), deep
     const tx = prep === 'backdoor' ? Math.min(me.p[0], bx - 4) : 25; return toward(me, tx, by + 3.5, 4); }
   if (prep === 'inside' && holder) return toward(me, holder.p[0] + 3, holder.p[1] + 2, 4);   // trailing on the carrier's inside (towards the middle)
