@@ -44,6 +44,24 @@ export function make23(play) {
     // Phase 0: RL walks up square at their link, then kicks out into the 21 channel and takes the touch there.
     if (W.touches === 0) {
       const rl = P.RL;
+      // The 23 setup (Pete, 15 Dec 2026): RM starts with the ball, attacks outside and feeds RL, who steps onto the
+      // inside shoulder of their link and takes the touch there. In the 23 Backdoor he steps further infield, so their
+      // link chases him in and leaves space outside for the sweep.
+      if (S.setup_feed ?? true) {
+        if (id === 'RM' && W.ball.who === 'RM') {
+          if (me.mem.attackT == null) me.mem.attackT = W.t;
+          if ((W.t - me.mem.attackT >= (S.rm_attack_s ?? 1.0) || rl.p[0] - me.p[0] < (S.rm_feed_m ?? 4.5)) && rl.p[1] >= me.p[1] + 0.3) return { vx: me.v[0], vy: me.v[1], pass: 'RL' };
+          return { vx: S.rm_out_ms ?? 3.5, vy: -(S.rm_up_ms ?? 4) };
+        }
+        if (id === 'RL') {
+          const toRL = W.ball.who === 'RL' || (W.ball.state === 'air' && W.ball.flight.to === 'RL');
+          if (!toRL) { const rm = P.RM, w = to(me, Math.max(rm.p[0] + 4.5, (me.lane ?? me.p[0]) - 1), rm.p[1] + (S.rl_depth_m ?? 1.2), PHY.vmax, 3); return { ...w, vy: clamp(rm.v[1] + (rm.p[1] + (S.rl_depth_m ?? 1.2) - me.p[1]) * 2, -PHY.vmax, 3) }; } // up with RM, at his pace, for a short flat ball
+          const inS = Math.sign(25 - dRL.p[0]) || -1, k = (play === 'cindy' || play === 'cindy-boy') ? (S.cindy_rl_step_m ?? 1.2) : (S.rl_step_m ?? 0.5);
+          const sweep = play === 'cindy' || play === 'cindy-boy', tx = dRL.p[0] + inS * k, ty = dRL.p[1] + (sweep ? (S.cindy_rl_drag_depth_m ?? 1.5) : 0), dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1; // the 23 Backdoor: across his face, infield, so he chases in
+          if (!me.mem.stepIn && W.ball.who === 'RL') { me.mem.stepIn = true; W.log('read', { who: 'RL', why: 'steps onto the inside shoulder of their link' }); }
+          return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+        }
+      }
       if (id === 'RL') {
         if (!me.mem.kicked && len(dRL.p[0] - me.p[0], dRL.p[1] - me.p[1]) > (S.kick_dist_m ?? 5)) return jogLine(me, dRL, Math.sign(dRW.p[0] - dRL.p[0]) || 1);
         return kickOutWide(W, me, dRL, Math.sign(dRW.p[0] - dRL.p[0]) || 1, [(dRL.p[0] + dRW.p[0]) / 2, Math.min(dRL.p[1], dRW.p[1]) - 1]);
