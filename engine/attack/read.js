@@ -8,6 +8,7 @@ import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
 import { passType } from '../ball.js';
 
+const EG = (R['C-ATT-ENGAGE-01'] && R['C-ATT-ENGAGE-01'].settings) || {};
 const CP = (R['C-ATT-CATCHPASS-01'] && R['C-ATT-CATCHPASS-01'].settings) || {}, RD = (R['C-ATT-READ-01'] && R['C-ATT-READ-01'].settings) || {}, RF = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings) || {};
 
 /**
@@ -173,8 +174,30 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       const ang = Math.acos(Math.max(-1, Math.min(1, (dx * me.v[0] + dy * me.v[1]) / (d * sp)))) * 180 / Math.PI;
       return ang <= (d <= (P3.pop_m ?? 3) ? (P3.pop_max_back_deg ?? 150) : (P3.max_back_deg ?? 115)); };
     const beatenSet = new Set([...gone.entries()].filter(e => e[1] === 'beaten').map(e => e[0]));
+    // C-ATT-ENGAGE-01 (Pete, 15 Dec 2026): every defender the ball would pass across must be engaged first:
+    // committed to an attacker within engage_m, beaten, on the ground or offside. A skip pass over an unengaged
+    // defender goes only to an open man (no unengaged defender square on him).
+    const outOfIt = d => !threat(W, d) || d.down != null || d.ddive || beatenSet.has(d.id);
+    const engaged = d => outOfIt(d) || (gone.has(d.id) && trig(gone.get(d.id)) && len(d.p[0] - me.p[0], d.p[1] - me.p[1]) <= (EG.engage_m ?? 5));
+    const blockedList = []; let recvPace = 6, curRoom = 0;
+    const engagedPast = f => {
+      if (!f || EG.on === false) return true;
+      const lo = Math.min(me.p[0], f.p1[0]), hi = Math.max(me.p[0], f.p1[0]);
+      const unfixed = W.D.map(id => W.P[id]).filter(d => d.p[0] > lo + 0.3 && d.p[0] < hi - 0.3 && d.p[1] < Math.max(me.p[1], f.p1[1]) + 1 && !engaged(d));
+      if (!unfixed.length) return true;
+      // Open (Pete, 15 Dec 2026): from where he catches he can make a line break. Every unengaged defender in front
+      // of him is too far across to get to his line before he is past: he reaches that defender's depth (both closing:
+      // his pace plus the defender coming up) before the defender (reacting at the pass, so he has the flight too) covers the gap across at recover_ms.
+      if (platform) return true; // a skip pass that sets up a move is allowed
+      const open = W.D.map(id => W.P[id]).filter(d => !engaged(d) && d.p[1] < f.p1[1]).every(d => {
+        const tR = f.T + (f.p1[1] - d.p[1]) / (Math.max(4, recvPace) + Math.max(0, d.v[1])), tD = PHY.react + Math.max(0, Math.abs(d.p[0] - f.p1[0]) - PHY.reach) / (RD.recover_ms ?? 4);
+        return tR < tD; });
+      if (open) return true;
+      blockedList.push({ by: unfixed.sort((x, y) => Math.abs(x.p[0] - me.p[0]) - Math.abs(y.p[0] - me.p[0]))[0], room: curRoom });
+      return false;
+    };
     // The lane to where the ball will land (he runs on while it is in the air), not just to where he is now.
-    const ok = a => { const f = plan(a); return (!f || laneClear(W, me, { p: f.p1 }, beatenSet)) && legal(a, f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
+    const ok = a => { const f = plan(a); recvPace = paceAt(a, f ? f.T : 0.5); curRoom = room(W, a, g); return (!f || laneClear(W, me, { p: f.p1 }, beatenSet)) && legal(a, f) && engagedPast(f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
     // Man by man in order; for a catch-pass, if a long one won't come off he gathers and passes normally, at once
     // (no draw), rather than skipping to a man further out (C-ATT-CATCHPASS-01).
     let pick;
@@ -184,6 +207,12 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       usingCP = cpass; if (ok(a)) { pick = a; break; }
       if (cpass) { usingCP = false; if (ok(a)) { pick = a; break; } }
     }
+    // The man to square up: on the side with the most space (the wide option with most room that he held back).
+    const blockedBy = blockedList.length ? blockedList.sort((x, y) => y.room - x.room)[0].by : null;
+    if (!pick && blockedBy) me.mem.engage = { id: blockedBy.id, t: W.t };
+    // C-ATT-ENGAGE-01: with a wide pass held back for lack of engagement and time in hand, he bounces out to square
+    // up that defender now (which also takes him away from the man closing on him) rather than stepping.
+    const bounceW = engageBounce(W, me);
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
     // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).
@@ -206,6 +235,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       W._readUsed = { t: W.t, ids: new Set([...gone.entries()].filter(e => trig(e[1])).map(e => e[0])) };
       return { vx: 0, vy: -PHY.vmax, pass: pick.id, ...(cpass && usingCP ? { catchPass: true } : {}) };
     }
+    if (!pick && !drawing && bounceW && ttc >= stepWin) return bounceW;
     // Nobody free (or no time to pass): the step, if the window is big enough. Plant and go behind him: against
     // his momentum if he is chasing across, outside his far shoulder if he is square.
     // During a kick out (C-ATT-KICK-01) the kick is his move: no step on top of it.
@@ -229,6 +259,29 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
   if (me.mem.stepped && me.cutUntil) return { vx: me.v[0], vy: me.v[1] };
   // A sweeper keeps his outward arc until he is outside his defender (C-ATT-SWEEP-01); then he scans.
   if (arc) { const w = arc(W, me); if (w) return w; }
+  // C-ATT-ENGAGE-01: an overlap opportunity spotted (a man of his with space out wide, space_m of room) that he
+  // can't use yet because a defender in between isn't engaged: he bounces out at that defender to square him up.
+  if (EG.on !== false && !onMe && !me.mem.engage) {
+    // Count each side: our men out there (and him) against their defenders who can still get there. The touchline
+    // is one more defender on a side where their outside man has less than touchline_gap_m to it (Pete, 15 Dec
+    // 2026: a winger can give space on his outside; the touchline covers it).
+    let best = null;
+    for (const sd of [-1, 1]) {
+      // Ours: men out that side, plus a support man close behind him (within loop_m across) who can come round.
+      const ours = (options || W.A).filter(id => id !== me.id && W.P[id] && W.P[id].p[1] >= me.p[1] - 0.5 && (sd * (W.P[id].p[0] - me.p[0]) > 1 || (Math.abs(W.P[id].p[0] - me.p[0]) < (EG.loop_m ?? 4) && W.P[id].p[1] > me.p[1] + 0.5)));
+      if (!ours.some(id => sd * (W.P[id].p[0] - me.p[0]) > 1)) continue;
+      const theirs = W.D.map(x => W.P[x]).filter(q => threat(W, q) && q.down == null && !q.ddive && sd * (q.p[0] - me.p[0]) > 1 && q.p[1] < me.p[1] + 1);
+      const outer = theirs.length ? Math.max(...theirs.map(q => sd * q.p[0])) * sd : me.p[0];
+      const tl = (sd < 0 ? outer : 50 - outer) < (EG.touchline_gap_m ?? 4) ? 1 : 0;
+      const margin = ours.length + 1 - theirs.length - tl;
+      const d = theirs.filter(q => len(q.p[0] - me.p[0], q.p[1] - me.p[1]) > (EG.engage_m ?? 5)).sort((x, y) => Math.abs(x.p[0] - me.p[0]) - Math.abs(y.p[0] - me.p[0]))[0];
+      const space = Math.max(0, ...ours.map(id => room(W, W.P[id], new Set())));
+      if (d && margin >= 0 && space >= (EG.space_m ?? 8) && (!best || margin > best.margin || (margin === best.margin && space > best.space))) best = { d, margin, space };
+    }
+    if (best && Math.abs(best.d.p[0] - me.p[0]) < (EG.look_across_m ?? 12)) me.mem.engage = { id: best.d.id, t: W.t };
+  }
+  // C-ATT-ENGAGE-01: a wide pass held back because the man outside isn't engaged: bounce out and square him up.
+  { const bw = engageBounce(W, me); if (bw) return bw; }
   // No read on: he runs. With scanning on (C-ATT-SCAN-01) he runs at the best gap, the play's line his preference.
   const SC = (R['C-ATT-SCAN-01'] && R['C-ATT-SCAN-01'].settings) || {};
   if (SC.on !== false) return scan(W, me, prefer ? prefer(W, me) : null);
@@ -348,4 +401,14 @@ export function kickOut(W, me, target, { swerve = false, rate = null, plant = fa
  *  from him at that pace needs (C-ATT-SUPPORT-01), set from where he will catch it, before he has it. */
 export function preDepth(me, catchPt, pace, dx) {
   return catchPt[1] + Math.max(1.5, passDepth({ v: [0, -pace] }, dx));
+}
+
+/** C-ATT-ENGAGE-01: bounce out at the defender to square up (his inside shoulder) while he isn't yet engaged. */
+function engageBounce(W, me) {
+  if (!me.mem.engage || W.t - me.mem.engage.t >= (EG.bounce_s ?? 0.6)) return null;
+  const d = W.P[me.mem.engage.id];
+  if (!d || !threat(W, d) || len(d.p[0] - me.p[0], d.p[1] - me.p[1]) <= (EG.engage_m ?? 5)) return null;
+  const sd = Math.sign(d.p[0] - me.p[0]) || 1, tx = d.p[0] - sd * (EG.bounce_inside_m ?? 0.5), dx = tx - me.p[0], dy = d.p[1] - me.p[1], L = len(dx, dy) || 1;
+  if (me.mem.bounced !== d.id) { me.mem.bounced = d.id; W.log('bounce', { who: me.id, at: d.id }); }
+  return { vx: dx / L * PHY.vmax, vy: dy / L * PHY.vmax };
 }

@@ -18,7 +18,7 @@
   "settings": {
    "window_s": 0.6,
    "rush_ms": 3,
-   "rush_m": 12,
+   "rush_m": 9,
    "check_behind_m": 0.5,
    "short_m": 5,
    "medium_m": 12,
@@ -28,6 +28,22 @@
     0.25
    ],
    "long_speed_factor": 0.85
+  }
+ },
+ "C-ATT-ENGAGE-01": {
+  "tier": "coaching",
+  "title": "Engage before you use the overlap",
+  "status": "proposed",
+  "settings": {
+   "on": true,
+   "engage_m": 5,
+   "mark_m": 4.5,
+   "bounce_s": 0.6,
+   "bounce_inside_m": 0.5,
+   "space_m": 8,
+   "look_across_m": 12,
+   "touchline_gap_m": 4,
+   "loop_m": 4
   }
  },
  "C-ATT-FIX-01": {
@@ -186,6 +202,16 @@
   "title": "Dominant touch in midfield, light touch on the line",
   "status": "not-modelled",
   "settings": {}
+ },
+ "C-DEF-TOUCHLINE-01": {
+  "tier": "coaching",
+  "title": "The touchline is an extra defender",
+  "status": "proposed",
+  "settings": {
+   "on": true,
+   "range_m": 8,
+   "shade_m": 2
+  }
  },
  "C-DUMP-01": {
   "tier": "coaching",

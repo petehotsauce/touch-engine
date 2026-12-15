@@ -201,7 +201,12 @@ export function setDefence(opt = {}) {
     const sb = Math.sign(bp[0] - man.p[0]);
     const inner = W.A.map(id => W.P[id]).filter(a => a !== man && Math.sign(a.p[0] - man.p[0]) === sb && Math.abs(a.p[0] - man.p[0]) < 15).sort((a, b) => Math.abs(a.p[0] - man.p[0]) - Math.abs(b.p[0] - man.p[0]))[0];
     const gap = W.ruck && W.ruck.released ? 0 : C.gap;
-    const x = inner && W.ball.who !== man.id ? man.p[0] + (inner.p[0] - man.p[0]) * gap : man.p[0] + sb * 0.5;
+    let x = inner && W.ball.who !== man.id ? man.p[0] + (inner.p[0] - man.p[0]) * gap : man.p[0] + sb * 0.5;
+    // C-DEF-TOUCHLINE-01 (Pete, 15 Dec 2026): the touchline is an extra defender. Marking a man near it, he can
+    // give more space on the outside and shade further infield: up to shade_m when his man is on the line,
+    // nothing once his man is range_m or more from it.
+    const TL = (R['C-DEF-TOUCHLINE-01'] && R['C-DEF-TOUCHLINE-01'].settings) || {}, tlD = Math.min(man.p[0], 50 - man.p[0]);
+    if (TL.on !== false && tlD < (TL.range_m ?? 8) && Math.sign(25 - man.p[0]) === sb) x += sb * (TL.shade_m ?? 2) * (1 - tlD / (TL.range_m ?? 8));
     const role = roles(W)[me.id], off = C.off[role] ?? 1;
     const out = Math.sign(me.p[0] - bp[0]) || 1, bladed = Math.PI / 2 - out * (C.blade * Math.PI / 180) * (role === 'M' ? 0.5 : 1);
     if (W.ball.state === 'ground') return { ...to(x, W.onY), face };

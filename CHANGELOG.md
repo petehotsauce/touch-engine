@@ -111,3 +111,10 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 ## 2026-12-15 — Lab draws dives
 - Frames record each player's state ('dive' or 'down') and dive direction.
 - The lab draws a diving player (ours for the line, theirs for a touch) stretched out along the dive with arms ahead, and a defender on the ground after his dive faded with a dashed outline.
+
+## 2026-12-15 — Engage before using the overlap (C-ATT-ENGAGE-01); the touchline as a defender (C-DEF-TOUCHLINE-01). Work in progress, lab not republished
+- C-ATT-ENGAGE-01: every defender the ball passes across must be engaged first: committed to the carrier within 5 m, beaten, on the ground or offside. Exceptions: the receiver is open, meaning he can make a line break from where he catches (each unengaged defender in front can't get across before he reaches that depth, counting the pass's flight and the defender coming up); or the pass is a set-up (platform) pass.
+- A wide pass held back for that reason makes the carrier bounce out and square up that defender, which takes priority over a step when there's time. With no read on, he counts numbers on each side: our men, plus a support man within 4 m behind; theirs, plus the touchline if their outside man is within 4 m of it. If a side is at least level, with 8 m of space, he bounces at its nearest unengaged defender.
+- C-ATT-CATCHPASS-01: rush_m back to 9 (a defender 10–12 m away isn't engaged).
+- C-DEF-TOUCHLINE-01: a defender marking a man near the touchline shades up to 2 m infield (none once his man is 8 m or more from it).
+- Effect: ML vs Corner–shut no longer skips to the wing. But old-grade matches fell to 35/100 (from 44): the 32 Short runner's pass to the dumper over their unengaged link is now held back, and in ML the count doesn't find the short-side 3 v 2. The lab stays on 45612d1 pending Pete's decision.
