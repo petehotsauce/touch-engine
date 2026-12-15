@@ -18,10 +18,10 @@
   "settings": {
    "window_s": 0.6,
    "rush_ms": 3,
-   "rush_m": 9,
+   "rush_m": 12,
    "check_behind_m": 0.5,
    "short_m": 5,
-   "medium_m": 10,
+   "medium_m": 12,
    "extra_s": [
     0,
     0.05,
@@ -124,7 +124,10 @@
    "min_speed_ms": 4,
    "temper": true,
    "ahead_m": 0.3,
-   "ahead_back_ms": 2
+   "ahead_back_ms": 2,
+   "angle_fwd_ms": 3,
+   "angle_min_ms": 1,
+   "angle_share_min": 0.5
   }
  },
  "C-ATT-SWEEP-01": {

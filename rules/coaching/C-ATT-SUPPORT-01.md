@@ -4,7 +4,7 @@ tier: coaching
 title: "Support players match the carrier's running angle"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { follow: true, follow_s: 2.5, follow_side_m: 2.5, follow_depth_m: 2, touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4, temper: true, ahead_m: 0.3, ahead_back_ms: 2 }
+settings: { follow: true, follow_s: 2.5, follow_side_m: 2.5, follow_depth_m: 2, touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4, temper: true, ahead_m: 0.3, ahead_back_ms: 2, angle_fwd_ms: 3, angle_min_ms: 1, angle_share_min: 0.5 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: a core tenet of the model"
@@ -23,3 +23,6 @@ All support players generally match the running angle of the ball carrier, keepi
 
 ## Depth by tempering (Pete, 15 Dec 2026)
 Support runners get deeper than the man ahead of them by easing their forward run, never by turning and running back. Only a runner ahead of the ball (or one whose ball carrier is himself going back) may drift back, at a jog (2 m/s).
+
+## Running lines: the carrier's angle is the trigger (Pete, 15 Dec 2026)
+When the ball carrier is attacking the line (running forward at over 3 m/s, and not the half at the ruck) and angles across at over 1 m/s, every support runner angles the same way, at no less than half his sideways speed. A support runner opens or closes his width only by drifting across faster or slower than the carrier, never by running against his angle. Positions that need a big move (a link closer to the runner, a winger further in) are taken up in the set-up, before the runner goes, at a jog with the hips to the front.

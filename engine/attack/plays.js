@@ -33,6 +33,13 @@ const room = (W, a) => Math.min(99, ...W.D.filter(id => W.P[id].onside).map(id =
 export function play32Short(W, me) {
   const id = me.id, P = W.P, c = W.carrier(), dRM = P.dRM, dRL = P.dRL, dLM = P.dLM;
   const phase = W.touches; // 0: the fix; 1: the 32 short; 2+: play on
+  // Set-up (Pete, 15 Dec 2026): the winger gets to his spot, about 7.5 m outside the dumper and 2 m deeper, before the
+  // runner goes, at a jog with his hips to the front, so he never has to run infield against the runner's angle later.
+  if (id === 'RW' && (phase === 0 || (phase === 1 && W.ball.state === 'ground'))) {
+    const rm = P.RM, tx = Math.min(48.5, rm.p[0] + (S.wing_out_m ?? 7.5)), ty = Math.max(me.p[1] - 0.5, rm.p[1] + (S.wing_deeper_m ?? 2) + (phase === 0 ? 2 : 0));
+    const w = to(me, tx, ty, S.setup_ms ?? 3.5, 2);
+    return { vx: w.vx, vy: Math.min(w.vy, 0.5), face: -Math.PI / 2 };
+  }
   // Phase 0: RM accelerates into the gap outside their middle and takes the touch on his outside (C-ATT-FIX-01).
   if (phase === 0) {
     const rm = P.RM;
@@ -267,6 +274,14 @@ export function play32Screen(W, me) {
 export function play32Long(W, me) {
   const SL = (R['B-32-LONG-01'] && R['B-32-LONG-01'].settings) || {};
   const id = me.id, P = W.P, dLM = P.dLM, dLL = P.dLL, dRL = P.dRL;
+  // Set-up (Pete, 15 Dec 2026): the link and wing get to their spots before the runner goes, at a jog with their
+  // hips to the front, so they don't have to run infield later: the link link_gap_m outside the far 32 channel the
+  // runner will attack, the wing link_gap_m outside him, both deeper than the runner.
+  if ((id === 'LL' || id === 'LW') && (W.touches === 0 || (W.touches === 1 && W.ball.state === 'ground'))) {
+    const cx = (dLM.p[0] + dLL.p[0]) / 2, k = id === 'LL' ? 1 : 2, tx = Math.max(2, cx - k * (SL.link_gap_m ?? 4.5));
+    const w = to(me, tx, me.p[1], SL.setup_ms ?? 3.5, 2);
+    return { vx: w.vx, vy: 0, face: -Math.PI / 2 };
+  }
   if (W.touches === 1 && W.ruck) {
     const m = W.ruck.mark, half = P.RL;
     // The kick out with a swerve (C-ATT-KICK-01): from the hard short line he bends outward while accelerating, to take their middle on the outside.
@@ -283,10 +298,9 @@ export function play32Long(W, me) {
       return to(me, lx, preDepth(me, lm.p, SL.collect_fwd_ms ?? 6, lx - lm.p[0]), PHY.vmax, 2);
     }
     if (W.half === id && W.ball.who === id) return halfPass(W, me, 'LM');
-    // The link and wing come in to slip-pass distance outside the runner as he kicks out (Pete, 15 Dec 2026),
-    // link_gap_m apart, rather than staying wide.
-    const rankOut = id === 'LL' ? 1 : id === 'LW' ? 2 : null;
-    if (rankOut && !SL.pre_depth && ((W.ball.state === 'hold' && W.ball.who === 'RL') || (W.ball.state === 'air' && W.ball.flight.to === 'LM') || W.ball.who === 'LM')) return outsideSupport(W, me, P.LM, -1, rankOut, SL.link_gap_m ?? 4);
+    // Once the runner goes, the link and wing take his angle (C-ATT-SUPPORT-01): his bounce out is their trigger to
+    // angle out too. They keep their width; they never run infield against his line (Pete, 15 Dec 2026).
+    if ((id === 'LL' || id === 'LW') && !SL.pre_depth && ((W.ball.state === 'hold' && W.ball.who === 'RL') || (W.ball.state === 'air' && W.ball.flight.to === 'LM'))) return outsideSupport(W, me, P.LM, -1);
     const c = W.carrier(), carrier = c && !W.D.includes(c.id) ? c : null;
     if (carrier && carrier.id === 'LM') {
       if (id === 'LM') return readAndPlay(W, me, { options: ['LL', 'LW', 'RL'], prefer: () => gapHeels(dLM, dLL), arc: toChannel });

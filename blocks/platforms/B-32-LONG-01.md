@@ -15,5 +15,5 @@ LM runs a hard short line to engage their middle, then bounces back out, away fr
 
 **In the model (engine/attack/plays.js, play32Long):** up to the pick LM runs the 32 Short's timed strike; from the moment the half has the ball he bounces out at the heels of the gap between their middle and far link. The half takes his one step and passes to LM. LM reads with LL, LW and the half as options; the half runs at the gap 1.5 m inside the mark; the dumper goes out to about 5 m outside the mark; LL and LW sit wide and deep outside LM.
 
-## Link in slip distance (Pete, 15 Dec 2026)
-As the runner kicks out, the link closes to about 4 m outside him (link_gap_m) and the wing to 4 m outside the link, rather than staying wide. The runner can then slip it to the link off the catch when their link rushes him (C-ATT-CATCHPASS-01).
+## Link and wing set-up (Pete, 15 Dec 2026)
+Before the half picks up, the link jogs to about 4.5 m outside the far 32 channel the runner will attack, and the wing about 4.5 m outside him (link_gap_m). Once the runner goes, they take his angle and bounce out with him; they never run infield against his line.

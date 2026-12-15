@@ -93,3 +93,10 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 ## 2026-12-15 — 32 Long: slip to the link
 - B-32-LONG-01: the link and wing close to slip-pass distance outside the runner as he kicks out (link_gap_m 4, wing 8 m), instead of keeping their starting width (13 m). outsideSupport takes a rank.
 - Effect: 32 Long vs Squeeze 14/16 (was 8), runner to link to wing. Long vs Corner–shut 16/16 (was 10). Old-grade matches 37/100 (was 36). The old grades rated the Long weak against both, so these two now disagree with the legacy grade.
+
+## 2026-12-15 — Running lines follow the carrier's angle; set-up positions; catch-pass fixes
+- C-ATT-SUPPORT-01: a runner attacking the line who angles across is the trigger for every support player to angle the same way, at least half his sideways speed (angle_fwd_ms 3, angle_min_ms 1, angle_share_min 0.5). Width changes only by drifting faster or slower; never against his angle. The half at the ruck doesn't set the angle.
+- B-32-LONG-01: the link and wing take their spots in the set-up (link_gap_m 4.5 outside the far 32 channel), then bounce out with the runner. This replaces the earlier closing-in during the play, which had them running infield.
+- B-32-SHORT-01: the winger takes his spot (7.5 m outside the dumper, deeper) in the set-up, for the same reason.
+- C-ATT-CATCHPASS-01: rush_m 12, medium_m 12 (the flat-pass range). He takes the nearest free man first. If a long catch-pass won't come off, he gathers and passes normally at once, with no draw, rather than skipping to a man further out.
+- Effect: old-grade matches 43/100 (was 37). 32 Long vs Squeeze: runner to link to wing.

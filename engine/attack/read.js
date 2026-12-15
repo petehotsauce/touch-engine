@@ -154,7 +154,8 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // Momentum (Pete, 14 Dec 2026): he takes it at pace (his speed when the ball arrives, accelerating onto it from
     // where he is), not going backwards, and no deeper than that pass needs plus max_extra_depth_m. Passes that
     // give ground are only for setting up a platform (`platform`).
-    const plan = a => W.planPass ? W.planPass(me.id, a.id, { catchPass: why === 'rushes him' }) : null;
+    let usingCP = why === 'rushes him';
+    const plan = a => W.planPass ? W.planPass(me.id, a.id, { catchPass: usingCP }) : null;
     const cpass = why === 'rushes him';
     // A catch-pass receiver who is still behind the ball checks his run onto it (E-PASS-04 'check'), so it isn't forward.
     const legal = (a, f) => !f || f.p1[1] >= f.p0[1] - (RF.fwd_tol_m ?? 0.5) || (cpass && a.p[1] >= me.p[1] + (CP.check_behind_m ?? 0.5));
@@ -174,7 +175,15 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     const beatenSet = new Set([...gone.entries()].filter(e => e[1] === 'beaten').map(e => e[0]));
     // The lane to where the ball will land (he runs on while it is in the air), not just to where he is now.
     const ok = a => { const f = plan(a); return (!f || laneClear(W, me, { p: f.p1 }, beatenSet)) && legal(a, f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
-    const pick = open.find(a => (!byD || byD.includes(a.id)) && (cpass || room(W, a, g) > myRoom + (RD.better_m ?? 1)) && ok(a));
+    // Man by man in order; for a catch-pass, if a long one won't come off he gathers and passes normally, at once
+    // (no draw), rather than skipping to a man further out (C-ATT-CATCHPASS-01).
+    let pick;
+    for (const a of open) {
+      if (byD && !byD.includes(a.id)) continue;
+      if (!cpass && !(room(W, a, g) > myRoom + (RD.better_m ?? 1))) continue;
+      usingCP = cpass; if (ok(a)) { pick = a; break; }
+      if (cpass) { usingCP = false; if (ok(a)) { pick = a; break; } }
+    }
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
     // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).
@@ -195,7 +204,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       if (!me.mem.read || me.mem.read !== pick.id) { me.mem.read = pick.id; W.log('read', { who: me.id, why: `${did.replace(/^d/, 'their ')} ${why}: to ${pick.id}`, to: pick.id }); }
       pick.mem.from = me.id; pick.mem.fromT = W.t;
       W._readUsed = { t: W.t, ids: new Set([...gone.entries()].filter(e => trig(e[1])).map(e => e[0])) };
-      return { vx: 0, vy: -PHY.vmax, pass: pick.id, ...(cpass ? { catchPass: true } : {}) };
+      return { vx: 0, vy: -PHY.vmax, pass: pick.id, ...(cpass && usingCP ? { catchPass: true } : {}) };
     }
     // Nobody free (or no time to pass): the step, if the window is big enough. Plant and go behind him: against
     // his momentum if he is chasing across, outside his far shoulder if he is square.
@@ -262,6 +271,14 @@ export function support(W, me, c, slot) {
   // Matching the carrier's angle never takes him over the touchline: at the line he runs up it.
   const tm = SP.touch_m ?? 1.5;
   if (vx > 0) vx = Math.min(vx, Math.max(0, (50 - tm - me.p[0]) * 3)); else vx = Math.max(vx, -Math.max(0, (me.p[0] - tm) * 3));
+  // Width by tempering too (Pete, 15 Dec 2026): when the carrier angles across (a runner bouncing out), that is the
+  // trigger for everyone to angle the same way, at least angle_share_min (half) of his drift. A support runner opens or
+  // closes his width only by drifting across faster or slower than the carrier, never against his angle.
+  // Only a runner attacking the line sets the angle: not the half at the ruck (picking up, passing, wrapping).
+  if (SP.temper !== false && W.half !== c.id && !(W.ruck && W.ruck.half === c.id) && -c.v[1] > (SP.angle_fwd_ms ?? 3) && Math.abs(c.v[0]) > (SP.angle_min_ms ?? 1)) {
+    const dir = Math.sign(c.v[0]), lo = (SP.angle_share_min ?? 0.5) * Math.abs(c.v[0]);
+    if (dir * vx < lo) vx = dir * lo; // at least half his drift, the same way; more only to open the width
+  }
   // Depth by tempering, not by running back (Pete, 15 Dec 2026): a support runner gets deeper than the man ahead of
   // him by easing his forward run, never by turning and running back. Only if he is ahead of the ball (or the
   // carrier himself is going back) may he drift back, at a jog.
