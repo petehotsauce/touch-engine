@@ -177,11 +177,26 @@
    "range_m": 8
   }
  },
+ "C-ATT-STRETCH-01": {
+  "title": "Stretch the defender, pop inside",
+  "settings": {
+   "look_m": 10,
+   "inside_m": 10,
+   "level_m": 1.5,
+   "track_ms": 1.5,
+   "outside_m": 2.5,
+   "ahead_m": 2,
+   "touch_m": 1.5,
+   "pop_side_m": 2.5,
+   "pop_depth_m": 1.2
+  }
+ },
  "C-ATT-SUPPORT-01": {
   "tier": "coaching",
   "title": "Support players match the carrier's running angle",
   "status": "in-new-engine",
   "settings": {
+   "chase_k": 3,
    "track_m": 4,
    "track_depth_m": 0.5,
    "follow": true,

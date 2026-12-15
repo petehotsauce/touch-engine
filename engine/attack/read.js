@@ -127,6 +127,27 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
  * play's order of preference (default: everyone). Returns a want; a pass carries `pass`.
  */
 /**
+ * C-ATT-STRETCH-01 (Pete, 15 Dec 2026): the opposite of squaring. A carrier outside his man, with his man tracking
+ * out (his only option), attacks the outside hard to stretch him as far as he can; that is the trigger for the inside
+ * support to chase hard for the pop inside (C-ATT-SUPPORT-01), which the read gives when the defender is committed out.
+ */
+export function stretchOut(W, me) {
+  const ST = (R['C-ATT-STRETCH-01'] && R['C-ATT-STRETCH-01'].settings) || {};
+  if (ST.on === false || W.ball.who !== me.id || W.half === me.id) return null;
+  const side = me.mem.catchFromX != null ? Math.sign(me.p[0] - me.mem.catchFromX) : Math.sign(me.v[0]);
+  if (!side) return null;
+  const man = W.D.map(id => W.P[id]).filter(d => threat(W, d) && d.down == null && d.p[1] < me.p[1] + 1 && len(d.p[0] - me.p[0], d.p[1] - me.p[1]) < (ST.look_m ?? 10)).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0];
+  const inside = W.A.some(id => { const a = W.P[id]; return a !== me && side * (me.p[0] - a.p[0]) > 0.5 && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < (ST.inside_m ?? 10); });
+  if (!man || !inside || side * (me.p[0] - man.p[0]) < -(ST.level_m ?? 1.5) || side * man.v[0] < (ST.track_ms ?? 1.5)) { me.mem.stretch = false; return null; }
+  if (!me.mem.stretch) { me.mem.stretch = true; W.log('stretch', { who: me.id, on: man.id }); }
+  // Hard round the outside of him, as far as the touchline allows.
+  const ox = side < 0 ? Math.min(me.p[0], man.p[0] - (ST.outside_m ?? 2.5)) : Math.max(me.p[0], man.p[0] + (ST.outside_m ?? 2.5)); // never back in towards him
+  const tx = Math.max(ST.touch_m ?? 1.5, Math.min(50 - (ST.touch_m ?? 1.5), ox)), ty = man.p[1] - (ST.ahead_m ?? 2);
+  const dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1;
+  return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+}
+
+/**
  * C-ATT-SQUARED-01 (Pete, 15 Dec 2026): a defender is squared on the carrier when his hips face the carrier (within
  * hips_deg) and he has stopped drifting across (lateral speed under lat_ms). Squared, he is slow to chase out after a pass
  * (his hips must turn first, E-HIPS-01): that is when the carrier uses the overlap.
@@ -207,7 +228,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   { const cc = cornerCall(W, me, options); if (cc) return cc; }
   if (Math.abs(me.v[0]) > 1.5 && -me.v[1] > 2) me.mem.runSide = Math.sign(me.v[0]); // the way he is running with it (C-ATT-SQUARE-01)
-  if (!arc) arc = (W2, m2) => squareUp(W2, m2);
+  if (!arc) arc = (W2, m2) => stretchOut(W2, m2) || squareUp(W2, m2);
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
   // as gone when he looks for the free man.
   const gone = new Map();
@@ -508,7 +529,14 @@ export function support(W, me, c, slot) {
   // Never past the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
   let tx = Math.max(SP.touch_m ?? 1.5, Math.min(50 - (SP.touch_m ?? 1.5), c.p[0] + off[0])), ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1], c.p[1] + needDepth);
   [tx, ty] = zoneAdjust(W, me, c, tx, ty); // C-ATT-ZONE-01
-  const k = SP.hold_k ?? 1.5; let vy = uy * Math.max(s, SP.min_speed_ms ?? 4) + (ty - me.p[1]) * k;
+  // C-ATT-STRETCH-01: the carrier stretching his man outwards is the trigger for the inside man to chase hard for the pop.
+  let chase = false;
+  if (c.mem.stretch && W.half !== me.id) {
+    const ST = (R['C-ATT-STRETCH-01'] && R['C-ATT-STRETCH-01'].settings) || {}, cs = Math.sign(c.v[0]) || 1;
+    const nearest = W.A.map(id => W.P[id]).filter(a => a !== c && cs * (c.p[0] - a.p[0]) > 0.5).sort((a, b) => Math.abs(a.p[0] - c.p[0]) - Math.abs(b.p[0] - c.p[0]))[0];
+    if (nearest === me) { tx = c.p[0] - cs * (ST.pop_side_m ?? 2.5); ty = Math.max(c.p[1] + (ST.pop_depth_m ?? 1.2), c.p[1] + passDepth(c, ST.pop_side_m ?? 2.5, me)); chase = true; }
+  }
+  const k = chase ? (SP.chase_k ?? 3) : (SP.hold_k ?? 1.5); let vy = uy * Math.max(s, SP.min_speed_ms ?? 4) + (ty - me.p[1]) * k;
   let vx = ux * Math.max(s, SP.min_speed_ms ?? 4) + (tx - me.p[0]) * k;
   // Matching the carrier's angle never takes him over the touchline: at the line he runs up it.
   const tm = SP.touch_m ?? 1.5;

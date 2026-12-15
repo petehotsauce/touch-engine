@@ -4,7 +4,7 @@ tier: coaching
 title: "Support players match the carrier's running angle"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { track_m: 4, track_depth_m: 0.5, follow: true, follow_s: 2.5, follow_side_m: 2.5, follow_depth_m: 2, touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4, temper: true, ahead_m: 0.3, ahead_back_ms: 2, angle_fwd_ms: 3, angle_min_ms: 1, angle_share_min: 0.5 }
+settings: { chase_k: 3, track_m: 4, track_depth_m: 0.5, follow: true, follow_s: 2.5, follow_side_m: 2.5, follow_depth_m: 2, touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4, temper: true, ahead_m: 0.3, ahead_back_ms: 2, angle_fwd_ms: 3, angle_min_ms: 1, angle_share_min: 0.5 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: a core tenet of the model"
