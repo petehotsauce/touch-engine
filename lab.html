@@ -499,7 +499,7 @@ function draw() {
   }
   if (f.ball) { ctx.beginPath(); ctx.ellipse(sx(f.ball[0]), sy(f.ball[1]), Math.max(4, m * 0.3), Math.max(3, m * 0.2), 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.stroke(); }
   // Touch count ring and the transport.
-  const n = touches().filter(e => e.t <= T).length; $('tn').textContent = n; $('tarc').setAttribute('stroke-dasharray', `${(n / 6 * 113.1).toFixed(1)} 200`);
+  const n = touches().filter(e => e.t <= T + 0.05).length; $('tn').textContent = n; $('tarc').setAttribute('stroke-dasharray', `${(n / 6 * 113.1).toFixed(1)} 200`);
   $('clock').textContent = T.toFixed(1) + ' s'; $('scrub').value = Math.round(fi / Math.max(1, W.frames.length - 1) * 1000);
   $('bigplay').hidden = playing; [...$('log').children].forEach(li => li.classList.toggle('on', +li.dataset.t <= T + 0.01));
 }
