@@ -348,7 +348,8 @@ function pick() {
   mmText(P, Q, V, Dp, Dv, dk); renderNotes(P, Q, V, Dp, Dv, dk);
   const dname = Dv ? (Dp.variants.length > 1 ? Dp.name + ' (' + Dv.name.toLowerCase() + ')' : Dp.name) + (sel.ant === 'punish' ? ', expecting the punish' : '') + (canLine ? ', then ' + LINEDEF.find(x => x.id === sel.ld).name.slice(6) + ' inside 12 m' : '') : '';
   const pname = (view === 'line' && P.view === 'line' ? P.name + ' ' : '') + Q.name + (Q.variants.length > 1 && V.name !== Q.name ? ': ' + V.name : '');
-  drill = { view, dk, plabel: pname, dlabel: dname, name: DEFV ? (dname ? dname + ' v their ' + pname : pname) : pname + (dname ? ' v ' + dname : ''), what: V.what + (view === 'line' ? ' About ' + LINE_Y + ' m out.' : ''),
+  const noW = t => t.replace(/\s*\(WIP\)/g, ''); // the WIP tag is on the buttons, not in the names
+  drill = { view, dk, plabel: noW(pname), dlabel: noW(dname), name: noW(DEFV ? (dname ? dname + ' v their ' + pname : pname) : pname + (dname ? ' v ' + dname : '')), what: V.what + (view === 'line' ? ' About ' + LINE_Y + ' m out.' : ''),
     make: V.make ? V.make(Dv && Dv.id + (canLine ? '>' + sel.ld : '') + (sel.ant === 'punish' ? '+punish' : '')) : (s => makePlay(s, { system: Dv.id + (sel.ant === 'punish' ? '+punish' : ''), y: LINE_Y, play: V.id })) };
 }
 // Clicks on both sides' options (ours on top, theirs below the pitch).
