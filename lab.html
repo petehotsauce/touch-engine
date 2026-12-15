@@ -3,13 +3,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
 <style>
 /* VOICE work: a coach's test bench
-   IDEA the playbook's broadcast tactics board, stripped to a lab bench: one drill, its reads called like a commentator
-   PICTURE the pitch, drawn large, players with a tick showing which way their hips face
-   COLOUR navy ground for the header, grass pitch, lion orange for us, slate for them, telestrator yellow for the play button
+   IDEA the Dutch Lions app's own tactics board, running on the engine: the same buttons, score bug, touch counter and transport as the app (app.css is the app's styles)
+   PICTURE the pitch, drawn large, Lions as orange discs and the opposition as slate squares, the hips tick and the wedge each player sees
+   COLOUR the app's: navy, lion orange, telestrator yellow, grass
    TYPE Barlow Condensed heavy italic caps for labels + Barlow
-   LAYOUT laptop: pitch left, drill picker and the read-by-read log right; phone: drills, pitch, controls, log */
+   LAYOUT the app's: our side's options on top, pitch and transport left, the play and its steps right, coaching below */
 :root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0b1626);--ink:light-dark(#0b1626,#fff);--mute:light-dark(#46576e,#a9b8cc);--line:light-dark(#d3dce8,#22344e);--panel:light-dark(#fff,#12223a);--navy:#0b1626;--orange:#ff6a13;--sig:#ffd400;--grass:#2b7a34}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -17,114 +18,85 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-s
 .top{background:var(--navy);color:#fff;box-shadow:inset 0 -4px 0 var(--orange);padding-block:14px 16px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 h1{margin:0;font:900 italic clamp(28px,4.5vw,40px)/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
 .top p{margin:4px 0 0;color:#cfd8e4;font-size:15px;max-width:70ch}
-.wrap{max-width:1240px;margin:0 auto;padding-block:18px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
-@media(min-width:860px){.wrap{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:16px}}
-.picker{display:grid;gap:10px;margin-bottom:12px}
-.pk{display:grid;gap:6px}
-.pkl{font:700 13px Barlow,sans-serif;color:var(--mute);letter-spacing:.02em}
-.drills{display:flex;flex-wrap:wrap;gap:8px}
-.drills.sub button{min-height:38px;font-size:15px;padding:0 12px}
-.drills[hidden]{display:none}
-.drills button,.ctl button{border:0;cursor:pointer;min-height:44px;padding:0 16px;font:800 italic 17px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;transform:skewX(-10deg);background:var(--panel);color:var(--ink)}
-.drills button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:4px 4px 0 var(--orange)}
-.pitch{position:relative;background:var(--grass);aspect-ratio:50/36;width:100%}
-.pitch canvas{position:absolute;inset:0;width:100%;height:100%}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-.ctl .go{background:var(--sig);color:#0b1626;min-width:96px}
-.ctl label{font-size:15px;color:var(--mute);display:flex;gap:8px;align-items:center}
-.ctl select{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
-.clock{font:700 16px "Barlow Condensed",sans-serif;color:var(--mute);margin-left:auto;font-variant-numeric:tabular-nums}
-.side h2{margin:0 0 4px;font:900 italic 24px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
-.what{color:var(--mute);margin:0 0 12px}
-.result{display:inline-block;background:var(--orange);color:#0b1626;font:900 italic 20px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;padding:8px 18px 8px 12px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%);margin-bottom:10px}
-ol.log{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-ol.log li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--mute)}
-ol.log li.on{color:var(--ink)}
-ol.log b{font-variant-numeric:tabular-nums;font-weight:600}
-.rule{font-size:13px;color:var(--mute);margin-left:4px}
+.wrap{max-width:1240px;margin:0 auto;padding-block:18px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+/* engine-only pieces; everything else is styled by the app's own classes */
+.enpb{max-height:none;aspect-ratio:50/36}
+.enpb canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tcw{position:absolute;top:0;right:0;z-index:3;pointer-events:none;line-height:0}.tcw svg{display:block;width:100%;height:auto}
+.tvt{background:var(--orange);color:#0b1626;font:900 italic 20px/34px Barlow Condensed,sans-serif;text-transform:uppercase;letter-spacing:.02em;padding:0 16px 0 10px;clip-path:polygon(0 0,100% 0,93% 100%,0 100%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 96px)}
+.tvn{color:#fff;font:800 15px/1 Barlow Condensed,sans-serif;letter-spacing:.04em;padding:0 10px 0 6px;display:flex;align-items:center}.tvn:empty{display:none}
+.tvx{margin:0;align-self:stretch;background:#fff;color:#0b1626;font:600 clamp(13px,2.4vw,15px)/1.35 Barlow,sans-serif;padding:7px 12px}
+.tvhide{margin-left:auto;min-height:32px;padding:0 12px;border:0;background:none;color:#a9b8cc;font:700 13px/1 Barlow Condensed,sans-serif;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;pointer-events:auto}.tvhide:hover{color:#fff}
+.tvback,.tvnext{pointer-events:auto;min-height:44px;padding:8px 0;border:0;background:none;cursor:pointer}
+.tvback span,.tvnext span{display:inline-flex;align-items:center;gap:5px;height:28px;font:900 italic 15px/1 Barlow Condensed,sans-serif;text-transform:uppercase;color:#0b1626;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
+.tvback span{background:#fff;padding:0 14px}.tvnext span{background:var(--sig);padding:0 12px 0 16px}.tvback svg,.tvnext svg{width:13px;height:13px;flex:none}
+.mmtxt{margin:4px 0 2px;font-size:14px;color:var(--mute);max-width:72ch}.mmtxt b{color:var(--ink)}.mmtxt[hidden]{display:none}
+.plays[hidden],.plats[hidden],.osub[hidden]{display:none}
+.steps li button .rule{font-size:12px;color:var(--mute);margin-left:4px}
+.steps li.on button{color:var(--ink)}
+.side .what{color:var(--mute);margin:0 0 12px;font-size:15px}
 .foot{font-size:13px;color:var(--mute);margin-top:14px}
-.pitch{overflow:hidden}
-.bug{position:absolute;top:8px;left:8px;display:grid;gap:0;max-width:min(70%,360px);z-index:2;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
-.brow{display:flex;align-items:stretch;min-height:30px;border:0;padding:0;margin:0;text-align:left;font:inherit;width:100%}
-.brow .bl{display:flex;align-items:center;padding:0 8px;font:900 italic 12px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em}
-.brow .bt{display:flex;align-items:center;padding:0 10px;font:900 italic 16px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.batt{background:var(--orange);color:#0b1626}.batt .bl{background:#0b1626;color:var(--orange)}
-.bdef{background:#0b1626;color:#fff;cursor:pointer}.bdef .bl{background:#fff;color:#0b1626}.bdef .bv{display:flex;align-items:center;padding:0 8px;font-size:12px}
-.bugmm{display:flex;margin-top:4px;background:rgba(11,22,38,.85)}.bugmm button{flex:1;border:0;background:none;color:#fff;min-height:30px;padding:0 8px;font:700 12px Barlow,sans-serif;cursor:pointer}.bugmm button[aria-pressed=true]{background:#fff;color:#0b1626}
-.tring{position:absolute;top:8px;right:8px;z-index:2;display:flex;align-items:center;gap:6px;background:rgba(11,22,38,.85);color:#fff;padding:4px 10px 4px 4px;font:700 11px/1.05 Barlow,sans-serif;text-transform:uppercase}
-.tring svg{width:40px;height:40px}.tring b{position:absolute;left:4px;width:40px;text-align:center;font:900 italic 18px/40px "Barlow Condensed",sans-serif}
-.tvcap{position:absolute;left:0;bottom:3%;max-width:min(90%,480px);z-index:2;display:flex;flex-direction:column;align-items:flex-start}.tvcap[hidden]{display:none}
-.tvtop{display:flex}.tvt{background:var(--orange);color:#0b1626;font:900 italic 20px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;padding:6px 14px 6px 10px}
-.tvtop button,.tvnav button{border:0;background:#0b1626;color:#fff;font:700 13px Barlow,sans-serif;padding:0 12px;min-height:32px;cursor:pointer}
-.tvcap p{margin:0;background:rgba(11,22,38,.92);color:#fff;padding:8px 12px;font-size:15px;line-height:1.4}.tvnav{display:flex;gap:2px}
-.bigplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,212,0,.92);cursor:pointer;z-index:2;display:grid;place-items:center}
-.bigplay svg{width:34px;height:34px;fill:#0b1626;margin-left:4px}.bigplay[hidden]{display:none}
-.tl{position:relative;flex:1 1 180px;min-width:120px;display:flex;align-items:center}.tl input{width:100%;accent-color:var(--orange)}
-.ticks{position:absolute;left:8px;right:8px;top:50%;height:12px;margin-top:6px;pointer-events:none}.ticks i{position:absolute;width:2px;height:8px;background:var(--mute)}.ticks i.t{background:var(--orange);height:12px}
-.ctl .rst{font-size:22px;min-width:44px;padding:0}
-.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--mute)}.key span{display:flex;align-items:center;gap:6px}.key i{display:inline-block;width:14px;height:14px;border-radius:50%}
-.kus{background:#ff6a13;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.kthem{background:#13233a;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.koff{border:2px solid #13233a;background:transparent}.ktch{border:3px solid #ffd400}.kball{background:#fff;border:1px solid #111;width:12px!important;height:9px!important}.ktele{border-radius:0!important;height:4px!important;width:18px!important;background:#ffd400}
-.phead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.info{flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:italic 700 16px Georgia,serif;cursor:pointer}
-.seedl{gap:8px}.seedl select{font:600 15px Barlow,sans-serif;min-height:36px;padding:0 8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
-.pbbox{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}.pbbox .pkl{grid-column:1/-1}
-
-.more{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:10px}.morehd{margin:0;font:800 italic 16px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--mute);letter-spacing:.04em}
-.gp{display:grid;gap:6px}.gp[hidden]{display:none}.gp label{display:flex;gap:8px;align-items:center;font-size:16px;min-height:40px;cursor:pointer}.gp input{width:20px;height:20px;accent-color:var(--orange)}
-.mm{display:grid;gap:6px;margin:0 0 12px}.mm[hidden]{display:none}.mmsw{display:flex;gap:8px;flex-wrap:wrap}
-.mmsw button{border:1.5px solid var(--line);background:var(--panel);color:var(--ink);min-height:40px;padding:0 14px;font:700 15px Barlow,sans-serif;cursor:pointer}
-.mmsw button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.mmtxt{margin:0;font-size:15px;color:var(--mute)}.mmtxt b{color:var(--ink)}
-.notes{margin-top:16px;display:grid;gap:8px}.notes h3{margin:8px 0 0;font:900 italic 20px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
-.notes details{border:1px solid var(--line);background:var(--panel)}.notes summary{cursor:pointer;padding:10px 12px;font:700 16px Barlow,sans-serif;list-style-position:inside}
-.notes details>div{padding:0 12px 12px}.notes ol,.notes ul{margin:0;padding-left:20px;display:grid;gap:6px}.notes p{margin:0 0 8px}
-.notes .mx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}.notes .mx span:nth-child(even){font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
-.notes .rid{font-size:13px;color:var(--mute)}.notes textarea{width:100%;min-height:110px;font:16px Barlow,sans-serif;padding:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);box-sizing:border-box}
-.notes .nrow{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}.notes .nrow button{min-height:40px;padding:0 14px;font:700 15px Barlow,sans-serif;border:0;background:var(--ink);color:var(--bg);cursor:pointer}.notes .nst{font-size:14px;color:var(--mute)}
-.pitch{position:relative}
-.ptog{position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(20,20,20,.72);color:#fff;font-size:13px;cursor:pointer;user-select:none}
-.ptog input{appearance:none;width:34px;height:20px;border-radius:999px;background:#777;position:relative;margin:0;cursor:pointer;transition:background .15s}
-.ptog input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
-.ptog input:checked{background:#f7812e}.ptog input:checked::after{left:16px}
-.ptog[hidden]{display:none}
-button:focus-visible,select:focus-visible,.ptog input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.seedl select{font:600 15px Barlow,sans-serif;min-height:36px;padding:0 8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.key i{display:inline-block;width:14px;height:14px;flex:none}
+.kus{background:#f7812e;border-radius:50%;box-shadow:0 0 0 2px #1a1a1a}.kthem{background:#3e4c59;border-radius:3px;box-shadow:0 0 0 1px #fff,0 0 0 2px #0003}.koff{border:2px dashed #3e4c59;border-radius:3px}.ktch{border:3px solid #ffd400;border-radius:50%}.kball{background:#fff;border:1px solid #111;width:12px!important;height:9px!important;border-radius:50%}.ktele{height:4px!important;width:18px!important;background:#ffd400}
+.ennotes{display:grid;gap:8px}.ennotes h3{margin:8px 0 0;font:900 italic 20px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.ennotes details{border:1px solid var(--line);background:var(--panel)}.ennotes summary{cursor:pointer;padding:10px 12px;font:700 16px Barlow,sans-serif;list-style-position:inside}
+.ennotes details>div{padding:0 12px 12px}.ennotes ol,.ennotes ul{margin:0;padding-left:20px;display:grid;gap:6px}.ennotes p{margin:0 0 8px;max-width:75ch}
+.ennotes .mx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}.ennotes .mx span:nth-child(even){font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+.ennotes .rid{font-size:13px;color:var(--mute)}.ennotes textarea{width:100%;min-height:110px;font:16px Barlow,sans-serif;padding:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);box-sizing:border-box}
+.ennotes .nrow{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}.ennotes .nrow button{min-height:40px;padding:0 14px;font:700 15px Barlow,sans-serif;border:0;background:var(--ink);color:var(--bg);cursor:pointer}.ennotes .nst{font-size:14px;color:var(--mute)}
+.lockn{margin:0 0 6px;color:var(--mute);font-size:13px}
+.gear{display:block;border:1.5px solid var(--line);padding:10px 14px;margin:8px 0 12px;background:var(--bg);color:var(--ink)}.gear[hidden]{display:none}.gear .viewopts{padding-top:0}
+.viewopts[hidden]{display:none}.bsw[hidden]{display:none}.cnplay[hidden],.bigplay[hidden]{display:none}
+button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 </style>
 
-<header class="top"><h1>Touch engine lab</h1><p>Drills run on the new engine: one set of physics for everybody and the rules from the repository. Nothing here is scripted beyond where players start.</p></header>
+<header class="top"><h1>Touch engine lab</h1><p>The Dutch Lions app's tactics board on the new engine: one set of physics for everybody and the rules from the repository. Nothing here is scripted beyond where players start.</p></header>
 <main class="wrap">
-  <section>
+  <div class="oppbox topbox"><div class="ohead"><h3 id="topTitle">Our attack</h3></div>
     <div class="picker">
-      <div class="pk" id="pAttBox"><span class="pkl" id="attLbl">Attack</span><div class="drills" id="pPlat" role="group" aria-label="Platform"></div><div class="drills sub" id="pPlay" role="group" aria-label="Play"></div><div class="drills sub" id="pVar" role="group" aria-label="Variant"></div></div>
-      <div class="pk" id="pDefBox"><span class="pkl" id="defLbl">Defence</span><div class="drills" id="pPol" role="group" aria-label="Defence policy"></div><div class="drills sub" id="pDvar" role="group" aria-label="Defence variant"></div><div class="drills sub" id="pLine" role="group" aria-label="Line defence inside 12 m"></div></div>
+      <div id="pAttBox"><p class="osub" id="attLbl">Attacking platform</p><div class="plats" id="pPlat" role="tablist" aria-label="Platform"></div><p class="osub" id="playLbl">Play</p><div class="plays" id="pPlay" role="group" aria-label="Play"></div><ul class="parts" id="pParts" hidden></ul><p class="osub" id="varLbl">Option</p><div class="plays" id="pVar" role="group" aria-label="Option"></div></div>
+      <div id="pDefBox"><p class="osub" id="defLbl">Defensive policy</p><div class="plays" id="pPol" role="group" aria-label="Defence policy"></div><ul class="parts" id="dParts" hidden></ul><p class="osub" id="dvarLbl">Variant</p><div class="plays" id="pDvar" role="group" aria-label="Defence variant"></div><p class="osub" id="lineLbl">Inside 12 m, the line defence</p><div class="plays" id="pLine" role="group" aria-label="Line defence inside 12 m"></div></div>
     </div>
-    <div class="mm" id="mmBox" hidden><p class="mmtxt" id="mmTxt"></p></div>
-    <div class="pitch"><canvas id="cv" aria-label="Pitch"></canvas>
-      <div class="bug" id="bug"><div class="brow batt"><span class="bl" id="bugAl">Att</span><span class="bt" id="bugA"></span></div><button type="button" class="brow bdef" id="bugD" title="Change the other side"><span class="bl" id="bugDl">Def</span><span class="bt" id="bugDt"></span><span class="bv" aria-hidden="true">▾</span></button>
-        <div class="bugmm" id="bugmm" role="group" aria-label="Strong or weak against"><button type="button" data-mm="s" aria-pressed="false">Strong against</button><button type="button" data-mm="w" aria-pressed="false">Weak against</button></div></div>
-      <div class="tring" id="tring" title="Touches made in this set"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="5"/><circle id="tarc" cx="22" cy="22" r="18" fill="none" stroke="#ff6a13" stroke-width="5" stroke-dasharray="0 200" transform="rotate(-90 22 22)"/></svg><b id="tn">0</b><span>Touch<br>of 6</span></div>
-      <div class="tvcap" id="tvcap" hidden><div class="tvtop"><span class="tvt" id="tvt"></span><button type="button" id="tvhide">Hide</button></div><p id="tvx"></p><div class="tvnav"><button type="button" id="tvback">Back</button><button type="button" id="tvnext">Next</button></div></div>
-      <button type="button" class="bigplay" id="bigplay" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg></button>
-    </div>
-    <div class="ctl">
-      <button class="rst" id="restart" type="button" aria-label="Restart" title="Restart">⟲</button><button class="go" id="go" type="button">Play</button>
-      <span class="tl"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline"><span class="ticks" id="ticks" aria-hidden="true"></span></span>
-      <span class="clock" id="clock">0.0 s</span><button type="button" id="spdb" title="Playback speed">1×</button><button type="button" id="cnb" aria-pressed="false" title="Play with the coaching notes on the pitch">Notes</button>
-    </div>
-    <div class="key"><span><i class="kus"></i><b id="kUs">Dutch Lions</b></span><span><i class="kthem"></i><b id="kThem">Opposition</b></span><span><i class="koff"></i>Offside, getting back</span><span><i class="ktch"></i>Toucher</span><span><i class="kball"></i>Ball</span><span><i class="ktele"></i>Key runs</span></div>
-    <div class="more" id="moreBox"><h3 class="morehd">More options</h3><div id="moreSlot"></div>
-      <div class="gp" id="gpBox" hidden><span class="pkl">Gameplay</span><label><input type="checkbox" id="antC"> Their defence expects the punish (conditioned)</label></div>
-      <div class="gp pbbox" id="pbBox"><span class="pkl">Playback</span>
+  </div>
+  <div class="main">
+    <div>
+      <div class="pitchbox enpb"><canvas id="cv" aria-label="Pitch"></canvas>
+        <div class="bugo" id="bug"><div class="br us att" id="bugUs"><span class="k" id="bugAl">ATT</span><span class="n" id="bugA"></span></div><button type="button" class="br def dd" id="bugD" title="Change the other side"><span class="k" id="bugDl">DEF</span><span class="n" id="bugDt"></span><span class="mchev" aria-hidden="true"></span></button>
+          <div class="bsw" id="bugmm" role="group" aria-label="Strong or weak against"><button type="button" data-mm="s" aria-pressed="false">Strong against</button><button type="button" data-mm="w" aria-pressed="false">Weak against</button></div></div>
+        <div class="tcw" id="tring" role="img" aria-label="Touch 0 of 6"></div>
+        <div class="tvcap" id="tvcap" hidden><div class="tvtop"><span class="tvt" id="tvt"></span><span class="tvn" id="tvn"></span><button type="button" class="tvhide" id="tvhide" title="Hide the coaching notes">Hide</button></div><p class="tvx" id="tvx"></p><div class="cnnav"><button type="button" class="tvback" id="tvback" aria-label="Back to the previous note"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H3M7 3.5L2.5 8L7 12.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>Back</span></button><button type="button" class="tvnext" id="tvnext" aria-label="Next note"><span>Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5L13.5 8L9 12.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg></span></button></div></div>
+        <button type="button" class="bigplay" id="bigplay" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></button>
+        <button type="button" class="cnplay" id="cnplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg>Play with coaching notes</button>
+      </div>
+      <h3 class="ctlhd">Playback options</h3>
+      <div class="ctrl">
+        <button id="restart" type="button" aria-label="Restart" title="Restart">⟲</button>
+        <button id="go" class="go" type="button">Play</button>
+        <span class="tl"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline"><span class="ticks" id="ticks" aria-hidden="true"></span></span>
+        <span class="clock" id="clock">0.0s</span>
+        <button type="button" id="spdb" title="Playback speed">1×</button>
+        <button type="button" id="cnb" class="cnbtn" aria-pressed="false" title="Coaching notes" aria-label="Coaching notes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1" fill="currentColor"/><path d="M8.5 10.5h7M8.5 14h7M8.5 17.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="setrow"><button type="button" class="gearbtn" id="pbBtn" aria-expanded="false" aria-controls="pbBox"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.7 7.7 0 0 0-2.6-1.5L14 2.4h-4l-.4 2.5a7.7 7.7 0 0 0-2.6 1.5l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4.9 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Playback settings</button><button type="button" class="gearbtn" id="gmBtn" aria-expanded="false" aria-controls="gpBox"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Game model settings</span></button></div>
+      <div class="gear" id="pbBox" role="region" aria-label="Playback settings" hidden><div class="viewopts" role="group" aria-label="View">
         <label><input type="checkbox" id="oZoom" checked> Close-up</label><label><input type="checkbox" id="oChan" checked> Channels</label><label><input type="checkbox" id="oMirror"> Mirror side</label>
-        <label><input type="checkbox" id="oFov" checked> Field of view</label><label><input type="checkbox" id="oFreeze" checked> Freeze on touch</label><label><input type="checkbox" id="oTele" checked> Telestrator (key runs)</label>
-        <label><input type="checkbox" id="oTrail" checked> Trails</label><label><input type="checkbox" id="oCap"> Coaching notes on the pitch</label>
+        <label title="Show which way each player is facing"><input type="checkbox" id="oFov" checked> Field of view</label><label title="Pause for a moment on every touch during playback"><input type="checkbox" id="oFreeze" checked> Freeze on touch</label><label title="Yellow arrows for the runs that matter in this phase"><input type="checkbox" id="oTele" checked> Telestrator</label>
+        <label><input type="checkbox" id="oTrail" checked> Trails</label><label title="Show the coaching notes on the pitch and pause at every touch"><input type="checkbox" id="oCap"> Coaching notes</label>
         <label class="seedl">Run <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
-  </section>
-  <aside class="side">
-    <div class="phead"><h2 id="dname"></h2><button type="button" class="info" id="infoB" aria-expanded="false" aria-controls="dwhat" title="More about this play">i</button></div><p class="what" id="dwhat" hidden></p>
-    <div class="result" id="res" hidden></div>
-    <ol class="log" id="log"></ol>
-    <div class="notes" id="notes"></div>
-    <p class="foot">Yellow line: the onside line. Hollow: offside, getting back. The tick on each player shows which way his hips face; the wedge is what he can see. Yellow arrows: the runs that matter in this phase, to where each man takes the ball or the touch. A player stretched out is diving; a faded, dashed one is on the ground.</p>
-  </aside>
+      <div class="gear" id="gpBox" role="region" aria-label="Game model settings" hidden><p class="lockn">The engine's physics and rules are fixed for everyone, so every result is comparable.</p><div class="viewopts" id="antRow"><label><input type="checkbox" id="antC"> Their defence expects the punish (conditioned)</label></div></div>
+      <div class="opts"><div class="oppbox" id="moreBox"><div class="ohead"><h3 id="oppTitle">Their defence</h3></div><div id="moreSlot"></div><p class="mmtxt" id="mmTxt" hidden></p></div></div>
+      <div class="key"><span><i class="kus"></i><b id="kUs">Dutch Lions</b></span><span><i class="kthem"></i><b id="kThem">Opposition</b></span><span><i class="koff"></i>Offside, getting back</span><span><i class="ktch"></i>Toucher</span><span><i class="kball"></i>Ball</span><span><i class="ktele"></i>Key runs</span></div>
+    </div>
+    <aside class="side">
+      <div class="phead"><h2 id="dname"></h2><button type="button" class="info" id="infoB" aria-expanded="false" aria-controls="dwhat" aria-label="More about this play">i</button></div><p class="what" id="dwhat" hidden></p>
+      <div class="now"><div class="n" id="snum"></div><h3 id="stitle"></h3><p id="stext"></p></div>
+      <div class="result" id="res" hidden></div>
+      <details class="stepsd" id="stepsD" open><summary id="stepsS">Steps</summary><ol class="steps" id="log"></ol></details>
+      <p class="foot">Yellow line: the onside line. Hollow: offside, getting back. The tick on each player shows which way his hips face; the wedge is what he can see. Yellow arrows: the runs that matter in this phase. A player stretched out is diving; a faded, dashed one is on the ground.</p>
+    </aside>
+  </div>
+  <section class="coach ennotes" id="notes"></section>
 </main>
 
 <script type="module">
@@ -253,16 +225,30 @@ const LINEDEF = [{ id: 'hold', name: 'Line: corner–hold' }, { id: 'shut', name
 const ANTS = [{ id: 'none', name: 'Not conditioned' }, { id: 'punish', name: 'Expecting the punish' }]; // D-ANTICIPATE-01
 try { const v = JSON.parse(localStorage.getItem('labsel') || 'null'); if (v && v.plat) sel = { ...sel, ...v }; } catch (e) {}
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const row = (el, items, cur, key) => { $(el).hidden = items.length < 2 && key !== 'plat'; $(el).innerHTML = items.map(x => `<button data-k="${key}" data-id="${esc(x.id)}" aria-pressed="${x.id === cur}">${esc(x.name)}</button>`).join(''); };
+// The app's own buttons (Pete, 15 Dec 2026): platforms as tabs; plays and options as the larger skewed buttons that scroll
+// sideways, a WIP tag on anything not yet reviewed, and the info icon on the selected one (tap it again for its notes).
+const INFO = '<svg class="infoi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.3v4M8 4.7v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+const WIPT = '<span class="tstag wip" title="Work in progress: not yet reviewed by a coach">WIP</span>';
+let notesOpen = null; // 'play' or 'pol' while the selected button's notes are open
+const LBL = { pPlay: 'playLbl', pVar: 'varLbl', pDvar: 'dvarLbl', pLine: 'lineLbl' };
+const row = (el, items, cur, key) => {
+  const R = $(el), hide = items.length < 2 && key !== 'plat' && key !== 'play' && key !== 'pol'; R.hidden = hide; if (LBL[el]) $(LBL[el]).hidden = hide;
+  const info = key === 'play' || key === 'pol';
+  if (key === 'plat') { R.classList.toggle('three', items.length === 3); R.innerHTML = items.map(x => `<button type="button" role="tab" data-k="plat" data-id="${esc(x.id)}" aria-selected="${x.id === cur}">${esc(x.name)}</button>`).join(''); return; }
+  R.innerHTML = items.map(x => { const wip = /\(WIP\)/.test(x.name), nm = x.name.replace(/\s*\(WIP\)/, ''), on = x.id === cur;
+    return `<button type="button" data-k="${key}" data-id="${esc(x.id)}" aria-pressed="${on}"${on && info ? ` aria-expanded="${notesOpen === key}" title="Tap again for the notes"` : ''}>${esc(nm)}${wip ? WIPT : ''}${on && info ? INFO : ''}</button>`; }).join('');
+  requestAnimationFrame(() => { const b = R.querySelector('[aria-pressed=true]'); if (!b) return; const x = b.getBoundingClientRect().left - R.getBoundingClientRect().left + R.scrollLeft; if (x < R.scrollLeft || x + b.offsetWidth > R.scrollLeft + R.clientWidth) R.scrollLeft = Math.max(0, x - 8); });
+};
 // The Playbook app shows this viewer in each of its sections, each with its own platforms (Pete, 15 Dec 2026):
 // window.engSection(['32', '33', '23']) limits the platform row; window.engShow(oldPlayId) jumps to a play.
 let SHOW = null, DEFV = false, mm = null; // DEFV: the defensive view (our defence first, their attack); mm: strong or weak against picked
 // The defensive view puts our defence first and calls the attack theirs; on the pitch, orange is then the defence.
 function viewOrder() {
   const pk = document.querySelector('.picker'), a = $('pAttBox'), d = $('pDefBox');
+  $('topTitle').textContent = DEFV ? 'Our defence' : 'Our attack'; $('oppTitle').textContent = DEFV ? 'Their attack' : 'Their defence';
   // Only the relevant options on top (ours); the other side's options go below the pitch, in More options (Pete, 15 Dec 2026).
   const slot = $('moreSlot'); if (DEFV) { pk.appendChild(d); slot.appendChild(a); } else { pk.appendChild(a); slot.appendChild(d); }
-  $('attLbl').textContent = DEFV ? 'Their attack' : 'Attack'; $('defLbl').textContent = DEFV ? 'Our defence' : 'Defence';
+  $('attLbl').textContent = DEFV ? 'Their attacking platform' : 'Attacking platform'; $('defLbl').textContent = 'Defensive policy';
 }
 const ESCN = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const NRUNS = (MATRIX && MATRIX.n) || 8;
@@ -294,7 +280,7 @@ function strongWeak(which) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (!b || !$('bugmm').contains(b)) return; strongWeak(b.dataset.mm); });
 function mmText(P, Q, V, Dp, Dv, dk) {
-  const box = $('mmBox'), key = `${P.id}/${Q.id}/${V.id}`, r = MATRIX && MATRIX.r[key], col = Dv ? colOf(Dv, sel.ant) : null;
+  const box = $('mmTxt'), key = `${P.id}/${Q.id}/${V.id}`, r = MATRIX && MATRIX.r[key], col = Dv ? colOf(Dv, sel.ant) : null;
   box.hidden = !Dv || !r || !(col in r);
   $('bugmm').querySelectorAll('[data-mm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mm === mm))); $('bugmm').hidden = box.hidden;
   if (box.hidden) return;
@@ -352,9 +338,12 @@ function pick() {
   if (Dp) { sel.pol = Dp.id; sel.dv = Dv.id; }
   row('pPlat', AT, P.id, 'plat'); row('pPlay', P.plays, Q.id, 'play'); row('pVar', Q.variants, V.id, 'vr');
   $('pDefBox').hidden = !Dp; if (Dp) { row('pPol', D, Dp.id, 'pol'); row('pDvar', Dp.variants, Dv.id, 'dv'); }
-  const canLine = !!Dv && MIDSYS.includes(Dv.id); if (canLine) { if (!LINEDEF.some(x => x.id === sel.ld)) sel.ld = 'shut'; row('pLine', LINEDEF, sel.ld, 'ld'); $('pLine').hidden = false; } else $('pLine').hidden = true;
+  const canLine = !!Dv && MIDSYS.includes(Dv.id); if (canLine) { if (!LINEDEF.some(x => x.id === sel.ld)) sel.ld = 'shut'; row('pLine', LINEDEF.map(x => ({ ...x, name: x.name.slice(6) })), sel.ld, 'ld'); $('pLine').hidden = $('lineLbl').hidden = false; } else $('pLine').hidden = $('lineLbl').hidden = true;
   const canAnt = dk === 'line'; if (!canAnt) sel.ant = 'none';
-  $('gpBox').hidden = !canAnt; $('antC').checked = sel.ant === 'punish';
+  $('antRow').hidden = !canAnt; $('antC').checked = sel.ant === 'punish';
+  { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
+    const ph = N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
+    $('pParts').innerHTML = ph; $('pParts').hidden = !(ph && notesOpen === 'play'); $('dParts').innerHTML = dh; $('dParts').hidden = !(dh && notesOpen === 'pol'); }
   try { localStorage.setItem('labsel', JSON.stringify(sel)); } catch (e) {}
   mmText(P, Q, V, Dp, Dv, dk); renderNotes(P, Q, V, Dp, Dv, dk);
   const dname = Dv ? (Dp.variants.length > 1 ? Dp.name + ' (' + Dv.name.toLowerCase() + ')' : Dp.name) + (sel.ant === 'punish' ? ', expecting the punish' : '') + (canLine ? ', then ' + LINEDEF.find(x => x.id === sel.ld).name.slice(6) + ' inside 12 m' : '') : '';
@@ -362,9 +351,12 @@ function pick() {
   drill = { view, dk, plabel: pname, dlabel: dname, name: DEFV ? (dname ? dname + ' v their ' + pname : pname) : pname + (dname ? ' v ' + dname : ''), what: V.what + (view === 'line' ? ' About ' + LINE_Y + ' m out.' : ''),
     make: V.make ? V.make(Dv && Dv.id + (canLine ? '>' + sel.ld : '') + (sel.ant === 'punish' ? '+punish' : '')) : (s => makePlay(s, { system: Dv.id + (sel.ant === 'punish' ? '+punish' : ''), y: LINE_Y, play: V.id })) };
 }
-document.querySelector('.picker').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, id = b.dataset.id;
+// Clicks on both sides' options (ours on top, theirs below the pitch).
+document.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || !($('pAttBox').contains(b) || $('pDefBox').contains(b))) return; const k = b.dataset.k, id = b.dataset.id;
+  if ((k === 'play' && id === sel.play) || (k === 'pol' && id === sel.pol)) { notesOpen = notesOpen === k ? null : k; pick(); return; } // the selected one again: its notes
+  if (k === 'play' || k === 'pol' || k === 'plat') notesOpen = null;
   if (k === 'plat') { sel.plat = id; sel.play = sel.vr = null; } else if (k === 'play') { sel.play = id; sel.vr = null; } else if (k === 'vr') sel.vr = id; else if (k === 'pol') { sel.pol = id; sel.dv = null; } else if (k === 'ant') sel.ant = id; else if (k === 'ld') sel.ld = id; else sel.dv = id;
-  mm = null; pick(); load(); };
+  mm = null; pick(); load(); });
 $('antC').onchange = () => { sel.ant = $('antC').checked ? 'punish' : 'none'; mm = null; pick(); load(); };
 window.engSection = (ids, o = {}) => { SHOW = ids && ids.length ? ids : null; DEFV = !!o.def; mm = null; viewOrder(); if (W) setPlay(false); pick(); load(); };
 window.engStop = () => { if (W) setPlay(false); };
@@ -381,7 +373,7 @@ viewOrder(); pick();
 const OPT = { zoom: true, chan: true, mirror: false, fov: true, freeze: true, tele: true, trail: true, cap: false };
 for (const [k, id] of [['zoom', 'oZoom'], ['chan', 'oChan'], ['mirror', 'oMirror'], ['fov', 'oFov'], ['freeze', 'oFreeze'], ['tele', 'oTele'], ['trail', 'oTrail'], ['cap', 'oCap']])
   $(id).onchange = e => { OPT[k] = e.target.checked; if (k === 'cap') { $('cnb').setAttribute('aria-pressed', String(OPT.cap)); if (!OPT.cap) $('tvcap').hidden = true; } if (k === 'zoom') frame(); draw(); };
-let SPEED = 1, holdUntil = 0, capAt = -1;
+let SPEED = 1, holdUntil = 0, capAt = -1, PH = [], phNow = -1;
 const fAt = t => { const F = W.frames; let lo = 0, hi = F.length - 1; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (F[md].t <= t) lo = md; else hi = md - 1; } return lo; };
 const touches = () => W.events.filter(e => e.k === 'touch');
 function frame() {
@@ -397,9 +389,17 @@ function load() {
   $('bugAl').textContent = DEFV ? 'Def' : 'Att'; $('bugDl').textContent = DEFV ? 'Att' : 'Def';
   $('bugA').textContent = DEFV ? (drill.dlabel || '') : (drill.plabel || ''); $('bugDt').textContent = DEFV ? (drill.plabel || '') : (drill.dlabel || '');
   $('bugD').hidden = !drill.dlabel; $('kUs').textContent = 'Dutch Lions' + (DEFV ? ' (defending)' : ''); $('kThem').textContent = 'Opposition';
-  const o = W.outcome; $('res').hidden = false;
-  $('res').textContent = o.k === 'try' ? `Try at ${o.t.toFixed(1)} s` : o.k === 'touch' ? `Touch at ${o.t.toFixed(1)} s` : o.k === 'intercept' ? 'Intercepted' : o.k;
-  $('log').innerHTML = W.events.filter(e => WORDS[e.k]).map(e => `<li data-t="${e.t}"><b>${e.t.toFixed(1)}</b><span>${ESCN(say(e))}${RULE[e.k] ? `<span class="rule">${RULE[e.k]}</span>` : ''}</span></li>`).join('');
+  const o = W.outcome, nT = touches().length, other = DEFV ? drill.plabel : drill.dlabel; $('res').hidden = false;
+  const oc = o.k === 'try' ? (DEFV ? 'they score' : 'try') + ` at ${o.t.toFixed(1)} s` : o.k === 'touch' ? `held up: touch at ${o.t.toFixed(1)} s` : o.k === 'intercept' ? 'intercepted' : o.k === 'turnover' ? 'turned over: the half was touched' : o.k;
+  $('res').innerHTML = (other ? `<b>Against ${ESCN(other)}:</b> ` : '') + ESCN(oc) + `, after ${nT} touch${nT === 1 ? '' : 'es'}.`;
+  const LG = W.events.filter(e => WORDS[e.k]);
+  $('log').innerHTML = LG.map(e => `<li data-t="${e.t}"><button type="button"><b>${e.t.toFixed(1)}</b><span>${ESCN(say(e))}${RULE[e.k] ? `<span class="rule">${RULE[e.k]}</span>` : ''}</span></button></li>`).join('');
+  $('stepsS').textContent = `Steps (${LG.length})`;
+  // The phase box (the app's "now" box): one phase per touch, then how it ended.
+  const TT = touches(), CAPK = ['read', 'touch', 'corner_call', 'draw', 'stretch', 'reset'];
+  PH = TT.map((e, k) => ({ t: e.t, title: 'Touch ' + e.n })).concat([{ t: o.t, title: o.k === 'try' ? (DEFV ? 'Try conceded' : 'Try') : o.k === 'intercept' ? 'Intercepted' : o.k === 'turnover' ? 'Turnover' : o.k === 'touch' ? 'Held up' : 'Time' }]);
+  PH.forEach((ph, k) => { const t0 = k ? PH[k - 1].t : -1, ev = W.events.filter(e => e.t > t0 && e.t <= ph.t + 0.01 && WORDS[e.k]); const key = ev.filter(e => CAPK.includes(e.k)); ph.text = (key.length ? key : ev).slice(-4).map(e => say(e)).join(' · ') || '—'; });
+  phNow = -1;
   const T = W.frames[W.frames.length - 1].t || 1;
   $('ticks').innerHTML = W.events.filter(e => e.k === 'touch' || e.k === 'pass' || e.k === 'try').map(e => `<i class="${e.k === 'touch' || e.k === 'try' ? 't' : ''}" style="left:${(e.t / T * 100).toFixed(2)}%"></i>`).join('');
   draw();
@@ -477,37 +477,65 @@ function draw() {
     ctx.setLineDash([]);
   }
   const lastTouch = touches().filter(e => e.t <= T).pop();
+  // The app's markers (Pete, 15 Dec 2026): the Lions are orange discs with a dark rim and their position on them; the
+  // opposition are slate squares numbered 1 to 6 across their line. Hollow and dashed: offside, getting back.
+  const NUM = { LW: 1, LL: 2, LM: 3, RM: 4, RL: 5, RW: 6 };
   for (const [id, [x, y, hip, st, ddir]] of Object.entries(f.P)) {
-    const us = (W.P[id].team === 'A') !== DEFV, r = Math.max(7, m * 0.55), cx = sx(x), cy = sy(y), hp = OPT.mirror ? Math.PI - hip : hip;
-    const col = us ? '#ff6a13' : '#13233a', off = W.P[id].team === 'D' && y > f.onY + 0.3 && lastTouch;
-    // Field of view: the wedge each player can see, out from his hips.
-    if (OPT.fov && st !== 'down') { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 4.2 * m, hp - 0.87, hp + 0.87); ctx.closePath(); ctx.fillStyle = us ? 'rgba(255,106,19,.10)' : 'rgba(19,35,58,.14)'; ctx.fill(); }
-    // The toucher wears a yellow ring until the next touch (he is pulling his corner).
-    if (lastTouch && lastTouch.by === id) { ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, 7); ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 3; ctx.stroke(); }
+    const us = (W.P[id].team === 'A') !== DEFV, r = Math.max(8, m * 1.25), cx = sx(x), cy = sy(y), hp = OPT.mirror ? Math.PI - hip : hip;
+    const col = us ? '#f7812e' : '#3e4c59', off = W.P[id].team === 'D' && y > f.onY + 0.3 && lastTouch, pos = id.replace(/^d/, ''), lbl = us ? pos : String(NUM[pos] || pos);
+    if (OPT.fov && st !== 'down') { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 4.2 * m, hp - 0.87, hp + 0.87); ctx.closePath(); ctx.fillStyle = us ? 'rgba(247,129,46,.24)' : 'rgba(255,255,255,.16)'; ctx.fill(); }
+    if (lastTouch && lastTouch.by === id) { ctx.beginPath(); ctx.arc(cx, cy, r * 1.35, 0, 7); ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 3; ctx.stroke(); }
     if (st === 'dive' || st === 'down') {
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(OPT.mirror ? Math.PI - ddir : ddir); ctx.globalAlpha = st === 'down' ? 0.55 : 1;
-      ctx.beginPath(); ctx.ellipse(0, 0, r * 1.9, r * 0.75, 0, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.setLineDash(st === 'down' ? [4, 3] : []); ctx.stroke(); ctx.setLineDash([]);
-      if (st === 'dive') { ctx.beginPath(); ctx.moveTo(r * 1.9, -r * 0.45); ctx.lineTo(r * 2.9, -r * 0.3); ctx.moveTo(r * 1.9, r * 0.45); ctx.lineTo(r * 2.9, r * 0.3); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); }
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 1.7, r * 0.7, 0, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = us ? '#1a1a1a' : '#fff'; ctx.setLineDash(st === 'down' ? [4, 3] : []); ctx.stroke(); ctx.setLineDash([]);
+      if (st === 'dive') { ctx.beginPath(); ctx.moveTo(r * 1.7, -r * 0.4); ctx.lineTo(r * 2.5, -r * 0.28); ctx.moveTo(r * 1.7, r * 0.4); ctx.lineTo(r * 2.5, r * 0.28); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); }
       ctx.restore(); ctx.globalAlpha = 1;
     } else {
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
-      // Offside defenders hollow while they get back.
-      if (off) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
-      ctx.beginPath(); ctx.moveTo(cx + Math.cos(hp) * r, cy + Math.sin(hp) * r); ctx.lineTo(cx + Math.cos(hp) * r * 2, cy + Math.sin(hp) * r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+      // the hips tick, under the marker
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(hp) * r * 0.9, cy + Math.sin(hp) * r * 0.9); ctx.lineTo(cx + Math.cos(hp) * r * 1.6, cy + Math.sin(hp) * r * 1.6); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.stroke();
+      if (us) {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
+        if (off) { ctx.fillStyle = 'rgba(247,129,46,.18)'; ctx.fill(); ctx.setLineDash([5, 3]); ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke(); ctx.setLineDash([]); }
+        else { ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = r * 0.2; ctx.strokeStyle = '#1a1a1a'; ctx.stroke(); }
+      } else {
+        const h = r * 1.02, rr = r * 0.3; ctx.beginPath(); ctx.roundRect(cx - h, cy - h, h * 2, h * 2, rr);
+        if (off) { ctx.fillStyle = 'rgba(62,76,89,.25)'; ctx.fill(); ctx.setLineDash([5, 3]); ctx.lineWidth = 2.5; ctx.strokeStyle = '#3e4c59'; ctx.stroke(); ctx.setLineDash([]); }
+        else { ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.stroke(); }
+      }
     }
-    ctx.fillStyle = off ? col : '#fff'; ctx.font = `700 ${Math.max(11, r * 0.95)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(id.replace(/^d/, ''), cx, cy + 0.5);
+    ctx.fillStyle = us ? (off ? col : '#1a1a1a') : (off ? '#3e4c59' : '#fff'); ctx.font = `800 ${Math.max(10, r * (us ? 0.78 : 0.92))}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, cx, cy + 0.5);
   }
   if (f.ball) { ctx.beginPath(); ctx.ellipse(sx(f.ball[0]), sy(f.ball[1]), Math.max(4, m * 0.3), Math.max(3, m * 0.2), 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.stroke(); }
   // Touch count ring and the transport.
-  const n = touches().filter(e => e.t <= T + 0.05).length; $('tn').textContent = n; $('tarc').setAttribute('stroke-dasharray', `${(n / 6 * 113.1).toFixed(1)} 200`);
-  $('clock').textContent = T.toFixed(1) + ' s'; $('scrub').value = Math.round(fi / Math.max(1, W.frames.length - 1) * 1000);
-  $('bigplay').hidden = playing; [...$('log').children].forEach(li => li.classList.toggle('on', +li.dataset.t <= T + 0.01));
+  touchTab(T);
+  { let k = PH.findIndex(p => p.t >= T - 0.01); if (k < 0) k = PH.length - 1; if (k !== phNow && PH[k]) { phNow = k; $('snum').textContent = `${k + 1}/${PH.length}`; $('stitle').textContent = PH[k].title; $('stext').textContent = PH[k].text; } }
+  $('clock').textContent = T.toFixed(1) + 's'; $('scrub').value = Math.round(fi / Math.max(1, W.frames.length - 1) * 1000);
+  $('bigplay').hidden = playing; $('cnplay').hidden = playing || fi > 0; [...$('log').children].forEach(li => li.classList.toggle('on', +li.dataset.t <= T + 0.01));
+}
+// The touch counter: the app's broadcast tab, top right. TOUCH n OF 6; on 5 it turns red and flashes LAST TOUCH;
+// a try turns it green (red when we defend); a change of possession reads TURNOVER and why.
+function touchTab(T) {
+  const o = W.outcome, done = o && T >= o.t - 0.01, dv = DEFV;
+  const turn = done && (o.k === 'intercept' || o.k === 'turnover') ? (o.k === 'intercept' ? 'INTERCEPT' : 'HALF TOUCHED') : null, scored = done && o.k === 'try';
+  const n = Math.min(6, touches().filter(e => e.t <= T + 0.05).length), st = turn ? 'turn' : scored ? 'try' : n >= 5 ? 'last' : '';
+  const Wd = turn ? 128 : scored ? 116 : 96, H = 46;
+  const bg = st === 'turn' ? '#3a1410' : st === 'last' || (st === 'try' && dv) ? '#c62828' : st === 'try' ? '#1b7f3a' : '#141414', edge = st === 'turn' ? '#ff7a59' : st === 'last' ? '#ff8a80' : st === 'try' ? (dv ? '#ff8a80' : '#7fd39a') : dv ? '#9fb3c4' : '#f7812e', col = st === 'last' || st === 'try' ? '#fff' : dv ? '#9fb3c4' : '#f7812e';
+  let g = `<path d="M10 0 H${Wd} V${H} H20 L10 ${H - 10} Z" fill="${bg}" fill-opacity=".93"/><rect x="10" y="0" width="${Wd - 10}" height="3" fill="${edge}"/>`; const cx = 31, cy = 24, r = 13;
+  for (let j = 0; j < 6; j++) { const a0 = (-90 + j * 60 + 5) * Math.PI / 180, a1 = (-90 + j * 60 + 55) * Math.PI / 180, on = st !== 'turn' && j < n; g += `<path d="M${(cx + r * Math.cos(a0)).toFixed(2)} ${(cy + r * Math.sin(a0)).toFixed(2)} A${r} ${r} 0 0 1 ${(cx + r * Math.cos(a1)).toFixed(2)} ${(cy + r * Math.sin(a1)).toFixed(2)}" fill="none" stroke="${on ? col : '#fff'}" stroke-opacity="${on ? 1 : .28}" stroke-width="4.5"/>`; }
+  const big = st === 'try' ? (dv ? '✕' : '✓') : st === 'turn' ? '✕' : String(n), FF = 'style="font-family:Barlow Condensed,sans-serif"';
+  g += `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="${st === 'turn' ? '#ff9a7a' : '#fff'}" ${FF}>${big}</text>`;
+  const c1 = st === 'last' ? 'LAST' : st === 'try' ? 'TRY' : st === 'turn' ? 'TURNOVER' : 'TOUCH', c2 = st === 'last' ? 'TOUCH' : st === 'try' ? (dv ? 'CONCEDED' : 'SCORED') : st === 'turn' ? turn : 'OF 6';
+  g += `<text x="52" y="22" font-size="${st === 'try' ? 12 : 9}" font-weight="800" letter-spacing=".3" fill="#fff" ${FF}>${c1}</text><text x="52" y="34" font-size="8" font-weight="700" letter-spacing=".4" fill="#fff" fill-opacity=".75" ${FF}>${c2}</text>`;
+  const key = st + n; const el = $('tring'); if (el.dataset.k === key) return; el.dataset.k = key;
+  el.style.width = ((Wd + 3) * 0.75 / 260 * 100).toFixed(2) + '%';
+  el.innerHTML = `<svg viewBox="0 0 ${Wd + 3} ${H}" aria-hidden="true"><g${st === 'last' || st === 'try' ? ' class="tc-last"' : ''}>${g}</g></svg>`;
+  el.setAttribute('aria-label', st === 'try' ? (dv ? 'Try conceded' : 'Try scored') : st === 'turn' ? 'Turnover: ' + turn.toLowerCase() : st === 'last' ? 'Last touch' : 'Touch ' + n + ' of 6');
 }
 // Coaching notes on the pitch: at each touch, a TV caption with what happened in that phase (the reads and the touch).
 function caption(k) {
   const T = touches(); if (!T.length) return; k = Math.max(0, Math.min(k, T.length - 1)); capAt = k;
   const t0 = k ? T[k - 1].t : 0, ev = W.events.filter(e => e.t > t0 && e.t <= T[k].t + 0.01 && (e.k === 'read' || e.k === 'touch' || e.k === 'corner_call' || e.k === 'draw' || e.k === 'stretch' || e.k === 'reset'));
-  $('tvt').textContent = 'Touch ' + T[k].n; $('tvx').textContent = ev.map(e => say(e)).join(' · ');
+  $('tvt').textContent = 'Touch ' + T[k].n; $('tvn').textContent = `${k + 1}/${T.length}`; $('tvx').textContent = ev.map(e => say(e)).join(' · ');
   $('tvcap').hidden = false; ft = fAt(T[k].t); draw();
 }
 $('tvhide').onclick = () => { $('tvcap').hidden = true; };
@@ -530,6 +558,9 @@ function tick(now) {
 function setPlay(v) { playing = v; $('go').textContent = v ? 'Pause' : 'Play'; if (v) { $('tvcap').hidden = true; if (ft >= W.frames.length - 1) ft = 0; last = performance.now(); requestAnimationFrame(tick); } draw(); }
 $('go').onclick = () => setPlay(!playing);
 $('bigplay').onclick = () => setPlay(true);
+$('cnplay').onclick = () => { OPT.cap = true; $('oCap').checked = true; $('cnb').setAttribute('aria-pressed', 'true'); ft = 0; setPlay(true); };
+for (const [b, p] of [['pbBtn', 'pbBox'], ['gmBtn', 'gpBox']]) $(b).onclick = e => { const open = $(p).hidden; $(p).hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open)); };
+$('log').onclick = e => { const li = e.target.closest('li[data-t]'); if (!li) return; setPlay(false); ft = fAt(+li.dataset.t); draw(); };
 $('restart').onclick = () => { ft = 0; draw(); setPlay(true); };
 $('spdb').onclick = e => { SPEED = SPEED === 1 ? 0.5 : SPEED === 0.5 ? 2 : 1; e.currentTarget.textContent = (SPEED === 0.5 ? '½' : SPEED) + '×'; };
 $('scrub').oninput = e => { const v = +e.target.value; ft = Math.round(v / 1000 * (W.frames.length - 1)); setPlay(false); };
