@@ -118,7 +118,11 @@ const ATTACK = [
     { id: 'backdoor', name: 'Backdoor', variants: [
       { id: 'backdoor', name: 'Backdoor', what: T33 + 'RL sweeps behind the half, takes off, collects at pace and bends round their toucher on the outside (C-ATT-SWEEP-01).' },
       { id: 'backdoor-step', name: 'Step back', what: T33 + 'The same sweep; the toucher covers the outside, so RL steps back inside into the gap between their middles.' },
-      { id: 'backdoor-qb', name: 'Quarterback', what: T33 + 'The half pops to the sweeper, bounces out against the grain and gets it straight back: a 3 on 2 the other side.' }] },
+      { id: 'backdoor-qb', name: 'Quarterback', what: T33 + 'The half pops to the sweeper, bounces out against the grain and gets it straight back: a 3 on 2 the other side.' },
+      { id: 'backdoor-fake', name: 'Fake (WIP)', what: T33 + 'Jon: the half shows the pass to the backdoor runner, then turns and attacks the open side at their link, with the dumper and LW outside him.' },
+      { id: 'backdoor-x', name: 'X (WIP)', what: T33 + 'Jon: as the fake, but the runner knows: he sweeps more slowly and curves in behind the half as his inside option.' }] },
+    { id: 'scoop', name: 'Scoop (WIP)', variants: [
+      { id: 'scoop', name: 'Scoop', what: T33 + 'Jon: the same set-up as the backdoor, but the half picks the ball up and runs: outside the toucher first, back inside if the toucher pulls his corner.' }] },
     { id: 'ml', name: 'ML', variants: [
       { id: 'ml', name: 'ML', what: T33 + 'LL comes in from the short side onto the pop from the half and attacks the toucher; the dumper splits into the middle–link hole; RL runs the link–wing hole.' },
       { id: 'ml-passive', name: 'Passive', what: T33 + 'LL runs into the line; RL is the block runner in the middle–link hole; the dumper loops deep round the back as the passive.' }] },
@@ -141,7 +145,8 @@ const ATTACK = [
 const DEFENCE = {
   line: [
     { id: 'hold', name: 'Corner–hold', variants: [{ id: 'hold', name: 'Hold' }, { id: 'channel', name: 'Channel' }] },
-    { id: 'shut', name: 'Corner–shut', variants: [{ id: 'shut', name: 'Shut' }, { id: 'press', name: 'Press' }] },
+    { id: 'shut', name: 'Corner–shut', variants: [{ id: 'shut', name: 'Shut' }, { id: 'press', name: 'Press' }, { id: 'hilink', name: 'High link (WIP)' }, { id: 'scoopd', name: 'Scoop defence (WIP)' }] },
+    { id: 'brave', name: 'Brave mid–link (WIP)', variants: [{ id: 'brave', name: 'Brave mid–brave link' }] },
     { id: 'manon', name: 'Man on', variants: [{ id: 'manon', name: 'Man on' }] },
     { id: 'squeeze', name: 'Squeeze', variants: [{ id: 'squeeze', name: 'Squeeze' }] }],
   mid: [
