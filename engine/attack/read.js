@@ -126,6 +126,18 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
  * play's order of preference (default: everyone). Returns a want; a pass carries `pass`.
  */
 /**
+ * C-ATT-SQUARED-01 (Pete, 15 Dec 2026): a defender is squared on the carrier when his hips face the carrier (within
+ * hips_deg) and he has stopped drifting across (lateral speed under lat_ms). Squared, he is slow to chase out after a pass
+ * (his hips must turn first, E-HIPS-01): that is when the carrier uses the overlap.
+ */
+export function squaredOn(W, d, me) {
+  const SQ = (R['C-ATT-SQUARED-01'] && R['C-ATT-SQUARED-01'].settings) || {};
+  if (!threat(W, d) || d.down != null || d.p[1] > me.p[1]) return false;
+  const a = Math.atan2(me.p[1] - d.p[1], me.p[0] - d.p[0]), off = Math.abs(((d.hip - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+  return off <= (SQ.hips_deg ?? 30) * Math.PI / 180 && Math.abs(d.v[0]) < (SQ.lat_ms ?? 1.5) && len(d.p[0] - me.p[0], d.p[1] - me.p[1]) <= (SQ.range_m ?? 8);
+}
+
+/**
  * C-ATT-CORNER-01 (Pete, 15 Dec 2026): the runner against a cornering toucher. Can he beat the toucher outright (be
  * clear of where the toucher gets onside, or past him, by the time he does)? Then he keeps running (the step behind
  * him is in the read). If not, one call, once: pass out to the short side he is attacking if a man there is free;
@@ -276,7 +288,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // defender goes only to an open man (no unengaged defender square on him).
     // Out of it: no threat, on the ground, diving, beaten, or the toucher still retreating (back in once onside, Pete).
     const outOfIt = d => !threat(W, d) || d.down != null || d.ddive || beatenSet.has(d.id) || (W.ruck && W.ruck.toucher === d.id && !d.onside);
-    const engaged = d => outOfIt(d) || (gone.has(d.id) && trig(gone.get(d.id)) && len(d.p[0] - me.p[0], d.p[1] - me.p[1]) <= (EG.engage_m ?? 5));
+    const engaged = d => outOfIt(d) || squaredOn(W, d, me) || (gone.has(d.id) && trig(gone.get(d.id)) && len(d.p[0] - me.p[0], d.p[1] - me.p[1]) <= (EG.engage_m ?? 5)); // squared on him counts as engaged (C-ATT-SQUARED-01)
     const blockedList = []; let recvPace = 6, curRoom = 0;
     const engagedPast = f => {
       if (!f || EG.on === false) return true;
@@ -342,7 +354,11 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // who only closes on him is drawn until he is pass_decide_s away; the decision to step stays at decide_s.
     // Attack the line first (Pete, 15 Dec 2026, the sweeper): with attackFirst he takes it into the line until his man
     // is within attack_m, unless the receiver is right on (room of super_on_m or more).
-    const holdOn = attackFirst && pick && why !== 'shoots at him' && why !== 'rushes him' && dist > (RD.attack_first_m ?? 4) && room(W, pick, g) < (RD.super_on_m ?? 8); // a man rushing him is still the quick release
+    const myMan = W.D.map(id => W.P[id]).filter(d => threat(W, d) && d.down == null && d.p[1] < me.p[1]).sort((x, y) => len(x.p[0] - me.p[0], x.p[1] - me.p[1]) - len(y.p[0] - me.p[0], y.p[1] - me.p[1]))[0];
+    const isSquared = myMan && squaredOn(W, myMan, me);
+    if (isSquared && me.mem.squaredLog !== myMan.id) { me.mem.squaredLog = myMan.id; W.log('squared', { who: me.id, on: myMan.id }); }
+    // He takes it into the line until his man is squared on him (or within attack_m), unless the receiver is right on or a man is rushing him (the quick release).
+    const holdOn = attackFirst && pick && why !== 'shoots at him' && why !== 'rushes him' && !isSquared && dist > (RD.attack_first_m ?? 3) && room(W, pick, g) < (RD.super_on_m ?? 8); // a man rushing him is still the quick release
     const drawing = holdOn || (pick && why === 'closes on him' && contact(dd, me) > (RD.pass_decide_s ?? 0.6));
     if (drawing) { /* keep running at him: no pass yet */ }
     else if (pick && ttc < (RD.pass_window_s ?? 0.35)) { /* too late even to pass: take the touch */ }

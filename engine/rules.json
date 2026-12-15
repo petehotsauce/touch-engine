@@ -97,7 +97,7 @@
   "settings": {
    "check_ms": 4,
    "check_ttc_s": 1.2,
-   "attack_first_m": 4,
+   "attack_first_m": 3,
    "super_on_m": 8,
    "bite_m": 1.8,
    "step_in_m": 5,
@@ -167,6 +167,14 @@
    "level_m": 1,
    "no_inner_m": 4,
    "heels_m": 2.5
+  }
+ },
+ "C-ATT-SQUARED-01": {
+  "title": "A squared defender",
+  "settings": {
+   "hips_deg": 30,
+   "lat_ms": 1.5,
+   "range_m": 8
   }
  },
  "C-ATT-SUPPORT-01": {
