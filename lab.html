@@ -495,9 +495,13 @@ function draw() {
   // The app's markers (Pete, 15 Dec 2026): the Lions are orange discs with a dark rim and their position on them; the
   // opposition are slate squares numbered 1 to 6 across their line. Hollow and dashed: offside, getting back.
   const NUM = { LW: 1, LL: 2, LM: 3, RM: 4, RL: 5, RW: 6 };
+  // Offside, getting back (Pete, 15 Dec 2026): from the touch until he is back onside (the engine logs it), not after: once
+  // back on the line he can come forward again without being offside, so he is shown solid.
+  const offNow = (id, T, lt) => { if (!lt) return false; const g = W.frames[Math.min(W.frames.length - 1, fAt(lt.t) + 2)], p = g.P[id];
+    if (!p || p[1] <= g.onY + 0.25) return false; return !W.events.some(e => e.k === 'onside' && e.who === id && e.t >= lt.t && e.t <= T + 0.01); };
   for (const [id, [x, y, hip, st, ddir]] of Object.entries(f.P)) {
     const us = (W.P[id].team === 'A') !== DEFV, r = Math.max(8, m * 1.25), cx = sx(x), cy = sy(y), hp = OPT.mirror ? Math.PI - hip : hip;
-    const col = us ? '#f7812e' : '#3e4c59', off = W.P[id].team === 'D' && y > f.onY + 0.3 && lastTouch, pos = id.replace(/^d/, ''), lbl = us ? pos : String(NUM[pos] || pos);
+    const col = us ? '#f7812e' : '#3e4c59', off = W.P[id].team === 'D' && offNow(id, T, lastTouch), pos = id.replace(/^d/, ''), lbl = us ? pos : String(NUM[pos] || pos);
     if (OPT.fov && st !== 'down') { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 4.2 * m, hp - 0.87, hp + 0.87); ctx.closePath(); ctx.fillStyle = us ? 'rgba(247,129,46,.24)' : 'rgba(255,255,255,.16)'; ctx.fill(); }
     if (lastTouch && lastTouch.by === id) { ctx.beginPath(); ctx.arc(cx, cy, r * 1.35, 0, 7); ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 3; ctx.stroke(); }
     if (st === 'dive' || st === 'down') {

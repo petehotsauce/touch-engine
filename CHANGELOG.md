@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-15 | Fix (Pete): defenders were shown hollow (offside) again when they came forward over the onside line after getting back. Now a defender is shown offside only from the touch until he is back onside (the engine's 'onside' event); after that he is solid, even moving up past the line. | lab.html |
 | 2026-12-15 | Fix (Pete: play stopped instead of freezing): after freezing or stopping on a touch, the frame it holds can fall just before the touch, so the same touch was caught again and again and play never moved on. A touch it has frozen or stopped on is now not caught twice (reset when you rewind). Freeze on touch holds 0.7 s and carries on; with the notes, Next carries on to the next touch. | lab.html |
 | 2026-12-15 | Coaching notes off and freeze on touch on by default (Pete). Turning the notes on (notes icon, 'Play with coaching notes' or the tickbox) turns freeze on touch off, since play stops at each touch for the note; turning them off (or Hide) puts it back as it was. Fix: paused on a touch, the telestrator now shows the next phase's runs (the frame can fall just before the touch, so the arrows were empty). | lab.html |
 | 2026-12-15 | Grass beyond the dead-ball line (Pete): the view extends above the pitch by the score bug's height (less a little, worked out for the screen width), so the bug and touch counter only just reach the in-goal; 2 m more below our dead-ball line. | lab.html |
