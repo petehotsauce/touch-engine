@@ -252,7 +252,10 @@ export function taxi(W, me) {
       const near = Math.min(...W.D.map(k => len(W.P[k].p[0] - car.p[0], W.P[k].p[1] - car.p[1])));
       const soon = near < (S.imminent_m ?? 6) || (car.mem.dragT != null && W.t - car.mem.dragT > (S.imminent_s ?? 0.3));
       const inf = Math.sign(25 - car.p[0]) || 1;
-      if (id === 'LL') { if (soon && !me.mem.toHalf) { me.mem.toHalf = true; W.log('read', { who: id, why: 'the touch is coming: gets to half' }); } return me.mem.toHalf ? to(me, car.p[0] + inf * (S.half_side_m ?? 0.5), car.p[1] + (S.half_heels_m ?? 1.5), PHY.vmax, 3) : to(me, car.p[0] - (S.ll_side_m ?? 6), car.p[1] + 3, PHY.vmax, 2); }
+      // LL on RM's outside shoulder (Pete, 15 Dec 2026), not infield: he is a live option outside, so their LL has to stay
+      // honest and go wide with him, which gives RM more room outside their left middle and a stronger 32 platform. From
+      // there he is a step from the ball when the touch comes, so he is half.
+      if (id === 'LL') { if (soon && !me.mem.toHalf) { me.mem.toHalf = true; W.log('read', { who: id, why: 'on his outside shoulder: keeps their LL honest, half at the touch' }); } if (near < (S.plant_m ?? 3)) return to(me, car.p[0] - inf * 0.8, car.p[1] + 1.2, PHY.vmax, 3); /* the touch is on: he checks his run and plants behind the ball, not carried on across */ const tx = car.p[0] - inf * (S.ll_shoulder_m ?? 2.5), ty = car.p[1] + (S.ll_shoulder_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; }
       if (id === 'RL') return to(me, car.p[0] + inf * (S.r3_side_m ?? 2.5), car.p[1] + (S.r3_wait_m ?? 4), PHY.vmax, 3);
       return support(W, me, car);
     }
@@ -274,6 +277,12 @@ export function taxi(W, me) {
     // into the left 32 channel, then wraps round behind him to his inside.
     if (!W.ruck.half) W.ruck.half = 'LL';
     const inf = Math.sign(25 - m[0]) || 1, g = gap(P.dLM, P.dLL);
+    // Before the ball is down (RM still placing it) LL is already going in to the ball and RL is setting his strike;
+    // they don't drift off in support of the dumper.
+    if (car && car.id === 'RM' && W.ball.who === 'RM') {
+      if (id === 'LL') return to(me, m[0], m[1] + 0.6, PHY.vmax, 4);
+      if (id === 'RL') return to(me, m[0] + inf * (S.r3_side_m ?? 2.5), m[1] + (S.r3_depth_m ?? 2.5) + 1, PHY.vmax, 3);
+    }
     if (id === 'LL' && (ground || (W.half === 'LL' && W.ball.who === 'LL' && me.mem.popped !== W.ruck.n))) { const w = ruckHalf(W, me, 'RL'); if (w.pass) me.mem.popped = W.ruck.n; return w; }
     if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'LL')) return strikeAt(W, me, [bx + inf * (S.r3_side_m ?? 2.5), by + (S.r3_depth_m ?? 2.5)], [bx + inf * 0.3, by + 0.3], [g[0], g[1] - 2.5], S, 'LL');
     if (id === 'RM' && W.ball.who !== 'RM') { const sx = m[0] - inf * (S.r3_split_m ?? 5); if (ground && W.t < W.ruck.rollAt) return dumperClear(W, me, [sx, m[1] + 1.5]); return to(me, sx, (car ? car.p[1] : m[1]) + 1.5, PHY.vmax, 3); }
