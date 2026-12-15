@@ -362,12 +362,30 @@ export const SYSTEMS = {
         },
         // Everyone else (the next line): set on the onside line, squeezed towards the ruck.
         slot: (W, me, { bp, marks }) => {
-          if (W.touches >= (P.flat_after_touch ?? 3)) return null;
+          if (W.touches >= (P.flat_after_touch ?? 3) || W._pisFlat) return null;
           const man = W.P[marks[me.id]]; if (!man) return null;
           return { x: man.p[0] + (bp[0] - man.p[0]) * (P.squeeze ?? 0.3), y: Math.max(0, W.onY - (P.next_depth_m ?? 0)) };
         },
       });
-      return (W, me) => (W.touches >= (P.flat_after_touch ?? 3) ? flat : piston)(W, me);
+      // Pistons broken (Jon; Pete, 15 Dec 2026): a touch made by a man who was not one of that phase's shooters is a touch
+      // on the second line. Nobody is left onside and set to shoot at the next runner, so the line goes flat at once:
+      // the links hold back, the middles recover.
+      const broken = W => {
+        if (P.broken_flat === false || W._pisSeen === W.touches) return !!W._pisFlat;
+        W._pisSeen = W.touches;
+        const e = [...W.events].reverse().find(x => x.k === 'touch');
+        if (e && W._pis && W.touches >= (P.broken_from_touch ?? 2) && !W._pisFlat) {
+          // The next shooters are the middle and far link who did not go up last time. If the touch came so far on that
+          // the middle is still well offside (more than he can make up before the ball is played), he cannot be set to
+          // shoot: the pistons are broken.
+          const R = roles(W), sd = -W._pis.sd, mid = W.D.find(id => R[id] === 'M' && side(W, id) === sd);
+          const off = mid ? W.P[mid].p[1] - (e.y - (P.onside_m ?? 5)) : 0;
+          const second = e.by && !W._pis.shooters.has(e.by);
+          if (off > (P.broken_offside_m ?? 3) || second) { W._pisFlat = true; W.log('read', { who: mid || e.by, why: second ? 'pistons broken: touch on the second line, the line goes flat' : `pistons broken: their next shooter is ${off.toFixed(1)} m offside, the line goes flat` }); }
+        }
+        return !!W._pisFlat;
+      };
+      return (W, me) => (broken(W) || W.touches >= (P.flat_after_touch ?? 3) ? flat : piston)(W, me);
     },
   },
   // Jon's piston sizes (Classroom, 'Midfield defence - Pistons'): 2-player against arrows (runner and wrapper, no inside ball),
