@@ -8,9 +8,47 @@ import { readAndPlay, support } from './read.js';
 const A4 = () => (R['B-DRIVE4-01'] && R['B-DRIVE4-01'].settings) || {};
 const ARROWS = R['B-ARROWS-01'].settings;
 const DRIVERS = ['LL', 'LM', 'RM', 'RL'];
+const other = { LM: 'RM', RM: 'LM', LL: 'RL', RL: 'LL' };
 function runTime(d, v0 = 0) { let t = 0, x = 0, v = v0; while (x < d && t < 10) { v = Math.min(PHY.vmax, v + PHY.a0 * (1 - v / PHY.vmax) * 0.02); x += v * 0.02; t += 0.02; } return t; }
 const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
 
+/**
+ * B-OPEN-01, the opening mid-mid dump (Pete, 15 Dec 2026): both 4-man drives start by trying for a strong dump in the
+ * 33 channel. Against a piston or a wave the middle opposite the ball carrier steps up. Our carrying middle fixes him
+ * on his outside, then slips it inside before the touch to the other middle, who drives hard into the 33 channel
+ * between their two middles. Returns null once the slip is made (or there is a ruck), so the drive takes over.
+ */
+const OP = () => (R['B-OPEN-01'] && R['B-OPEN-01'].settings) || {};
+function opener(W, me) {
+  const S = OP(); if (S.on === false || W.ruck || W._open === 'done') return null;
+  const c = W.carrier(); if (!c) return null;
+  const carrier = W._open || c.id; if (!['LM', 'RM'].includes(carrier)) { W._open = 'done'; return null; }
+  W._open = carrier;
+  const inside = other[carrier], sd = carrier === 'LM' ? -1 : 1; // sd: the carrier's outside
+  const dm = W.P['d' + carrier], dn = W.P['d' + inside];
+  if (c.id !== carrier) { W._open = 'done'; W.log('read', { who: inside, why: 'opening dump: slipped inside, driving the 33 channel' }); return null; }
+  const gap = (dm.p[0] + dn.p[0]) / 2;
+  if (me.id === carrier) {
+    // Fix him on his outside shoulder, and slip it inside just before he can touch.
+    const r = W.P[inside], dx = dm.p[0] - me.p[0], dy = me.p[1] - dm.p[1], d = len(dx, dy);
+    const close = Math.max(0.5, -(me.v[1] - dm.v[1])), ttc = (d - PHY.reach) / close;
+    const behind = r.p[1] >= me.p[1] + (S.behind_m ?? 0.4);
+    if (behind && dy > 0 && (d < (S.slip_m ?? 2.6) || ttc < (S.slip_ttc_s ?? 0.45))) return { vx: me.v[0] * 0.5, vy: me.v[1], pass: inside };
+    return { vx: clamp((dm.p[0] + sd * (S.fix_out_m ?? 0.8) - me.p[0]) * 1.5, -3, 3), vy: -(S.carry_ms ?? 6) };
+  }
+  if (me.id === inside) {
+    // Hold his width a little behind, then hit the 33 channel hard as the ball comes.
+    const tx = clamp(gap, Math.min(c.p[0], c.p[0] - sd * 1.5), Math.max(c.p[0], c.p[0] - sd * 4)), ty = c.p[1] + (S.inside_depth_m ?? 1.5);
+    return { vx: clamp((tx - me.p[0]) * 2 + c.v[0], -PHY.vmax, PHY.vmax), vy: clamp((ty - me.p[1]) * 2 + c.v[1], -PHY.vmax, PHY.vmax) };
+  }
+  return null; // links and wingers: the drive's own set-up
+}
+/** Which side of the ruck the defender furthest up the pitch is on (typically the toucher; the other middle has turned to get onside). */
+function upSide(W, m, fallback = 1) {
+  const ds = W.D.map(id => W.P[id]).filter(d => Math.abs(d.p[0] - m[0]) < (OP().up_window_m ?? 10) && !/W$/.test(d.id));
+  const u = ds.sort((a, b) => b.p[1] - a.p[1])[0];
+  return u && Math.abs(u.p[0] - m[0]) > 0.3 ? Math.sign(u.p[0] - m[0]) : fallback;
+}
 /**
  * B-DRIVE4-01, the 4-man drive (arrows): the two middles and two links rotate so nobody runs twice in a row. The man who
  * just dumped is the next dummy half; the other two are his runners, almost level with him at pace, one either side.
@@ -18,6 +56,7 @@ const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, 
  */
 export function drive4(W, me) {
   const S = A4(), c = W.carrier(), wing = me.id === 'LW' || me.id === 'RW';
+  const o = opener(W, me); if (o) return o;
   if (wing) return to(me, me.lane ?? me.p[0], (c ? c.p[1] : W.ruck ? W.ruck.mark[1] : me.p[1]) + (S.wing_depth_m ?? 6), 6, 1.5);
   // The carrier (not the half): straight up at the hole, the space the last toucher left.
   if (c && c.id === me.id && W.half !== me.id) {
@@ -61,7 +100,10 @@ export function drive4(W, me) {
     const room = id => Math.min(...W.D.map(d => W.P[d]).filter(d => d.onside).map(d => len(d.p[0] - W.P[id].p[0], d.p[1] - W.P[id].p[1])), 99);
     // Rotation first: the runner who has run least recently, unless the other has clearly more room (room_better_m).
     W._ran = W._ran || {}; const [a1, a2] = D.runners.slice().sort((a, b) => (W._ran[a] ?? -9) - (W._ran[b] ?? -9));
-    const pick = a2 && room(a2) > room(a1) + (A4().room_better_m ?? 3) ? a2 : a1; if (pick) W._ran[pick] = W.t;
+    let pick = a2 && room(a2) > room(a1) + (A4().room_better_m ?? 3) ? a2 : a1;
+    // Pete, 15 Dec 2026: the half passes to the side with the defender furthest up the pitch.
+    if ((OP().up_side ?? true) && D.runners.length === 2) { const u = upSide(W, W.ruck.mark, 0); if (u) pick = D.runners[u < 0 ? 0 : 1]; }
+    if (pick) W._ran[pick] = W.t;
     if (pick) return { vx: 0, vy: -1, pass: pick };
   }
   if (c) return support(W, me, c);
@@ -70,7 +112,6 @@ export function drive4(W, me) {
 
 const TR = () => (R['B-TRAM-01'] && R['B-TRAM-01'].settings) || {};
 const WV = () => (R['B-WEAVE-01'] && R['B-WEAVE-01'].settings) || {};
-const other = { LM: 'RM', RM: 'LM', LL: 'RL', RL: 'LL' };
 
 /** Timed strike onto the ball at (bx, catch point), holding holdDepth behind it until it is time to go. */
 function strike(W, me, bx, holdDepth, catchBehind = -0.5) {
@@ -91,11 +132,14 @@ function strike(W, me, bx, holdDepth, catchBehind = -0.5) {
  */
 export function tram(W, me) {
   const S = TR(), c = W.carrier(), id = me.id;
+  const o = opener(W, me); if (o) return o;
   if (id === 'LW' || id === 'RW') return to(me, me.lane ?? me.p[0], (c ? c.p[1] : W.ruck ? W.ruck.mark[1] : me.p[1]) + (S.wing_depth_m ?? 6), 6, 1.5);
   // The plan for each ruck, made once the touch is made.
   if (W.ruck && (!W._tr || W._tr.n !== W.ruck.n)) {
     const prev = W._tr, m = W.ruck.mark, wide = Math.abs(m[0] - 25) > (S.wide_m ?? 12);
-    let half = prev ? other[prev.half] : 'LM'; if (half === W.ruck.dumper) half = other[half]; if (!['LM', 'RM'].includes(half)) half = 'LM';
+    // Pete, 15 Dec 2026: the closest player goes to half unless a call says otherwise; in tram lines the middles take it.
+    const dist = x => len(W.P[x].p[0] - m[0], W.P[x].p[1] - m[1]);
+    let half = ['LM', 'RM'].filter(x => x !== W.ruck.dumper).sort((a, b) => dist(a) - dist(b))[0] || 'LM';
     const feedSide = prev ? -prev.side : 1;
     const plan = wide ? { mode: '33', half, through: other[half], side: Math.sign(25 - m[0]) || 1 } : { mode: 'tram', half, link: feedSide > 0 ? 'RL' : 'LL', through: other[half], side: feedSide };
     W._tr = { n: W.ruck.n, ...plan }; W.ruck.half = half;
@@ -110,6 +154,8 @@ export function tram(W, me) {
   }
   const m = W.ruck.mark, ground = W.ball.state === 'ground';
   if (ground) {
+    // Feed the side with the defender furthest up the pitch (Pete, 15 Dec 2026): read until the ball is lifted.
+    if (T.mode === 'tram' && (OP().up_side ?? true)) { const u = upSide(W, m, T.side); if (u !== T.side) { T.side = u; T.link = u > 0 ? 'RL' : 'LL'; } }
     if (id === W.ruck.dumper) return { vx: clamp((m[0] - me.p[0]) * 4, -4, 4), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -4, 4) };
     if (id === T.half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
     if (T.mode === '33' && id === T.through) return strike(W, me, m[0] + T.side * (S.short_m ?? 2.5), 2.5);

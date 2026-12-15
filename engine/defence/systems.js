@@ -126,13 +126,13 @@ export const SYSTEMS = {
       };
       // Wingers keep their width (Pete): they hold within winger_band_m of their touchline unless the ball
       // carrier is close to them, so they never get drawn into the ruck.
-      const wingGuard = (W, me, { bp, face, to }) => {
+      const wingGuard = (W, me, { bp, face, to }, up = P.winger_off_m ?? 2) => {
         if (roles(W)[me.id] !== 'W' || !me.onside) return null;
         const sd = side(W, me.id), edge = sd < 0 ? 0 : 50, c = W.carrier && W.carrier();
         if (c && !W.D.includes(c.id) && Math.abs(c.p[0] - me.p[0]) < (P.winger_engage_m ?? 7)) return null; // his man or the ball is on him: defend normally
         const band = P.winger_band_m ?? 10, x = clamp(me.p[0], Math.min(edge, edge - sd * band), Math.max(edge, edge - sd * band));
         const xs = clamp(x, sd < 0 ? 3 : 50 - band, sd < 0 ? band : 47);
-        return { ...to(xs, W.onY + (P.winger_off_m ?? 2)), face };
+        return { ...to(xs, W.onY + up), face };
       };
       // After the third touch: a conservative flat line. Everyone gets back square and holds; nobody shoots.
       const flat = setDefence({ turnRun: P.turn_run_m ?? null, hold: true, shoot: false, lateReach: false, style: 'dominant', off: { M: P.flat_off_m ?? 0, L: P.flat_off_m ?? 0, W: (P.flat_off_m ?? 0) + 1 }, gap: P.flat_gap ?? 0.5, pre: (W, me, o) => {
@@ -153,6 +153,21 @@ export const SYSTEMS = {
           // The engaged side's winger: up and in a little, to take away the space his link leaves.
           if (me.id === pl.stepper) {
             if (!me.onside) return null;
+            // Pete, 15 Dec 2026: the winger goes forward with his middle and the far link (two lines, one of each
+            // position in each). He sets on the onside line at his width, goes on the half's hands with them and
+            // comes up on the outside man on his side, taking away the last pass; the touch is his only if the
+            // carrier comes to him.
+            if (P.winger_shoot ?? true) {
+              const sd = side(W, me.id), edge = sd < 0 ? 0 : 50, band = P.winger_band_m ?? 10;
+              const R = roles(W), A = W.A.filter(id => W.P[id] && !W.P[id].off).map(id => W.P[id]);
+              const out = A.filter(a => Math.sign(a.p[0] - m[0]) === sd).sort((a, b) => sd * (b.p[0] - a.p[0]))[0];
+              const wx = clamp(edge - sd * (band + (P.winger_in_m ?? 1.5)), 3, 47); // up and in a little (Pete, 14 Dec), not out on the winger
+              if (ground) return { ...to(wx, W.onY), face, noReact: true };
+              const c = W.ball.who && W.P[W.ball.who];
+              if (c && !W.D.includes(c.id) && Math.abs(c.p[0] - me.p[0]) < (P.winger_engage_m ?? 7)) return null; // the ball is on him: defend normally
+              const ty = out ? Math.max(W.onY, out.p[1] - (P.winger_gap_m ?? 2)) : W.onY + (P.winger_up_m ?? 2);
+              return { ...to(wx, ty, P.winger_shoot_ms ?? 6), face, noReact: true };
+            }
             const edge = side(W, me.id) < 0 ? 0 : 50, x = clamp(edge - side(W, me.id) * (P.winger_band_m ?? 10) + -side(W, me.id) * (P.winger_in_m ?? 1.5), 3, 47), y = ground ? W.onY : W.onY + (P.winger_up_m ?? 2);
             return { ...to(x, y, P.winger_speed_ms ?? 4), face, noReact: true };
           }
@@ -164,7 +179,10 @@ export const SYSTEMS = {
               if (sub) { pl.shooters.delete(id); pl.shooters.add(sub); }
             }
           }
-          if (!pl.shooters.has(me.id)) return wingGuard(W, me, { bp, face, to });
+          if (!pl.shooters.has(me.id)) {
+            // The next line (Pete, 15 Dec 2026): its winger sits on the onside line with his middle and link.
+            return wingGuard(W, me, { bp, face, to }, (P.winger_shoot ?? true) ? (P.next_winger_off_m ?? 0) : undefined);
+          }
           const r = roles(W)[me.id], off = r === 'M' ? (P.mid_x_m ?? 1) * my : (P.link_x_m ?? 3.5) * my;
           const sx = clamp(m[0] + off, 2, 48);
           if (ground && W.ruck) {

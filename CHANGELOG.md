@@ -90,6 +90,12 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 | 2026-12-14 | Reorganised around seven levels of play; glossary added (level 0) | — |
 | 2026-12-14 | Repository set up: folder structure, rule format, legacy playbook v299 added as reference, Taxi and FUBAR outcome targets captured from it | — |
 
+## 15 Dec 2026, midfield policies and the 4-man drives' opening (Pete)
+- D-PISTON-01: the nearest middle goes up with his winger and the far link, so each line has one of each position. The winger now goes up with them (up and in a little) instead of stepping 2 m; the extra near link on touches 1 and 3 is off; the next line's winger sits on the onside line. Over 48 runs per drive the results barely move (3-man 4 to 6 tries, arrows 26 to 24, tram 11 to 18, weave 12 to 12).
+- B-OPEN-01 (new): both 4-man drives open with a mid-mid dump in the 33 channel: fix their stepping-up middle on his outside, slip inside, the other middle drives the gap. Slip made in 16 of 16 runs, no forward passes; first touch 7 m against the piston (was about 4), 3.5 m against the wave.
+- Half rules: in tram lines the closer middle (not the dumper) goes to half; in both drives the half passes to the side with the defender furthest up the pitch.
+- Tries out of 16 (piston / wave / line hold): arrows 6/16/13 to 11/16/14; tram lines 4/6/9 to 10/5/7.
+
 ## 2026-12-15 — 32 Short runner line
 - B-32-SHORT-01: the runner waits 5 m inside and 5 m deep and runs a straight diagonal flat out through the catch (catch angle 41°, 6.5 m/s; was 13°, 4.9 m/s).
 - The runner aims at the heels of their link all the way up to him and is never pulled out towards the winger. He holds that line with no early cut or step unless his scan shows their other middle is not shutting.
