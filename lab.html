@@ -43,6 +43,31 @@ ol.log li.on{color:var(--ink)}
 ol.log b{font-variant-numeric:tabular-nums;font-weight:600}
 .rule{font-size:13px;color:var(--mute);margin-left:4px}
 .foot{font-size:13px;color:var(--mute);margin-top:14px}
+.pitch{overflow:hidden}
+.bug{position:absolute;top:8px;left:8px;display:grid;gap:0;max-width:min(70%,360px);z-index:2;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.brow{display:flex;align-items:stretch;min-height:30px;border:0;padding:0;margin:0;text-align:left;font:inherit;width:100%}
+.brow .bl{display:flex;align-items:center;padding:0 8px;font:900 italic 12px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.brow .bt{display:flex;align-items:center;padding:0 10px;font:900 italic 16px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.batt{background:var(--orange);color:#0b1626}.batt .bl{background:#0b1626;color:var(--orange)}
+.bdef{background:#0b1626;color:#fff;cursor:pointer}.bdef .bl{background:#fff;color:#0b1626}.bdef .bv{display:flex;align-items:center;padding:0 8px;font-size:12px}
+.bugmm{display:flex;margin-top:4px;background:rgba(11,22,38,.85)}.bugmm button{flex:1;border:0;background:none;color:#fff;min-height:30px;padding:0 8px;font:700 12px Barlow,sans-serif;cursor:pointer}.bugmm button[aria-pressed=true]{background:#fff;color:#0b1626}
+.tring{position:absolute;top:8px;right:8px;z-index:2;display:flex;align-items:center;gap:6px;background:rgba(11,22,38,.85);color:#fff;padding:4px 10px 4px 4px;font:700 11px/1.05 Barlow,sans-serif;text-transform:uppercase}
+.tring svg{width:40px;height:40px}.tring b{position:absolute;left:4px;width:40px;text-align:center;font:900 italic 18px/40px "Barlow Condensed",sans-serif}
+.tvcap{position:absolute;left:0;bottom:3%;max-width:min(90%,480px);z-index:2;display:flex;flex-direction:column;align-items:flex-start}.tvcap[hidden]{display:none}
+.tvtop{display:flex}#tvt{background:var(--orange);color:#0b1626;font:900 italic 20px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;padding:6px 14px 6px 10px}
+.tvtop button,.tvnav button{border:0;background:#0b1626;color:#fff;font:700 13px Barlow,sans-serif;padding:0 12px;min-height:32px;cursor:pointer}
+.tvcap p{margin:0;background:rgba(11,22,38,.92);color:#fff;padding:8px 12px;font-size:15px;line-height:1.4}.tvnav{display:flex;gap:2px}
+.bigplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,212,0,.92);cursor:pointer;z-index:2;display:grid;place-items:center}
+.bigplay svg{width:34px;height:34px;fill:#0b1626;margin-left:4px}.bigplay[hidden]{display:none}
+.tl{position:relative;flex:1 1 180px;min-width:120px;display:flex;align-items:center}.tl input{width:100%;accent-color:var(--orange)}
+.ticks{position:absolute;left:8px;right:8px;top:50%;height:12px;margin-top:6px;pointer-events:none}.ticks i{position:absolute;width:2px;height:8px;background:var(--mute)}.ticks i.t{background:var(--orange);height:12px}
+.ctl #restart{font-size:22px;min-width:44px;padding:0}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--mute)}.key span{display:flex;align-items:center;gap:6px}.key i{display:inline-block;width:14px;height:14px;border-radius:50%}
+.kus{background:#ff6a13;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.kthem{background:#13233a;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.koff{border:2px solid #13233a;background:transparent}.ktch{border:3px solid #ffd400}.kball{background:#fff;border:1px solid #111;width:12px!important;height:9px!important}.ktele{border-radius:0!important;height:4px!important;width:18px!important;background:#ffd400}
+.phead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.info{flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:italic 700 16px Georgia,serif;cursor:pointer}
+.seedl{gap:8px}.seedl select{font:600 15px Barlow,sans-serif;min-height:36px;padding:0 8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+#pbBox{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}#pbBox .pkl{grid-column:1/-1}
+
 .more{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:10px}.morehd{margin:0;font:800 italic 16px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--mute);letter-spacing:.04em}
 .gp{display:grid;gap:6px}.gp[hidden]{display:none}.gp label{display:flex;gap:8px;align-items:center;font-size:16px;min-height:40px;cursor:pointer}.gp input{width:20px;height:20px;accent-color:var(--orange)}
 .mm{display:grid;gap:6px;margin:0 0 12px}.mm[hidden]{display:none}.mmsw{display:flex;gap:8px;flex-wrap:wrap}
@@ -71,23 +96,34 @@ button:focus-visible,select:focus-visible,.ptog input:focus-visible{outline:3px 
       <div class="pk" id="pAttBox"><span class="pkl" id="attLbl">Attack</span><div class="drills" id="pPlat" role="group" aria-label="Platform"></div><div class="drills sub" id="pPlay" role="group" aria-label="Play"></div><div class="drills sub" id="pVar" role="group" aria-label="Variant"></div></div>
       <div class="pk" id="pDefBox"><span class="pkl" id="defLbl">Defence</span><div class="drills" id="pPol" role="group" aria-label="Defence policy"></div><div class="drills sub" id="pDvar" role="group" aria-label="Defence variant"></div><div class="drills sub" id="pLine" role="group" aria-label="Line defence inside 12 m"></div></div>
     </div>
-    <div class="mm" id="mmBox" hidden><div class="mmsw" role="group" aria-label="Strong or weak against"><button type="button" data-mm="s" aria-pressed="false">Strong against</button><button type="button" data-mm="w" aria-pressed="false">Weak against</button></div><p class="mmtxt" id="mmTxt"></p></div>
-    <div class="pitch"><canvas id="cv" aria-label="Pitch"></canvas></div>
-    <div class="ctl">
-      <button class="go" id="go">Play</button><button id="restart">Restart</button>
-      <label for="seed">Run <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-      <label for="spd">Speed <select id="spd"><option value="0.5">½×</option><option value="1" selected>1×</option></select></label>
-      <span class="clock" id="clock">0.0 s</span>
+    <div class="mm" id="mmBox" hidden><p class="mmtxt" id="mmTxt"></p></div>
+    <div class="pitch"><canvas id="cv" aria-label="Pitch"></canvas>
+      <div class="bug" id="bug"><div class="brow batt"><span class="bl" id="bugAl">Att</span><span class="bt" id="bugA"></span></div><button type="button" class="brow bdef" id="bugD" title="Change the other side"><span class="bl" id="bugDl">Def</span><span class="bt" id="bugDt"></span><span class="bv" aria-hidden="true">▾</span></button>
+        <div class="bugmm" id="bugmm" role="group" aria-label="Strong or weak against"><button type="button" data-mm="s" aria-pressed="false">Strong against</button><button type="button" data-mm="w" aria-pressed="false">Weak against</button></div></div>
+      <div class="tring" id="tring" title="Touches made in this set"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="5"/><circle id="tarc" cx="22" cy="22" r="18" fill="none" stroke="#ff6a13" stroke-width="5" stroke-dasharray="0 200" transform="rotate(-90 22 22)"/></svg><b id="tn">0</b><span>Touch<br>of 6</span></div>
+      <div class="tvcap" id="tvcap" hidden><div class="tvtop"><span id="tvt"></span><button type="button" id="tvhide">Hide</button></div><p id="tvx"></p><div class="tvnav"><button type="button" id="tvback">Back</button><button type="button" id="tvnext">Next</button></div></div>
+      <button type="button" class="bigplay" id="bigplay" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg></button>
     </div>
+    <div class="ctl">
+      <button id="restart" type="button" aria-label="Restart" title="Restart">⟲</button><button class="go" id="go" type="button">Play</button>
+      <span class="tl"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline"><span class="ticks" id="ticks" aria-hidden="true"></span></span>
+      <span class="clock" id="clock">0.0 s</span><button type="button" id="spdb" title="Playback speed">1×</button><button type="button" id="cnb" aria-pressed="false" title="Play with the coaching notes on the pitch">Notes</button>
+    </div>
+    <div class="key"><span><i class="kus"></i><b id="kUs">Dutch Lions</b></span><span><i class="kthem"></i><b id="kThem">Opposition</b></span><span><i class="koff"></i>Offside, getting back</span><span><i class="ktch"></i>Toucher</span><span><i class="kball"></i>Ball</span><span><i class="ktele"></i>Key runs</span></div>
     <div class="more" id="moreBox"><h3 class="morehd">More options</h3><div id="moreSlot"></div>
-      <div class="gp" id="gpBox" hidden><span class="pkl">Gameplay</span><label><input type="checkbox" id="antC"> Their defence expects the punish (conditioned)</label></div></div>
+      <div class="gp" id="gpBox" hidden><span class="pkl">Gameplay</span><label><input type="checkbox" id="antC"> Their defence expects the punish (conditioned)</label></div>
+      <div class="gp" id="pbBox"><span class="pkl">Playback</span>
+        <label><input type="checkbox" id="oZoom" checked> Close-up</label><label><input type="checkbox" id="oChan" checked> Channels</label><label><input type="checkbox" id="oMirror"> Mirror side</label>
+        <label><input type="checkbox" id="oFov" checked> Field of view</label><label><input type="checkbox" id="oFreeze" checked> Freeze on touch</label><label><input type="checkbox" id="oTele" checked> Telestrator (key runs)</label>
+        <label><input type="checkbox" id="oTrail" checked> Trails</label><label><input type="checkbox" id="oCap"> Coaching notes on the pitch</label>
+        <label class="seedl">Run <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
   </section>
   <aside class="side">
-    <h2 id="dname"></h2><p class="what" id="dwhat"></p>
+    <div class="phead"><h2 id="dname"></h2><button type="button" class="info" id="infoB" aria-expanded="false" aria-controls="dwhat" title="More about this play">i</button></div><p class="what" id="dwhat" hidden></p>
     <div class="result" id="res" hidden></div>
     <ol class="log" id="log"></ol>
     <div class="notes" id="notes"></div>
-    <p class="foot">Orange: us, running towards the try line at the top. Yellow line: their onside line. Slate: them; hollow while offside. The tick on each player shows which way his hips face. A player stretched out with arms ahead is diving; a faded, dashed one is on the ground after a missed or completed dive.</p>
+    <p class="foot">Yellow line: the onside line. Hollow: offside, getting back. The tick on each player shows which way his hips face; the wedge is what he can see. Yellow arrows: the runs that matter in this phase, to where each man takes the ball or the touch. A player stretched out is diving; a faded, dashed one is on the ground.</p>
   </aside>
 </main>
 
@@ -256,11 +292,11 @@ function strongWeak(which) {
   }
   mm = which; pick(); load();
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (!b || !$('mmBox').contains(b)) return; strongWeak(b.dataset.mm); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (!b || !$('bugmm').contains(b)) return; strongWeak(b.dataset.mm); });
 function mmText(P, Q, V, Dp, Dv, dk) {
   const box = $('mmBox'), key = `${P.id}/${Q.id}/${V.id}`, r = MATRIX && MATRIX.r[key], col = Dv ? colOf(Dv, sel.ant) : null;
   box.hidden = !Dv || !r || !(col in r);
-  box.querySelectorAll('[data-mm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mm === mm)));
+  $('bugmm').querySelectorAll('[data-mm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mm === mm))); $('bugmm').hidden = box.hidden;
   if (box.hidden) return;
   const n = r[col];
   if (!DEFV) {
@@ -323,7 +359,7 @@ function pick() {
   mmText(P, Q, V, Dp, Dv, dk); renderNotes(P, Q, V, Dp, Dv, dk);
   const dname = Dv ? (Dp.variants.length > 1 ? Dp.name + ' (' + Dv.name.toLowerCase() + ')' : Dp.name) + (sel.ant === 'punish' ? ', expecting the punish' : '') + (canLine ? ', then ' + LINEDEF.find(x => x.id === sel.ld).name.slice(6) + ' inside 12 m' : '') : '';
   const pname = (view === 'line' && P.view === 'line' ? P.name + ' ' : '') + Q.name + (Q.variants.length > 1 && V.name !== Q.name ? ': ' + V.name : '');
-  drill = { view, dk, name: DEFV ? (dname ? dname + ' v their ' + pname : pname) : pname + (dname ? ' v ' + dname : ''), what: V.what + (view === 'line' ? ' About ' + LINE_Y + ' m out.' : ''),
+  drill = { view, dk, plabel: pname, dlabel: dname, name: DEFV ? (dname ? dname + ' v their ' + pname : pname) : pname + (dname ? ' v ' + dname : ''), what: V.what + (view === 'line' ? ' About ' + LINE_Y + ' m out.' : ''),
     make: V.make ? V.make(Dv && Dv.id + (canLine ? '>' + sel.ld : '') + (sel.ant === 'punish' ? '+punish' : '')) : (s => makePlay(s, { system: Dv.id + (sel.ant === 'punish' ? '+punish' : ''), y: LINE_Y, play: V.id })) };
 }
 document.querySelector('.picker').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, id = b.dataset.id;
@@ -341,81 +377,162 @@ window.engShow = id => { // an old playbook id such as '32-short', '33-backdoor-
 };
 if (window.__engPending) { const pd = window.__engPending; window.__engPending = null; SHOW = pd.ids; DEFV = !!pd.def; viewOrder(); if (pd.show) window.engShow(pd.show); }
 viewOrder(); pick();
+// Playback and the broadcast graphics (Pete, 15 Dec 2026: bring back the old visual identity).
+const OPT = { zoom: true, chan: true, mirror: false, fov: true, freeze: true, tele: true, trail: true, cap: false };
+for (const [k, id] of [['zoom', 'oZoom'], ['chan', 'oChan'], ['mirror', 'oMirror'], ['fov', 'oFov'], ['freeze', 'oFreeze'], ['tele', 'oTele'], ['trail', 'oTrail'], ['cap', 'oCap']])
+  $(id).onchange = e => { OPT[k] = e.target.checked; if (k === 'cap') { $('cnb').setAttribute('aria-pressed', String(OPT.cap)); if (!OPT.cap) $('tvcap').hidden = true; } if (k === 'zoom') frame(); draw(); };
+let SPEED = 1, holdUntil = 0, capAt = -1;
+const fAt = t => { const F = W.frames; let lo = 0, hi = F.length - 1; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (F[md].t <= t) lo = md; else hi = md - 1; } return lo; };
+const touches = () => W.events.filter(e => e.k === 'touch');
+function frame() {
+  const dr = drill.view === 'drive', line = drill.view === 'line';
+  // Close-up: the near end for line plays (and the drills); off: the whole pitch, both in-goals.
+  if (!OPT.zoom || dr) { Y0 = -8; Y1 = 78; } else if (line) { Y0 = -8; Y1 = 30; } else { Y0 = -2; Y1 = 34; }
+  cv.parentElement.style.aspectRatio = `${X1 - X0}/${Y1 - Y0}`; size();
+}
 function load() {
   W = runScenario(drill.make, +$('seed').value, drill.view === 'drill' ? 12 : 40, true);
-  const dr = drill.view === 'drive', line = drill.view === 'line'; Y0 = dr || line ? -8 : -2; Y1 = dr ? 78 : line ? 30 : 34; cv.parentElement.style.aspectRatio = `${X1 - X0}/${Y1 - Y0}`; size();
-  ft = 0; $('dname').textContent = drill.name; $('dwhat').textContent = drill.what;
+  frame(); ft = 0; capAt = -1; $('tvcap').hidden = true; $('dname').textContent = drill.name; $('dwhat').textContent = drill.what;
+  // The score bug: our side on top, theirs below (tap it to change theirs, under the pitch).
+  $('bugAl').textContent = DEFV ? 'Def' : 'Att'; $('bugDl').textContent = DEFV ? 'Att' : 'Def';
+  $('bugA').textContent = DEFV ? (drill.dlabel || '') : (drill.plabel || ''); $('bugDt').textContent = DEFV ? (drill.plabel || '') : (drill.dlabel || '');
+  $('bugD').hidden = !drill.dlabel; $('kUs').textContent = 'Dutch Lions' + (DEFV ? ' (defending)' : ''); $('kThem').textContent = 'Opposition';
   const o = W.outcome; $('res').hidden = false;
   $('res').textContent = o.k === 'try' ? `Try at ${o.t.toFixed(1)} s` : o.k === 'touch' ? `Touch at ${o.t.toFixed(1)} s` : o.k === 'intercept' ? 'Intercepted' : o.k;
   $('log').innerHTML = W.events.filter(e => WORDS[e.k]).map(e => `<li data-t="${e.t}"><b>${e.t.toFixed(1)}</b><span>${ESCN(say(e))}${RULE[e.k] ? `<span class="rule">${RULE[e.k]}</span>` : ''}</span></li>`).join('');
+  const T = W.frames[W.frames.length - 1].t || 1;
+  $('ticks').innerHTML = W.events.filter(e => e.k === 'touch' || e.k === 'pass' || e.k === 'try').map(e => `<i class="${e.k === 'touch' || e.k === 'try' ? 't' : ''}" style="left:${(e.t / T * 100).toFixed(2)}%"></i>`).join('');
   draw();
 }
+$('infoB').onclick = e => { const w = $('dwhat'), open = w.hidden; w.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open)); };
+$('bugD').onclick = () => { const m = $('moreBox'); m.scrollIntoView({ behavior: 'smooth', block: 'start' }); const b = m.querySelector('button'); if (b) b.focus({ preventScroll: true }); };
 function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); draw(); }
+// The crest mown into the grass at halfway: the app's own lion shield, if the page has it.
+let crest = null; { const im = document.querySelector('img[alt="Dutch Lions lion shield"]'); if (im && im.src) { crest = new Image(); crest.src = im.src; crest.onload = () => draw(); } }
+function arrow(x0, y0, x1, y1, col, lw) {
+  const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 6) return;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * lw * 2.5, y1 - Math.sin(a) * lw * 2.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.45) * lw * 4.5, y1 - Math.sin(a - 0.45) * lw * 4.5); ctx.lineTo(x1 - Math.cos(a + 0.45) * lw * 4.5, y1 - Math.sin(a + 0.45) * lw * 4.5); ctx.closePath(); ctx.fill(); ctx.lineCap = 'butt';
+}
 function draw() {
   if (!W || !W.frames.length) return;
-  const w = cv.clientWidth, h = cv.clientHeight, sx = x => (x - X0) / (X1 - X0) * w, sy = y => (y - Y0) / (Y1 - Y0) * h, m = w / (X1 - X0);
-  const f = W.frames[Math.min(Math.floor(ft), W.frames.length - 1)];
+  const w = cv.clientWidth, h = cv.clientHeight, mx = x => OPT.mirror ? 50 - x : x, sx = x => (mx(x) - X0) / (X1 - X0) * w, sy = y => (y - Y0) / (Y1 - Y0) * h, m = w / (X1 - X0);
+  const fi = Math.min(Math.floor(ft), W.frames.length - 1), f = W.frames[fi], T = f.t;
   ctx.clearRect(0, 0, w, h);
-  // FIT pitch: 70 x 50 m between try lines and sidelines, 7 m in-goals to the dead-ball lines,
-  // 7 m lines, halfway, 10 m marks either side of it, interchange areas 1 m outside the sidelines.
+  // FIT pitch: 70 x 50 m between try lines and sidelines, 7 m in-goals, 7 m lines, halfway, 10 m marks, interchange boxes.
   ctx.fillStyle = '#25692d'; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#2f8438'; for (let y = 0; y < 70; y += 10) ctx.fillRect(sx(0), sy(y), sx(50) - sx(0), sy(y + 5) - sy(y));
-  ctx.fillStyle = '#1f5c27'; ctx.fillRect(sx(0), sy(-7), sx(50) - sx(0), sy(0) - sy(-7)); ctx.fillRect(sx(0), sy(70), sx(50) - sx(0), sy(77) - sy(70));
+  // Mown stripes every 4 m.
+  ctx.fillStyle = '#2d8136'; for (let y = 0; y < 70; y += 8) ctx.fillRect(Math.min(sx(0), sx(50)), sy(y), Math.abs(sx(50) - sx(0)), sy(Math.min(y + 4, 70)) - sy(y));
+  // Hatched in-goals.
+  for (const [ya, yb] of [[-7, 0], [70, 77]]) { ctx.save(); ctx.beginPath(); ctx.rect(Math.min(sx(0), sx(50)), sy(ya), Math.abs(sx(50) - sx(0)), sy(yb) - sy(ya)); ctx.clip(); ctx.fillStyle = '#1f5c27'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1; for (let x = -10; x < 62; x += 1.6) { ctx.beginPath(); ctx.moveTo(sx(x), sy(ya)); ctx.lineTo(sx(x + 7), sy(yb)); ctx.stroke(); } ctx.restore(); }
+  // The crest mown in at halfway.
+  if (crest && crest.complete && 35 > Y0 - 8 && 35 < Y1 + 8) { const cw = 13 * m, ch = cw * (crest.naturalHeight / crest.naturalWidth || 1); ctx.save(); ctx.globalAlpha = 0.14; ctx.globalCompositeOperation = 'luminosity'; ctx.drawImage(crest, sx(25) - cw / 2, sy(35) - ch / 2, cw, ch); ctx.restore(); }
   const line = (x0, y0, x1, y1, lw = 2, dash) => { ctx.setLineDash(dash || []); ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(sx(x0), sy(y0)); ctx.lineTo(sx(x1), sy(y1)); ctx.stroke(); ctx.setLineDash([]); };
   ctx.strokeStyle = 'rgba(255,255,255,.9)';
-  line(0, -7, 0, 77); line(50, -7, 50, 77);            // sidelines
-  line(0, -7, 50, -7); line(0, 77, 50, 77);            // dead-ball lines
-  line(0, 0, 50, 0, 3); line(0, 70, 50, 70, 3);        // try lines
-  line(0, 35, 50, 35, 2);                              // halfway
-  // D-ANTICIPATE-01: a defence expecting the punish slides to protect their link: shade the short side they slide into after the first touch.
-  if (sel.ant === 'punish' && drill.view === 'line') { const t1 = W.events.find(e => e.k === 'touch' && e.n === 1); if (t1 && f.t >= t1.t) {
-    const sd = Math.sign(t1.x - 25) || 1, xa = sd > 0 ? t1.x - 3 : 0, xb = sd > 0 ? 50 : t1.x + 3, ya = Math.max(-1, t1.y - 9), yb = t1.y + 1;
-    ctx.fillStyle = 'rgba(247,129,46,.16)'; ctx.fillRect(sx(xa), sy(ya), sx(xb) - sx(xa), sy(yb) - sy(ya));
-    ctx.strokeStyle = 'rgba(247,129,46,.9)'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeRect(sx(xa), sy(ya), sx(xb) - sx(xa), sy(yb) - sy(ya)); ctx.setLineDash([]);
-    ctx.fillStyle = '#fff'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = sd > 0 ? 'right' : 'left'; ctx.fillText('They slide to protect their link', sd > 0 ? sx(xb) - 6 : sx(xa) + 6, sy(ya) + 16); ctx.textAlign = 'left';
-    ctx.strokeStyle = 'rgba(255,255,255,.9)'; } }
-  for (const y of [7, 63]) line(0, y, 50, y, 1.5, [8, 6]); // 7 m lines
-  for (const y of [25, 45]) line(0, y, 50, y, 1, [3, 7]);   // 10 m marks either side of halfway
+  line(0, -7, 0, 77); line(50, -7, 50, 77); line(0, -7, 50, -7); line(0, 77, 50, 77); line(0, 0, 50, 0, 3); line(0, 70, 50, 70, 3); line(0, 35, 50, 35, 2);
+  for (const y of [7, 63]) line(0, y, 50, y, 1.5, [8, 6]);
+  for (const y of [25, 45]) line(0, y, 50, y, 1, [3, 7]);
+  // The interchange boxes: ours on our left, theirs opposite.
   ctx.strokeStyle = 'rgba(255,255,255,.6)';
-  for (const [a, b] of [[-6, -1], [51, 56]]) { ctx.lineWidth = 1; ctx.strokeRect(sx(a), sy(25), sx(b) - sx(a), sy(45) - sy(25)); } // interchange areas
+  for (const [a, b, t] of [[-6, -1, 'Our box'], [51, 56, 'Their box']]) { ctx.lineWidth = 1; ctx.strokeRect(Math.min(sx(a), sx(b)), sy(25), Math.abs(sx(b) - sx(a)), sy(45) - sy(25)); if (35 > Y0 && 35 < Y1) { ctx.save(); ctx.translate((sx(a) + sx(b)) / 2, sy(35)); ctx.rotate(-Math.PI / 2); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `700 ${Math.max(10, m * 0.8)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); } }
   ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `600 ${Math.max(10, m * 0.9)}px Barlow, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-  for (const [y, t] of [[0, 'Try line'], [7, '7 m'], [25, '10 m'], [35, 'Halfway'], [45, '10 m'], [63, '7 m'], [70, 'Our try line']]) if (y > Y0 && y < Y1) ctx.fillText(t, sx(0.6), sy(y) - 2);
+  for (const [y, t] of [[0, 'Try line'], [7, '7 m'], [25, '10 m'], [35, 'Halfway'], [45, '10 m'], [63, '7 m'], [70, 'Our try line']]) if (y > Y0 && y < Y1) ctx.fillText(t, Math.min(sx(0), sx(50)) + 4, sy(y) - 2);
+  // D-ANTICIPATE-01: a defence expecting the punish slides to protect their link.
+  if (sel.ant === 'punish' && drill.view === 'line') { const t1 = W.events.find(e => e.k === 'touch' && e.n === 1); if (t1 && T >= t1.t) {
+    const sd = Math.sign(t1.x - 25) || 1, xa = sd > 0 ? t1.x - 3 : 0, xb = sd > 0 ? 50 : t1.x + 3, ya = Math.max(-1, t1.y - 9), yb = t1.y + 1, L = Math.min(sx(xa), sx(xb)), R = Math.max(sx(xa), sx(xb));
+    ctx.fillStyle = 'rgba(247,129,46,.16)'; ctx.fillRect(L, sy(ya), R - L, sy(yb) - sy(ya)); ctx.strokeStyle = 'rgba(247,129,46,.9)'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeRect(L, sy(ya), R - L, sy(yb) - sy(ya)); ctx.setLineDash([]); } }
+  // Channels: the gaps between their defenders in the line, named 21, 32, 33 from the touchline in.
+  if (OPT.chan && drill.view !== 'drill') {
+    const D = Object.entries(f.P).filter(([k]) => W.P[k].team === 'D').map(([k, p]) => p).filter(p => Math.abs(p[1] - f.onY) < 8).sort((a, b) => a[0] - b[0]);
+    if (D.length >= 4) { const names = D.length === 6 ? ['21', '32', '33', '32', '21'] : null;
+      for (let i = 0; i < D.length - 1; i++) { const xa = D[i][0], xb = D[i + 1][0], ya = Math.min(D[i][1], D[i + 1][1]) - 1.5, L = Math.min(sx(xa), sx(xb)), R = Math.max(sx(xa), sx(xb));
+        ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.12)'; ctx.fillRect(L, sy(ya), R - L, sy(ya + 4) - sy(ya));
+        if (names && R - L > 26) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = `800 italic ${Math.max(10, m * 0.85)}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(names[i], (L + R) / 2, sy(ya) + 2); } } }
+  }
   ctx.strokeStyle = '#ffd400'; line(0, f.onY, 50, f.onY, 2);
+  // Trails: the last second of each player's run.
+  if (OPT.trail) { const k0 = fAt(T - 1.2); for (const id of Object.keys(f.P)) { ctx.beginPath(); for (let k = k0; k <= fi; k++) { const p = W.frames[k].P[id]; k === k0 ? ctx.moveTo(sx(p[0]), sy(p[1])) : ctx.lineTo(sx(p[0]), sy(p[1])); } ctx.strokeStyle = ((W.P[id].team === 'A') !== DEFV) ? 'rgba(255,140,60,.45)' : 'rgba(10,25,45,.45)'; ctx.lineWidth = 3; ctx.stroke(); } }
+  // Telestrator: the runs that matter in this phase. From now to the end of the phase (the next touch): every attacker
+  // who will have the ball, from where he is to where he takes it (or takes the touch); passes as dotted lines.
+  if (OPT.tele && drill.view !== 'drill') {
+    const nt = W.events.find(e => (e.k === 'touch' || e.k === 'try' || e.k === 'turnover') && e.t > T + 0.01), tEnd = nt ? nt.t : (W.frames[W.frames.length - 1].t);
+    const got = W.events.filter(e => (e.k === 'catch' || e.k === 'pick') && e.t > T && e.t <= tEnd);
+    const runners = []; const cur = W.events.filter(e => (e.k === 'catch' || e.k === 'pick') && e.t <= T).pop();
+    if (cur && !(nt && nt.k === 'touch' && nt.t - T > 6)) runners.push({ who: cur.who, t: null });
+    for (const e of got) runners.push({ who: e.who, t: e.t });
+    const seen = new Set();
+    for (const r of runners) {
+      if (seen.has(r.who + r.t)) continue; seen.add(r.who + r.t);
+      const p0 = f.P[r.who]; if (!p0) continue;
+      // he runs to where he takes it, then on with it to the touch (or the next pass)
+      const tCatch = r.t ?? T, nextPass = W.events.find(e => e.k === 'pass' && e.from === r.who && e.t >= tCatch && e.t <= tEnd), tOut = nextPass ? nextPass.t : tEnd;
+      const pc = W.frames[fAt(tCatch)].P[r.who], po = W.frames[fAt(tOut)].P[r.who];
+      if (r.t != null) arrow(sx(p0[0]), sy(p0[1]), sx(pc[0]), sy(pc[1]), 'rgba(255,212,0,.55)', 2.5);
+      arrow(sx(pc[0]), sy(pc[1]), sx(po[0]), sy(po[1]), 'rgba(255,212,0,.95)', 3.5);
+    }
+    ctx.setLineDash([3, 5]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2;
+    for (const e of W.events.filter(e => e.k === 'pass' && e.t >= T - 0.05 && e.t <= tEnd)) { const a = W.frames[fAt(e.t)].P[e.from], c = W.events.find(x => x.k === 'catch' && x.who === e.to && x.t >= e.t), b = W.frames[fAt(c ? c.t : e.t + 0.4)].P[e.to]; if (a && b) { ctx.beginPath(); ctx.moveTo(sx(a[0]), sy(a[1])); ctx.lineTo(sx(b[0]), sy(b[1])); ctx.stroke(); } }
+    ctx.setLineDash([]);
+  }
+  const lastTouch = touches().filter(e => e.t <= T).pop();
   for (const [id, [x, y, hip, st, ddir]] of Object.entries(f.P)) {
-    const us = (W.P[id].team === 'A') !== DEFV, r = Math.max(7, m * 0.55), cx = sx(x), cy = sy(y);
-    // Defensive view: the toucher, until the next touch, wears a yellow ring (he is pulling his corner).
-    if (DEFV && W.P[id].team === 'D') { const tc = [...W.events].reverse().find(e => e.k === 'touch' && e.t <= f.t); if (tc && tc.by === id) { ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, 7); ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 3; ctx.stroke(); } }
-    // Diving (E-DIVE-01 for us, E-DIVE-02 for them): stretched out along the dive, arms reaching ahead.
-    // On the ground after a defender's dive: lying flat, faded, out of the game until he is up.
+    const us = (W.P[id].team === 'A') !== DEFV, r = Math.max(7, m * 0.55), cx = sx(x), cy = sy(y), hp = OPT.mirror ? Math.PI - hip : hip;
+    const col = us ? '#ff6a13' : '#13233a', off = W.P[id].team === 'D' && y > f.onY + 0.3 && lastTouch;
+    // Field of view: the wedge each player can see, out from his hips.
+    if (OPT.fov && st !== 'down') { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 4.2 * m, hp - 0.87, hp + 0.87); ctx.closePath(); ctx.fillStyle = us ? 'rgba(255,106,19,.10)' : 'rgba(19,35,58,.14)'; ctx.fill(); }
+    // The toucher wears a yellow ring until the next touch (he is pulling his corner).
+    if (lastTouch && lastTouch.by === id) { ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, 7); ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 3; ctx.stroke(); }
     if (st === 'dive' || st === 'down') {
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ddir);
-      ctx.globalAlpha = st === 'down' ? 0.55 : 1;
-      ctx.beginPath(); ctx.ellipse(0, 0, r * 1.9, r * 0.75, 0, 0, 7);
-      ctx.fillStyle = us ? '#ff6a13' : '#13233a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.setLineDash(st === 'down' ? [4, 3] : []); ctx.stroke(); ctx.setLineDash([]);
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(OPT.mirror ? Math.PI - ddir : ddir); ctx.globalAlpha = st === 'down' ? 0.55 : 1;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 1.9, r * 0.75, 0, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.setLineDash(st === 'down' ? [4, 3] : []); ctx.stroke(); ctx.setLineDash([]);
       if (st === 'dive') { ctx.beginPath(); ctx.moveTo(r * 1.9, -r * 0.45); ctx.lineTo(r * 2.9, -r * 0.3); ctx.moveTo(r * 1.9, r * 0.45); ctx.lineTo(r * 2.9, r * 0.3); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); }
       ctx.restore(); ctx.globalAlpha = 1;
-      ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(11, r * 0.95)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(id.replace(/^d/, ''), cx, cy + 0.5);
-      continue;
+    } else {
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
+      // Offside defenders hollow while they get back.
+      if (off) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(hp) * r, cy + Math.sin(hp) * r); ctx.lineTo(cx + Math.cos(hp) * r * 2, cy + Math.sin(hp) * r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
     }
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
-    ctx.fillStyle = us ? '#ff6a13' : '#13233a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx + Math.cos(hip) * r, cy + Math.sin(hip) * r); ctx.lineTo(cx + Math.cos(hip) * r * 2, cy + Math.sin(hip) * r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(11, r * 0.95)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(id.replace(/^d/, ''), cx, cy + 0.5);
+    ctx.fillStyle = off ? col : '#fff'; ctx.font = `700 ${Math.max(11, r * 0.95)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(id.replace(/^d/, ''), cx, cy + 0.5);
   }
   if (f.ball) { ctx.beginPath(); ctx.ellipse(sx(f.ball[0]), sy(f.ball[1]), Math.max(4, m * 0.3), Math.max(3, m * 0.2), 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.stroke(); }
-  $('clock').textContent = f.t.toFixed(1) + ' s';
-  [...$('log').children].forEach(li => li.classList.toggle('on', +li.dataset.t <= f.t + 0.01));
+  // Touch count ring and the transport.
+  const n = touches().filter(e => e.t <= T).length; $('tn').textContent = n; $('tarc').setAttribute('stroke-dasharray', `${(n / 6 * 113.1).toFixed(1)} 200`);
+  $('clock').textContent = T.toFixed(1) + ' s'; $('scrub').value = Math.round(fi / Math.max(1, W.frames.length - 1) * 1000);
+  $('bigplay').hidden = playing; [...$('log').children].forEach(li => li.classList.toggle('on', +li.dataset.t <= T + 0.01));
 }
+// Coaching notes on the pitch: at each touch, a TV caption with what happened in that phase (the reads and the touch).
+function caption(k) {
+  const T = touches(); if (!T.length) return; k = Math.max(0, Math.min(k, T.length - 1)); capAt = k;
+  const t0 = k ? T[k - 1].t : 0, ev = W.events.filter(e => e.t > t0 && e.t <= T[k].t + 0.01 && (e.k === 'read' || e.k === 'touch' || e.k === 'corner_call' || e.k === 'draw' || e.k === 'stretch' || e.k === 'reset'));
+  $('tvt').textContent = 'Touch ' + T[k].n; $('tvx').textContent = ev.map(e => say(e)).join(' · ');
+  $('tvcap').hidden = false; ft = fAt(T[k].t); draw();
+}
+$('tvhide').onclick = () => { $('tvcap').hidden = true; };
+$('tvnext').onclick = () => { $('tvcap').hidden = true; capAt = -1; setPlay(true); };
+$('tvback').onclick = () => caption((capAt < 0 ? touches().filter(e => e.t <= W.frames[Math.floor(ft)].t).length - 1 : capAt) - 1);
+$('cnb').onclick = () => { OPT.cap = !OPT.cap; $('oCap').checked = OPT.cap; $('cnb').setAttribute('aria-pressed', String(OPT.cap)); if (OPT.cap) { ft = 0; draw(); setPlay(true); } else $('tvcap').hidden = true; };
 function tick(now) {
   if (!playing) return;
-  const fps = 30 * +$('spd').value; // frames are stored every 1/30 s of game time
-  ft += (now - last) / 1000 * fps; last = now; // real time, whatever the screen's refresh rate
+  if (now < holdUntil) { last = now; requestAnimationFrame(tick); return; }
+  const before = W.frames[Math.floor(ft)].t;
+  ft += (now - last) / 1000 * 30 * SPEED; last = now; // frames are stored every 1/30 s of game time
   if (ft >= W.frames.length - 1) { ft = W.frames.length - 1; draw(); setPlay(false); return; }
+  const after = W.frames[Math.floor(ft)].t, hit = touches().find(e => e.t > before && e.t <= after);
+  if (hit) {
+    if (OPT.cap) { setPlay(false); caption(touches().indexOf(hit)); return; }
+    if (OPT.freeze) { ft = fAt(hit.t); holdUntil = now + 700; } // freeze on the touch for a moment
+  }
   draw(); requestAnimationFrame(tick);
 }
-function setPlay(v) { playing = v; $('go').textContent = v ? 'Pause' : 'Play'; if (v) { if (ft >= W.frames.length - 1) ft = 0; last = performance.now(); requestAnimationFrame(tick); } }
+function setPlay(v) { playing = v; $('go').textContent = v ? 'Pause' : 'Play'; if (v) { $('tvcap').hidden = true; if (ft >= W.frames.length - 1) ft = 0; last = performance.now(); requestAnimationFrame(tick); } draw(); }
 $('go').onclick = () => setPlay(!playing);
+$('bigplay').onclick = () => setPlay(true);
 $('restart').onclick = () => { ft = 0; draw(); setPlay(true); };
+$('spdb').onclick = e => { SPEED = SPEED === 1 ? 0.5 : SPEED === 0.5 ? 2 : 1; e.currentTarget.textContent = (SPEED === 0.5 ? '½' : SPEED) + '×'; };
+$('scrub').oninput = e => { setPlay(false); ft = Math.round(+e.target.value / 1000 * (W.frames.length - 1)); draw(); };
+cv.addEventListener('click', () => { if (playing) setPlay(false); });
 $('seed').onchange = load;
 const ro = new ResizeObserver(size); ro.observe(cv);
 load();
