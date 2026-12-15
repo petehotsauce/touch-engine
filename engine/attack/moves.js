@@ -5,7 +5,7 @@
 //    to the wrapper, who runs back the other way into the other 32 channel and the line attack starts from there.
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
-import { readAndPlay, support, sweepArc, takeOff, dumperClear, quickHalf } from './read.js';
+import { readAndPlay, support, sweepArc, takeOff, dumperClear, quickHalf, quickPick, quickPop } from './read.js';
 import { play32Long } from './plays.js';
 
 const SF = () => (R['B-FUBAR-01'] && R['B-FUBAR-01'].settings) || {};
@@ -20,6 +20,36 @@ function outsideDeep(W, me, c, side) {
   if (Math.sign(me.p[0] - c.p[0]) !== side) return support(W, me, c);
   const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 4)), off = Math.max(Math.abs(me.p[0] - c.p[0]), 4 * k);
   return support(W, me, c, [side * off, 1.5 * k]);
+}
+
+/**
+ * The quick ruck for scripted moves (Pete, 15 Dec 2026: Taxi stuttered at the second ruck). The next runner wraps with
+ * depth (wrapDeep), so at the touch he is already deep enough and moving; the half gets to the ball as it can be played
+ * and picks up and pops in one action (quickPick, quickPop, as the 33 quickie) as soon as the runner is on the move in
+ * range, or after pop_wait_s at most; the runner is timed to arrive as the half picks up (strikeAt).
+ */
+export function wrapDeep(me, car, side, S = ST()) {
+  const tx = car.p[0] + side * (S.wrap_side_m ?? 3), ty = car.p[1] + (S.wrap_depth_m ?? 3);
+  return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) };
+}
+export function ruckHalf(W, me, runner, S = ST()) {
+  if (W.ball.state === 'ground') return quickPick(W, me);
+  if (me.mem.pickT == null) me.mem.pickT = W.t;
+  const r = W.P[runner], on = len(r.p[0] - me.p[0], r.p[1] - me.p[1]) < (S.pop_range_m ?? 4.5) && -r.v[1] > (S.pop_runner_ms ?? 3);
+  if (on || W.t - me.mem.pickT >= (S.pop_wait_s ?? 0.4)) {
+    const w = quickPop(W, me, runner);
+    // Never run it as the half (a touch on him is a turnover): if the runner's ball isn't legal in time, give it to anyone behind.
+    if (!w.pass && W.t - me.mem.pickT >= (S.give_up_s ?? 0.8)) {
+      const alt = W.A.map(x => W.P[x]).filter(a => a !== me && a.p[1] >= me.p[1] + 0.3).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0];
+      if (alt) { if (!me.mem.gaveUp) { me.mem.gaveUp = true; W.log('read', { who: me.id, why: `${runner} isn't on: gives it to ${alt.id} rather than be touched as half` }); } return { vx: 0, vy: -0.5, pass: alt.id }; }
+    }
+    return w;
+  }
+  return { vx: me.v[0] * 0.5, vy: Math.min(me.v[1], -1) };
+}
+export function strikeAt(W, me, wait, catchPt, aimPast, S = ST()) {
+  if (W.ball.state === 'ground') me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + (S.pick_after_roll_s ?? 0.05);
+  return takeOff(W, me, wait, catchPt, (me.mem.tPick ?? W.t) + (S.catch_after_pick_s ?? 0.05), aimPast);
 }
 
 /**
@@ -107,20 +137,14 @@ export function taxi(W, me) {
   const leg = W.touches === 1 ? { half: 'RM', runner: 'RL', dumper: 'LM' } : W.touches === 2 ? { half: 'LM', runner: 'RM', dumper: 'RL' } : null;
   if (leg) {
     if (!W.ruck.half) W.ruck.half = leg.half;
-    if (ground && id === leg.half) return to(me, bx, by + 0.3, PHY.vmax, 4);
+    if (id === leg.half && (ground || (W.half === id && W.ball.who === id && !me.mem.popped))) { const w = ruckHalf(W, me, leg.runner); if (w.pass) me.mem.popped = true; return w; }
     if (ground && id === leg.dumper && W.t < W.ruck.rollAt) return dumperClear(W, me);
     // The striker: from depth, timed onto the pop, at the same gap (the 32 Short line).
     if (id === leg.runner && W.ball.who !== id && !inAir(W, id) && !(car && car.id !== leg.half)) {
-      if (ground) me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + 0.3;
       const [gx, gy] = ch();
-      const ws = W.touches === 2 ? (S.wait2_side_m ?? 1.5) : -(S.wait_side_m ?? 3); // the second runner comes from his wrap, outside and not as deep
-      return takeOff(W, me, [bx + ws, by + (W.touches === 2 ? (S.wait2_depth_m ?? 3) : (S.wait_depth_m ?? 4))], [bx + 0.5, by + 0.5], (me.mem.tPick ?? W.t) + 0.25, [gx, gy - 1]);
-    }
-    if (W.half === id && W.ball.who === id) {
-      const r = P[leg.runner], near = r.p[1] - me.p[1] <= (S.pop_depth_m ?? 2.5) && Math.abs(r.p[0] - me.p[0]) <= 3.5 && r.p[1] >= me.p[1] - 0.3 && r.v[1] < -3;
-      if (me.mem.stepT == null) me.mem.stepT = W.t;
-      if (!near && W.t - me.mem.stepT < 1.0) return { vx: 0, vy: -0.5, face: -Math.PI / 2 };
-      return { vx: 0, vy: -0.5, pass: leg.runner };
+      // The first runner from his set spot; the second from where his deep wrap left him (no dropping back).
+      const wait = W.touches === 2 ? [clamp(me.p[0], bx - 1, bx + (S.wait2_side_m ?? 3)), Math.max(me.p[1], by + (S.wait2_depth_m ?? 2.5))] : [bx - (S.wait_side_m ?? 3), by + (S.wait_depth_m ?? 4)];
+      return strikeAt(W, me, wait, [bx + 0.5, by + 0.5], [gx, gy - 1]);
     }
     if (car && car.id === leg.runner) {
       // First 32 Short: RL runs it hard and takes the touch in the gap. Second: RM runs it hard, then offloads to the wrapper.
@@ -133,7 +157,7 @@ export function taxi(W, me) {
         return strikeLine();
       }
       // The half wraps: first time round the outside; second time round the back to his inside, to go back the other way.
-      if (id === leg.half) return W.touches === 2 ? support(W, me, car, [-(S.wrap2_side_m ?? 2.5), S.wrap2_depth_m ?? 1.5]) : support(W, me, car, [S.wrap_side_m ?? 3, 1.5]);
+      if (id === leg.half) return W.touches === 2 ? support(W, me, car, [-(S.wrap2_side_m ?? 2.5), S.wrap2_depth_m ?? 1.5]) : wrapDeep(me, car, 1); // first wrap: deep, so he is the next runner on the move
       // The dumper gets ready to be the next half: up behind the runner.
       if (id === leg.dumper) return { vx: clamp(car.v[0] + (car.p[0] - 0.5 - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (car.p[1] + (S.next_half_depth_m ?? 2) - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; // keeps up with him, at his pace
       return to(me, me.lane ?? me.p[0], car.p[1] + 3, 6, 1);
