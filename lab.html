@@ -384,7 +384,7 @@ function setCap(v) {
   if (v) { freezeWas = OPT.freeze; OPT.freeze = false; } else { OPT.freeze = freezeWas; $('tvcap').hidden = true; }
   $('oFreeze').checked = OPT.freeze;
 }
-let SPEED = 1, holdUntil = 0, capAt = -1, PH = [], phNow = -1;
+let lastHit = null, SPEED = 1, holdUntil = 0, capAt = -1, PH = [], phNow = -1;
 const fAt = t => { const F = W.frames; let lo = 0, hi = F.length - 1; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (F[md].t <= t) lo = md; else hi = md - 1; } return lo; };
 const touches = () => W.events.filter(e => e.k === 'touch');
 function frame() {
@@ -399,7 +399,7 @@ function frame() {
 }
 function load() {
   W = runScenario(drill.make, +$('seed').value, drill.view === 'drill' ? 12 : 40, true);
-  frame(); ft = 0; capAt = -1; $('tvcap').hidden = true; $('dname').textContent = drill.name; $('dwhat').textContent = drill.what;
+  frame(); ft = 0; capAt = -1; lastHit = null; $('tvcap').hidden = true; $('dname').textContent = drill.name; $('dwhat').textContent = drill.what;
   // The score bug: our side on top, theirs below (tap it to change theirs, under the pitch).
   $('bugAl').textContent = DEFV ? 'Def' : 'Att'; $('bugDl').textContent = DEFV ? 'Att' : 'Def';
   $('bugA').textContent = DEFV ? (drill.dlabel || '') : (drill.plabel || ''); $('bugDt').textContent = DEFV ? (drill.plabel || '') : (drill.dlabel || '');
@@ -551,7 +551,7 @@ function caption(k) {
   const T = touches(); if (!T.length) return; k = Math.max(0, Math.min(k, T.length - 1)); capAt = k;
   const t0 = k ? T[k - 1].t : 0, ev = W.events.filter(e => e.t > t0 && e.t <= T[k].t + 0.01 && (e.k === 'read' || e.k === 'touch' || e.k === 'corner_call' || e.k === 'draw' || e.k === 'stretch' || e.k === 'reset'));
   $('tvt').textContent = 'Touch ' + T[k].n; $('tvn').textContent = `${k + 1}/${T.length}`; $('tvx').textContent = ev.map(e => say(e)).join(' · ');
-  $('tvcap').hidden = false; ft = fAt(T[k].t); draw();
+  $('tvcap').hidden = false; ft = fAt(T[k].t); lastHit = T[k]; draw();
 }
 $('tvhide').onclick = () => { setCap(false); draw(); }; // as in the app: hiding the notes turns them off
 $('tvnext').onclick = () => { $('tvcap').hidden = true; capAt = -1; setPlay(true); };
@@ -563,14 +563,15 @@ function tick(now) {
   const before = W.frames[Math.floor(ft)].t;
   ft += Math.max(0, now - last) / 1000 * 30 * SPEED; last = now; // frames are stored every 1/30 s of game time (a frame's timestamp can be a little before the press)
   if (ft >= W.frames.length - 1) { ft = W.frames.length - 1; draw(); setPlay(false); return; }
-  const after = W.frames[Math.floor(ft)].t, hit = touches().find(e => e.t > before && e.t <= after);
+  const after = W.frames[Math.floor(ft)].t, hit = touches().find(e => e.t > before && e.t <= after && e !== lastHit);
+  // (a touch it has already stopped or frozen on is not caught again: the frame it stops on can fall just before the touch)
   if (hit) {
     if (OPT.cap) { setPlay(false); caption(touches().indexOf(hit)); return; }
-    if (OPT.freeze) { ft = fAt(hit.t); holdUntil = now + 700; } // freeze on the touch for a moment
+    lastHit = hit; if (OPT.freeze) { ft = fAt(hit.t); holdUntil = now + 700; } // freeze on the touch for a moment
   }
   draw(); requestAnimationFrame(tick);
 }
-function setPlay(v) { playing = v; $('go').textContent = v ? 'Pause' : 'Play'; if (v) { $('tvcap').hidden = true; if (ft >= W.frames.length - 1) ft = 0; last = performance.now(); requestAnimationFrame(tick); } draw(); }
+function setPlay(v) { playing = v; $('go').textContent = v ? 'Pause' : 'Play'; if (v) { $('tvcap').hidden = true; if (ft >= W.frames.length - 1) ft = 0; if (lastHit && W.frames[Math.floor(ft)].t < lastHit.t - 0.1) lastHit = null; last = performance.now(); requestAnimationFrame(tick); } draw(); }
 $('go').onclick = () => setPlay(!playing);
 $('bigplay').onclick = () => setPlay(true);
 $('cnplay').onclick = () => { setCap(true); ft = 0; setPlay(true); };
