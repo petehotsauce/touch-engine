@@ -76,8 +76,10 @@ const MOVES = {
     { subOnTouch: true }] },
   'out-cascade-hands': { ball: 'RL', set: 'far', phases: [
     { passes: { RL: { to: 'RM', when: 'now' }, RM: { to: 'LM', when: 'hold', hold: 0.8 }, LM: { to: 'LL', when: 'now', skip: { to: 'LW', if: 'dLL', on: 'LL' } } }, carry: { LL: boxLane(7), LW: boxLane(4) }, half: 'LL', halfIf: { LL: 'LW' }, subOnPass: ['RL'], prep: { RW: 'middle' } },
-    { passes: { LL: { to: 'LM', when: 'now' }, LW: { to: 'LM', when: 'now' } }, carry: { LM: atDef('dLW') }, half: 'LW', subOnPass: ['LL'], subOnTouch: true, prep: { RW: 'middle' } },
-    { passes: { LW: { to: 'RM', when: 'now' } }, carry: { RM: atDef('dLW') }, half: 'LW', subOnTouch: true, prep: { RW: 'middle' } },
+    // Pete (15 Dec 2026): after touch one the runners take a pop right next to the half and run a punching line straight
+    // at our box (as in the Standard), each subbing after his touch.
+    { passes: { LL: { to: 'LM', when: 'now' }, LW: { to: 'LM', when: 'now' } }, carry: { LM: toBox }, half: 'LW', subOnPass: ['LL'], subOnTouch: true, prep: { RW: 'middle', LM: 'nextHalf' } },
+    { passes: { LW: { to: 'RM', when: 'now' } }, carry: { RM: toBox }, half: 'LW', subOnTouch: true, prep: { RW: 'middle', RM: 'nextHalf' } },
     { subOnTouch: true }] },
   'out-doyalson': { ball: 'RL', set: 'far', subNow: ['LL'], phases: [
     { passes: { RL: { to: 'RM', when: 'now' } }, carry: { RM: gap('dRM', 'dRL') }, half: 'RL', prep: { RW: 'backdoor-mid', LM: 'hold', LW: 'middle' } },
