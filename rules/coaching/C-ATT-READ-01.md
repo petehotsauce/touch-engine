@@ -42,3 +42,6 @@ Every carrier runs his play's line, its first port of call (for 32 Short: the sp
 **Step odds and pass first (Pete, 14 Dec 2026: the pass is likely the easier option):** a step only sometimes beats the defender: half the time at the minimum window, rising to 95% at twice it; beaten, the defender is wrong-footed for 0.3 s; not beaten, the carrier's plant has cost him speed for nothing. A legal pass to a man with clear room is taken before any step, unless the carrier is within 2 m of the line with nobody square in front of him.
 
 **Draw, then pass (14 Dec 2026, overnight; Touch Screen: run into the line, an early pass gives the next defender a head start):** a defender who only closes on the carrier is drawn: the carrier keeps running at him and passes when he is 0.6 s from touching distance, so he is committed. The decision to step stays at 1.0 s. Before this the Screen's winger passed 0.2 s after catching and their far link simply turned back onto our link.
+
+## Offside threat
+An offside defender only counts as a threat (for reads, room and touches) once he is within `near_onside_m` (1.5 m) of being onside, as with the side-step rule. Attackers are not afraid of him before that.

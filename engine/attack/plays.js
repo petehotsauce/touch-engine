@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, preDepth } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, preDepth, threat } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -46,7 +46,7 @@ export function play32Short(W, me) {
       return kickOut(W, me, [tx, dRM.p[1] - 1]);
     }
     if (id === 'RL') return { ...to(me, rm.p[0] + 1, rm.p[1] + (S.half_heels_m ?? 1.5), PHY.vmax, 3), vy: clamp((rm.p[1] + 1.5 - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + rm.v[1] * 0.9 };
-    if (id === 'LM') return to(me, rm.p[0] - (S.runner_side_m ?? 2.5), rm.p[1] + (S.strike_depth_m ?? 3), PHY.vmax, 1.5);
+    if (id === 'LM') return to(me, rm.p[0] - (S.runner_side_m ?? 7), rm.p[1] + (S.strike_depth_m ?? 5), PHY.vmax, 1.5);
     return to(me, me.lane ?? me.p[0], rm.p[1] + 2, 6, 1);
   }
   if (phase === 1 && W.ruck) {
@@ -57,16 +57,26 @@ export function play32Short(W, me) {
       if (id === 'RM') return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), DUMP.speed_ms ?? 3, 4); // dumps at the mark
       if (id === 'LM') {
         // Timed strike: take the pass at pace just inside the ball, then go.
-        const h = P.RL, catchY = W.ball.pos[1] + (S.catch_behind_m ?? -0.5), holdY = W.ball.pos[1] + (S.strike_depth_m ?? 3);
-        const tPick = Math.max(W.ruck.rollAt, W.t + len(h.p[0] - W.ball.pos[0], h.p[1] - W.ball.pos[1]) / 6);
-        const go = tPick + (S.flight_s ?? 0.25) - W.t <= runTime(Math.max(0, me.p[1] - catchY), len(me.v[0], me.v[1]));
-        const bx = W.ball.pos[0] - (S.catch_inside_m ?? 1.5);
-        return { vx: clamp((bx - me.p[0]) * 2, -PHY.vmax, PHY.vmax), vy: go ? -PHY.vmax : clamp((holdY - me.p[1]) * 2, -PHY.vmax, PHY.vmax) };
+        // A diagonal line (Pete, 15 Dec 2026): he waits wide and deep, then runs flat out on a straight diagonal
+        // through the catch point just inside the ball, on towards the heels of their link.
+        const h = P.RL, catchY = W.ball.pos[1] + (S.catch_behind_m ?? -0.5), bx = W.ball.pos[0] - (S.catch_inside_m ?? 1);
+        const wx = W.ball.pos[0] - (S.runner_side_m ?? 7), wy = W.ball.pos[1] + (S.strike_depth_m ?? 5);
+        const tPick = Math.max(W.ruck.rollAt, W.t + len(h.p[0] - W.ball.pos[0], h.p[1] - W.ball.pos[1]) / 6) + (S.half_step_s ?? 0.3);
+        const go = me.mem.struck || tPick + (S.flight_s ?? 0.25) - W.t <= runTime(len(bx - me.p[0], catchY - me.p[1]), len(me.v[0], me.v[1]));
+        if (!go) return to(me, wx, wy, PHY.vmax, 2);
+        me.mem.struck = true; me.mem.strikeAt = [bx, catchY];
+        const dx = bx - me.p[0], dy = catchY - me.p[1], d = len(dx, dy) || 1;
+        return d > 1 ? { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax } : { vx: me.v[0], vy: me.v[1] };
       }
       // Everyone else sets up before the play, as deep as a pass to him from the runner at full pace needs
       // (C-ATT-SUPPORT-01, L-FORWARD-01; Pete, 14 Dec 2026: the winger should be deeper, he's a great option).
       const lx = me.lane ?? me.p[0];
       return to(me, lx, m[1] + Math.max(2, passDepth({ v: [0, -PHY.vmax] }, lx - m[0])), 6, 1);
+    }
+    // He holds his diagonal strike line until he has the ball (it doesn't bend towards the half once he picks up).
+    if (id === 'LM' && me.mem.strikeAt && W.ball.who !== 'LM' && !(W.ball.state === 'air' && W.ball.flight.to === 'LM') && W.touches === 1 && (W.ball.who === 'RL' || W.ball.state === 'ground')) {
+      const [tx, ty] = me.mem.strikeAt, dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1;
+      return d > 1 ? { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax } : { vx: me.v[0], vy: me.v[1] };
     }
     // The link's one option: pass to LM.
     // The half takes one step forward, then passes to the runner (Pete, 14 Dec 2026; Touch Screen: steps before
@@ -81,7 +91,14 @@ export function play32Short(W, me) {
     if (carrier && carrier.id === id) {
       if (S.hand_coded) return handReads(W, me, P, dRL, dLM);
       const straight = () => ({ vx: 0, vy: -PHY.vmax });
-      if (id === 'LM') return readAndPlay(W, me, { options: ['RM', 'RW', 'RL'], prefer: () => [dRL.p[0] - (S.heels_inside_m ?? 0.8), dRL.p[1] - (S.heels_behind_m ?? 2.5)], line: () => {
+      // He keeps his diagonal at the heels of their link (Pete, 15 Dec 2026) until he is level with him; then he scans.
+      // Default target all the way up to their link is his heels, never out towards the winger (Pete, 15 Dec 2026).
+      // He holds that line (no early cut or step) unless his scan shows their other middle is not shutting on him
+      // (Pete, 15 Dec 2026): shutting = coming across at him faster than shut_ms, or closing on him.
+      const shutting = (() => { const sx = Math.sign(me.p[0] - dLM.p[0]) || 1; return threat(W, dLM) && (sx * dLM.v[0] > (S.shut_ms ?? 1) || closing(dLM, me) > (S.shut_close_ms ?? 2)); })();
+      const holdLine = me.p[1] >= dRL.p[1] + 0.5 && (shutting || me.mem.holdLine);
+      if (holdLine && shutting) me.mem.holdLine = true;
+      if (id === 'LM') return readAndPlay(W, me, { options: ['RM', 'RW', 'RL'], optionsBy: { dLM: ['RL', 'RM'], dRL: ['RM', 'RW', 'RL'], dRW: ['RW', 'RM', 'RL'] }, noStep: holdLine, prefer: () => [dRL.p[0] - (S.heels_inside_m ?? 0.8), dRL.p[1] - (S.heels_behind_m ?? 2.5)], arc: (W2, m2) => !(holdLine || m2.p[1] >= dRL.p[1] + 0.5) ? null : (({ x, y }) => { const dx = x - m2.p[0], dy = y - m2.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; })({ x: dRL.p[0] - (S.heels_inside_m ?? 0.8), y: dRL.p[1] - (S.heels_behind_m ?? 2.5) }), line: () => {
         // First port of call: the space behind the toucher, aiming for the heels of their link, diving in to score.
         if (me.p[1] <= dRL.p[1] - 0.5) return straight();
         const ax = dRL.p[0] - (S.heels_inside_m ?? 0.8), ay = dRL.p[1] - (S.heels_behind_m ?? 2.5), dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1;

@@ -10,12 +10,18 @@ import { passType } from '../ball.js';
 
 const RD = (R['C-ATT-READ-01'] && R['C-ATT-READ-01'].settings) || {}, RF = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings) || {};
 
+/**
+ * Is defender d a threat (Pete, 15 Dec 2026)? Attackers are not afraid of being touched by an offside player unless
+ * he is close to being onside, as in the side-step rule: onside, or within near_onside_m of the onside line.
+ */
+export const threat = (W, d) => d.onside || d.p[1] - (W.onY ?? -99) <= (RD.near_onside_m ?? 1.5);
+
 /** How fast defender d is closing on attacker a (m/s). */
 export const closing = (d, a) => { const dx = a.p[0] - d.p[0], dy = a.p[1] - d.p[1], L = len(dx, dy) || 1; return (d.v[0] * dx + d.v[1] * dy) / L; };
 
 /** Has defender d committed, and to what? Returns a short reason or null. */
 export function committed(W, d, me) {
-  if (!d.onside || d.p[1] > me.p[1] - (RD.in_front_m ?? 0.3)) return null; // only defenders in front of him: one chasing from behind is beaten while he keeps running
+  if (!threat(W, d) || d.p[1] > me.p[1] - (RD.in_front_m ?? 0.3)) return null; // only defenders in front of him: one chasing from behind is beaten while he keeps running
   const dist = len(d.p[0] - me.p[0], d.p[1] - me.p[1]);
   if (dist < (RD.bite_m ?? 1.8)) return 'is on him';
   if (dist < (RD.step_in_m ?? 5) && Math.sign(me.p[0] - d.p[0]) * d.v[0] > (RD.step_in_speed_ms ?? 1.5)) return 'steps in';
@@ -55,7 +61,7 @@ export function contact(d, me) {
  */
 export function scan(W, me, prefer) {
   const SC = (R['C-ATT-SCAN-01'] && R['C-ATT-SCAN-01'].settings) || {};
-  const ahead = SC.ahead_m ?? 15, front = W.D.map(id => W.P[id]).filter(d => d.onside && d.p[1] < me.p[1] - (RD.in_front_m ?? 0.3) && me.p[1] - d.p[1] < ahead && Math.abs(d.p[0] - me.p[0]) < (SC.across_m ?? 15));
+  const ahead = SC.ahead_m ?? 15, front = W.D.map(id => W.P[id]).filter(d => threat(W, d) && d.p[1] < me.p[1] - (RD.in_front_m ?? 0.3) && me.p[1] - d.p[1] < ahead && Math.abs(d.p[0] - me.p[0]) < (SC.across_m ?? 15));
   if (!front.length) return { vx: 0, vy: -PHY.vmax };
   front.sort((a, b) => a.p[0] - b.p[0]);
   const posts = [{ id: 'L', p: [SC.touchline_m ?? 0.5, me.p[1]] }, ...front, { id: 'R', p: [50 - (SC.touchline_m ?? 0.5), me.p[1]] }];
@@ -84,7 +90,7 @@ export function scan(W, me, prefer) {
 }
 
 /** Room an attacker has from every defender not in `gone`. */
-const room = (W, a, gone) => Math.min(99, ...W.D.filter(id => W.P[id].onside && !gone.has(id)).map(id => len(W.P[id].p[0] - a.p[0], W.P[id].p[1] - a.p[1])));
+const room = (W, a, gone) => Math.min(99, ...W.D.filter(id => threat(W, W.P[id]) && !gone.has(id)).map(id => len(W.P[id].p[0] - a.p[0], W.P[id].p[1] - a.p[1])));
 /** Is the lane from me to a clear of defenders not in `gone`? */
 const laneClear = (W, me, a, gone) => W.D.every(id => {
   if (gone.has(id)) return true;
@@ -96,7 +102,7 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
  * The carrier's decision. line: (W, me) => want, his play's first port of call. options: attacker ids in the
  * play's order of preference (default: everyone). Returns a want; a pass carries `pass`.
  */
-export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null } = {}) {
+export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
   // as gone when he looks for the free man.
@@ -112,7 +118,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
   const trig = w => w !== 'bites in' && w !== 'beaten';
   const onMe = [...gone.values()].some(trig);
   // Close to the line with nobody square in front of him: he goes for it (dives when it is on).
-  const square = W.D.some(id => { const d = W.P[id]; return d.onside && d.p[1] < me.p[1] && Math.abs(d.p[0] - me.p[0]) < (RD.square_m ?? 1.0) && me.p[1] - d.p[1] < 2.5; });
+  const square = W.D.some(id => { const d = W.P[id]; return threat(W, d) && d.p[1] < me.p[1] && Math.abs(d.p[0] - me.p[0]) < (RD.square_m ?? 1.0) && me.p[1] - d.p[1] < 2.5; });
   if (me.p[1] < (RD.go_line_m ?? 5) && !square) return { vx: 0, vy: -PHY.vmax };
   if (onMe) {
     const back = !platform && me.mem.from && W.t - (me.mem.fromT ?? -9) < (RD.no_return_s ?? 1.5) ? me.mem.from : null; // not straight back to the man who just passed to him
@@ -125,9 +131,11 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // straight ahead of his run (the touching-side link biting in is an easy slip pass to the man outside him);
     // then the nearest.
     const [did, why] = [...gone.entries()].filter(e => trig(e[1])).sort((x, y) => (ang(x[0]) - ang(y[0])) || (len(W.P[x[0]].p[0] - me.p[0], W.P[x[0]].p[1] - me.p[1]) - len(W.P[y[0]].p[0] - me.p[0], W.P[y[0]].p[1] - me.p[1])))[0];
-    const from = Math.sign(W.P[did].p[0] - me.p[0]) || 1, order = id => pool.indexOf(id);
+    // A play can order its options by which defender committed (Pete's 32 Short tree: their other middle shutting
+    // feeds the wrapper; their link stepping in feeds the dumper).
+    const byD = optionsBy && optionsBy[did], from = Math.sign(W.P[did].p[0] - me.p[0]) || 1, order = id => byD ? (byD.includes(id) ? byD.indexOf(id) : 99) : pool.indexOf(id);
     // A defender who only closes on him has left no side open: then the play's order decides.
-    const side = why === 'closes on him' ? () => 0 : a => Math.sign(a.p[0] - me.p[0]) === from;
+    const side = why === 'closes on him' || byD ? () => 0 : a => Math.sign(a.p[0] - me.p[0]) === from;
     open.sort((x, y) => (side(y) - side(x)) || order(x.id) - order(y.id));
     // Only pass to a man better off than him (C-ATT-READ-01, 14 Dec 2026): at least better_m more room than the
     // carrier has from the defender he is reading, or the pass just moves the problem (and ping-pongs).
@@ -146,7 +154,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // Room when and where the ball lands: every defender gets there at recover_ms after reacting to the pass.
     // A defender carries on his present course for his reaction time (a man committed on the carrier keeps going
     // at him), then turns for the landing point at recover_ms.
-    const roomAt = f => Math.min(99, ...W.D.filter(id => W.P[id].onside || W.P[id].p[1] < me.p[1]).map(id => { const d = W.P[id], r = Math.min(PHY.react, f.T), qx = d.p[0] + d.v[0] * r, qy = d.p[1] + d.v[1] * r; return len(qx - f.p1[0], qy - f.p1[1]) - PHY.reach - (RD.recover_ms ?? 5) * Math.max(0, f.T - PHY.react); }));
+    const roomAt = f => Math.min(99, ...W.D.filter(id => threat(W, W.P[id])).map(id => { const d = W.P[id], r = Math.min(PHY.react, f.T), qx = d.p[0] + d.v[0] * r, qy = d.p[1] + d.v[1] * r; return len(qx - f.p1[0], qy - f.p1[1]) - PHY.reach - (RD.recover_ms ?? 5) * Math.max(0, f.T - PHY.react); }));
     // E-PASS-03 (Pete, 14 Dec 2026: a pass straight back against the way he is running is not realistic): a pass
     // goes across the body and somewhat back, never far back against his run. A short pop (a wrapper coming round)
     // may go further back than a longer pass.
@@ -155,7 +163,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       const ang = Math.acos(Math.max(-1, Math.min(1, (dx * me.v[0] + dy * me.v[1]) / (d * sp)))) * 180 / Math.PI;
       return ang <= (d <= (P3.pop_m ?? 3) ? (P3.pop_max_back_deg ?? 150) : (P3.max_back_deg ?? 115)); };
     const ok = a => { const f = plan(a); return legal(a, f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
-    const pick = open.find(a => room(W, a, g) > myRoom + (RD.better_m ?? 1) && ok(a));
+    const pick = open.find(a => (!byD || byD.includes(a.id)) && room(W, a, g) > myRoom + (RD.better_m ?? 1) && ok(a));
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
     // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).
@@ -184,7 +192,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     const kicking = me.mem.kicked != null && W.t - me.mem.kicked < (((R['C-ATT-KICK-01'] || {}).settings || {}).kick_s ?? 0.7);
     // Step late (overnight 14-15 Dec 2026): as late as the window allows (within step_late_s of its edge), so the
     // defender is committed and can't re-track; before that he keeps running (his arc, the scan).
-    if (!pick && !drawing && !me.mem.stepped && !kicking && ttc >= stepWin && ttc <= stepWin + (RD.step_late_s ?? 0.2)) {
+    if (!pick && !drawing && !noStep && !me.mem.stepped && !kicking && ttc >= stepWin && ttc <= stepWin + (RD.step_late_s ?? 0.2)) {
       me.mem.stepped = true;
       // Step hard (Pete, 14 Dec 2026): a big lateral plant, mostly across, then on.
       const sd = across ? -Math.sign(dd.v[0]) || 1 : -(Math.sign(dd.p[0] - me.p[0]) || 1), sa = (RD.step_angle_deg ?? 60) * Math.PI / 180;

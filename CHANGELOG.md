@@ -65,3 +65,9 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 | 2026-12-14 | 14 FIT laws added at level 0 with engine status; tap retire distance found to differ (engine 7 m, FIT 10 m) | L-* |
 | 2026-12-14 | Reorganised around seven levels of play; glossary added (level 0) | — |
 | 2026-12-14 | Repository set up: folder structure, rule format, legacy playbook v299 added as reference, Taxi and FUBAR outcome targets captured from it | — |
+
+## 2026-12-15 — 32 Short runner line
+- B-32-SHORT-01: the runner waits 5 m inside and 5 m deep and runs a straight diagonal flat out through the catch (catch angle 41°, 6.5 m/s; was 13°, 4.9 m/s).
+- The runner aims at the heels of their link all the way up to him and is never pulled out towards the winger. He holds that line with no early cut or step unless his scan shows their other middle is not shutting.
+- C-ATT-READ-01: an offside defender is no threat (no read, no room loss) unless he is within near_onside_m 1.5 of being onside, as with the side-step rule.
+- readAndPlay: `noStep`, and `optionsBy` (receivers per committed defender, now a filter). When their other middle shuts, the runner passes only to the wrapper or the dumper, never long to the wing.
