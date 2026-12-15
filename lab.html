@@ -271,11 +271,11 @@ function strongWeak(which) {
     // Strong against: the defence it scores most against; weak against: the one that stops it, conditioned where that is
     // what stops it (a defence expecting the punish).
     const opts = defCols(cur, r).sort((a, b) => which === 's' ? r[colOf(b.Dv, b.ant)] - r[colOf(a.Dv, a.ant)] : r[colOf(a.Dv, a.ant)] - r[colOf(b.Dv, b.ant)]);
-    if (!opts.length) return; sel.pol = opts[0].Dp.id; sel.dv = opts[0].Dv.id; sel.ant = opts[0].ant;
+    if (!opts.length) { mm = null; pick(); load(); return; } sel.pol = opts[0].Dp.id; sel.dv = opts[0].Dv.id; sel.ant = opts[0].ant;
   } else {
     const col = colOf({ id: sel.dv }, sel.ant);
     const opts = attVariants(cur).filter(x => MATRIX && MATRIX.r[x.key] && col in MATRIX.r[x.key]).sort((a, b) => which === 's' ? MATRIX.r[a.key][col] - MATRIX.r[b.key][col] : MATRIX.r[b.key][col] - MATRIX.r[a.key][col]);
-    if (!opts.length) return; sel.plat = opts[0].P.id; sel.play = opts[0].Q.id; sel.vr = opts[0].V.id;
+    if (!opts.length) { mm = null; pick(); load(); return; } sel.plat = opts[0].P.id; sel.play = opts[0].Q.id; sel.vr = opts[0].V.id;
   }
   mm = which; pick(); load();
 }
@@ -358,16 +358,20 @@ document.addEventListener('click', e => { const b = e.target.closest('button[dat
   if ((k === 'play' && id === sel.play) || (k === 'pol' && id === sel.pol)) { notesOpen = notesOpen === k ? null : k; pick(); return; } // the selected one again: its notes
   if (k === 'play' || k === 'pol' || k === 'plat') notesOpen = null;
   if (k === 'plat') { sel.plat = id; sel.play = sel.vr = null; } else if (k === 'play') { sel.play = id; sel.vr = null; } else if (k === 'vr') sel.vr = id; else if (k === 'pol') { sel.pol = id; sel.dv = null; } else if (k === 'ant') sel.ant = id; else if (k === 'ld') sel.ld = id; else sel.dv = id;
+  // Strong against stays on (Pete, 15 Dec 2026: the default in every tab) while we change our own side: the other side
+  // follows. Picking the other side by hand turns it off.
+  const ours = DEFV ? ['pol', 'dv', 'ld', 'ant'].includes(k) : ['plat', 'play', 'vr'].includes(k);
+  if (ours && mm) { pick(); strongWeak(mm); return; }
   mm = null; pick(); load(); });
 $('antC').onchange = () => { sel.ant = $('antC').checked ? 'punish' : 'none'; mm = null; pick(); load(); };
-window.engSection = (ids, o = {}) => { SHOW = ids && ids.length ? ids : null; DEFV = !!o.def; mm = null; viewOrder(); if (W) setPlay(false); pick(); load(); };
+window.engSection = (ids, o = {}) => { SHOW = ids && ids.length ? ids : null; DEFV = !!o.def; viewOrder(); if (W) setPlay(false); pick(); strongWeak('s'); }; // Strong against by default (Pete, 15 Dec 2026)
 window.engStop = () => { if (W) setPlay(false); };
 window.engShow = id => { // an old playbook id such as '32-short', '33-backdoor-step', 'tap-taxi'
   const m = /^(32|33|23|tap)-(.+)$/.exec(String(id || '')); if (!m) return false;
   const P = ATTACK.find(x => x.id === m[1]); if (!P) return false;
   const Q = P.plays.find(q => m[2] === q.id || m[2].startsWith(q.id + '-')) || P.plays.find(q => q.variants.some(v => v.id === m[2]));
   if (!Q) return false; const V = Q.variants.find(v => v.id === m[2]) || Q.variants[0];
-  sel.plat = P.id; sel.play = Q.id; sel.vr = V.id; pick(); load(); return true;
+  sel.plat = P.id; sel.play = Q.id; sel.vr = V.id; pick(); if (mm) strongWeak(mm); else load(); return true;
 };
 if (window.__engPending) { const pd = window.__engPending; window.__engPending = null; SHOW = pd.ids; DEFV = !!pd.def; viewOrder(); if (pd.show) window.engShow(pd.show); }
 viewOrder(); pick();
