@@ -89,3 +89,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - B-32-SHORT-01: the winger's standard spot is about 7.5 m outside the dumper and 2 m deeper (wing_out_m, wing_deeper_m; Pete, 15 Dec 2026).
 - C-ATT-READ-01: the lane check uses where the ball lands as well as where the receiver is. It also checks where each defender will be 0.5 s on (lane_look_s), and ignores only beaten defenders, not committed ones. A rushing wing was intercepting catch-passes.
 - Effect: 32 Short vs Man on scores 16/16 (was 5). Old-grade matches 36/100 (was 32). 32 Short vs Press went from 14 to 8.
+
+## 2026-12-15 — 32 Long: slip to the link
+- B-32-LONG-01: the link and wing close to slip-pass distance outside the runner as he kicks out (link_gap_m 4, wing 8 m), instead of keeping their starting width (13 m). outsideSupport takes a rank.
+- Effect: 32 Long vs Squeeze 14/16 (was 8), runner to link to wing. Long vs Corner–shut 16/16 (was 10). Old-grade matches 37/100 (was 36). The old grades rated the Long weak against both, so these two now disagree with the legacy grade.

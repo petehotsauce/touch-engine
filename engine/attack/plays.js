@@ -189,10 +189,13 @@ function handReads(W, me, P, dRL, dLM) {
 
 /** Men on the far side of a carrier who is attacking away from the ruck: wide and deep outside him, 4 m apart and
  *  deeper each man out, so the overlap holds (as for the wrapper in 32 Short). Others match his angle. */
-function outsideSupport(W, me, ref, away) {
+function outsideSupport(W, me, ref, away, rank = null, gap = null) {
   if (Math.sign(me.p[0] - ref.p[0]) !== away) return support(W, me, ref);
-  const k = Math.max(1, Math.round(Math.abs(me.p[0] - ref.p[0]) / (S.outside_gap_m ?? 4)));
-  const off = Math.max(Math.abs(me.mem.sup && me.mem.sup.c === ref.id ? me.mem.sup.off[0] : me.p[0] - ref.p[0]), k * (S.outside_gap_m ?? 4));
+  const g = gap ?? (S.outside_gap_m ?? 4);
+  // With a rank (1 = the first man out), he closes to that spot (Pete, 15 Dec 2026: the link should be in
+  // slip-pass distance of the runner, not left wide); without one he keeps at least his present width.
+  const k = rank ?? Math.max(1, Math.round(Math.abs(me.p[0] - ref.p[0]) / g));
+  const off = rank ? rank * g : Math.max(Math.abs(me.mem.sup && me.mem.sup.c === ref.id ? me.mem.sup.off[0] : me.p[0] - ref.p[0]), k * g);
   return support(W, me, ref, [away * off, Math.max((S.outside_depth_m ?? 1.5) * k, passDepth(ref, off))]);
 }
 /** Aim point: the heels of the gap between two defenders (behind them, where a touch can't be made). */
@@ -280,6 +283,10 @@ export function play32Long(W, me) {
       return to(me, lx, preDepth(me, lm.p, SL.collect_fwd_ms ?? 6, lx - lm.p[0]), PHY.vmax, 2);
     }
     if (W.half === id && W.ball.who === id) return halfPass(W, me, 'LM');
+    // The link and wing come in to slip-pass distance outside the runner as he kicks out (Pete, 15 Dec 2026),
+    // link_gap_m apart, rather than staying wide.
+    const rankOut = id === 'LL' ? 1 : id === 'LW' ? 2 : null;
+    if (rankOut && !SL.pre_depth && ((W.ball.state === 'hold' && W.ball.who === 'RL') || (W.ball.state === 'air' && W.ball.flight.to === 'LM') || W.ball.who === 'LM')) return outsideSupport(W, me, P.LM, -1, rankOut, SL.link_gap_m ?? 4);
     const c = W.carrier(), carrier = c && !W.D.includes(c.id) ? c : null;
     if (carrier && carrier.id === 'LM') {
       if (id === 'LM') return readAndPlay(W, me, { options: ['LL', 'LW', 'RL'], prefer: () => gapHeels(dLM, dLL), arc: toChannel });

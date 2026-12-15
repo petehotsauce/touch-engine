@@ -729,6 +729,7 @@
   "title": "32 Long",
   "status": "in-new-engine",
   "settings": {
+   "link_gap_m": 4,
    "half_gap_m": 1.5,
    "dumper_out_m": 5
   }
