@@ -132,7 +132,10 @@ export function play32Short(W, me) {
 
     if (ref.id === 'LM') {
       if (id === 'RL') { const into = Math.abs(me.p[0] - (lm.p[0] - (S.wrap_side_m ?? 2))) < 1.5 && me.p[1] > lm.p[1]; if (into) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, ref, [-(S.wrap_side_m ?? 2), S.wrap_depth_m ?? 1.5]); return to(me, lm.p[0] - (S.wrap_side_m ?? 2), Math.max(lm.p[1] + (S.wrap_depth_m ?? 1.5), ref.p[1] + 1), PHY.vmax, 3); } // wraps round behind LM to his inside, then runs with him at pace, ready
-      if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) return to(me, tx, ref.p[1] + (S.split_depth_m ?? 1.5)); me.mem.split = true; } // splits to the outside of their link, then runs LM's angle
+      if (id === 'RM') { const tx = Math.max(dRL.p[0] + (S.split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) { const w = to(me, tx, ref.p[1] + (S.split_depth_m ?? 1.5)); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; } me.mem.split = true; } // splits to the outside of their link, shuffling across with his hips to the front (never running back: depth comes from LM coming past him), then runs LM's angle
+      // The winger sits about 7.5 m outside the dumper and deeper than him (Pete, 15 Dec 2026), so a catch-pass to him
+      // is a fast medium one, not a slow long one.
+      if (id === 'RW') { const rm = P.RM, gx = Math.min(48.5, rm.p[0] + (S.wing_out_m ?? 7.5)); return support(W, me, ref, [gx - ref.p[0], Math.max(rm.p[1] - ref.p[1] + (S.wing_deeper_m ?? 2), passDepth(ref, gx - ref.p[0]))]); }
       // The far link and wing sit deep enough to be credible options off the wrapper (Pete, 14 Dec 2026).
       if (id === 'LL' || id === 'LW') { const dx = (me.mem.sup && me.mem.sup.c === 'LM') ? me.mem.sup.off[0] : (me.lane ?? me.p[0]) - ref.p[0]; return support(W, me, ref, [dx, id === 'LL' ? (S.far_link_depth_m ?? 4.5) : (S.far_wing_depth_m ?? 6)]); }
       return support(W, me, ref);

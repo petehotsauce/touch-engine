@@ -96,10 +96,13 @@ export function scan(W, me, prefer) {
 /** Room an attacker has from every defender not in `gone`. */
 const room = (W, a, gone) => Math.min(99, ...W.D.filter(id => threat(W, W.P[id]) && !gone.has(id)).map(id => len(W.P[id].p[0] - a.p[0], W.P[id].p[1] - a.p[1])));
 /** Is the lane from me to a clear of defenders not in `gone`? */
+// Any defender in the lane can get a hand to it, committed or not (15 Dec 2026: a rushing wing intercepted a catch-pass); only beaten men are ignored.
 const laneClear = (W, me, a, gone) => W.D.every(id => {
   if (gone.has(id)) return true;
-  const d = W.P[id], ax = a.p[0] - me.p[0], ay = a.p[1] - me.p[1], L2 = ax * ax + ay * ay || 1, u = Math.max(0, Math.min(1, ((d.p[0] - me.p[0]) * ax + (d.p[1] - me.p[1]) * ay) / L2));
-  return len(me.p[0] + ax * u - d.p[0], me.p[1] + ay * u - d.p[1]) > (RD.lane_m ?? 1.5);
+  const d = W.P[id], ax = a.p[0] - me.p[0], ay = a.p[1] - me.p[1], L2 = ax * ax + ay * ay || 1;
+  // Where he is now and where he will be half-way through a pass (lane_look_s), on his present course.
+  return [0, RD.lane_look_s ?? 0.5].every(t => { const qx = d.p[0] + d.v[0] * t, qy = d.p[1] + d.v[1] * t, u = Math.max(0, Math.min(1, ((qx - me.p[0]) * ax + (qy - me.p[1]) * ay) / L2));
+    return len(me.p[0] + ax * u - qx, me.p[1] + ay * u - qy) > (RD.lane_m ?? 1.5); });
 });
 
 /**
@@ -129,7 +132,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // A defender who only closes on him (holding his ground, coming out to meet him) hasn't left anyone: he still
     // counts against the receivers, so the pass goes only if he is truly on the carrier; else the step.
     const g = new Set([...gone.entries()].filter(e => e[1] !== 'closes on him').map(e => e[0])), pool = (options || W.A).filter(id => id !== me.id && id !== back && W.P[id]);
-    const open = pool.map(id => W.P[id]).filter(a => a.p[1] >= me.p[1] + (RD.behind_m ?? 0.3) && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < (RD.receiver_max_m ?? 20) && laneClear(W, me, a, g) && room(W, a, g) > (RD.open_m ?? 2.5));
+    const open = pool.map(id => W.P[id]).filter(a => a.p[1] >= me.p[1] + (RD.behind_m ?? 0.3) && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < (RD.receiver_max_m ?? 20) && laneClear(W, me, a, new Set([...gone.entries()].filter(e => e[1] === 'beaten').map(e => e[0]))) && room(W, a, g) > (RD.open_m ?? 2.5));
     // The man the committed defender left: on the side he came from (the nearest committed defender), then the play's order.
     // The read he makes first is the defender he is looking at (Pete, 14 Dec 2026): the committed defender most
     // straight ahead of his run (the touching-side link biting in is an easy slip pass to the man outside him);
@@ -168,7 +171,9 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     const natural = f => { if (!f) return true; const sp = len(me.v[0], me.v[1]); if (sp < 2) return true; const dx = f.p1[0] - f.p0[0], dy = f.p1[1] - f.p0[1], d = len(dx, dy) || 1;
       const ang = Math.acos(Math.max(-1, Math.min(1, (dx * me.v[0] + dy * me.v[1]) / (d * sp)))) * 180 / Math.PI;
       return ang <= (d <= (P3.pop_m ?? 3) ? (P3.pop_max_back_deg ?? 150) : (P3.max_back_deg ?? 115)); };
-    const ok = a => { const f = plan(a); return legal(a, f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
+    const beatenSet = new Set([...gone.entries()].filter(e => e[1] === 'beaten').map(e => e[0]));
+    // The lane to where the ball will land (he runs on while it is in the air), not just to where he is now.
+    const ok = a => { const f = plan(a); return (!f || laneClear(W, me, { p: f.p1 }, beatenSet)) && legal(a, f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
     const pick = open.find(a => (!byD || byD.includes(a.id)) && (cpass || room(W, a, g) > myRoom + (RD.better_m ?? 1)) && ok(a));
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).

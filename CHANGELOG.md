@@ -83,3 +83,9 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - Support runners gain depth relative to the man ahead by easing their forward run, never by running back. Backward speed is capped at the carrier's own backward speed, plus 2 m/s only for a man ahead of the ball.
 - New settings: temper, ahead_m, ahead_back_ms.
 - Old-grade matches: 32/100 (35 before). 32 Short vs Corner–shut: 5 scores in 16 (was 3).
+
+## 2026-12-15 — Man on: the runner passes to the link; winger spot; lanes
+- B-32-SHORT-01: the dumper splits by shuffling across with his hips to the front, never running back; depth comes from the runner coming past him. He is then running forward at pace when the runner draws their man, so the pass to him passes the momentum check.
+- B-32-SHORT-01: the winger's standard spot is about 7.5 m outside the dumper and 2 m deeper (wing_out_m, wing_deeper_m; Pete, 15 Dec 2026).
+- C-ATT-READ-01: the lane check uses where the ball lands as well as where the receiver is. It also checks where each defender will be 0.5 s on (lane_look_s), and ignores only beaten defenders, not committed ones. A rushing wing was intercepting catch-passes.
+- Effect: 32 Short vs Man on scores 16/16 (was 5). Old-grade matches 36/100 (was 32). 32 Short vs Press went from 14 to 8.

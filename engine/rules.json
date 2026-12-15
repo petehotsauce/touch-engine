@@ -62,6 +62,7 @@
    "behind_m": 0.3,
    "receiver_max_m": 20,
    "lane_m": 1.5,
+   "lane_look_s": 0.5,
    "open_m": 2.5,
    "no_return_s": 1.5,
    "go_line_m": 5,
