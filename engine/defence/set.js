@@ -117,14 +117,19 @@ export function setDefence(opt = {}) {
         const left = W.D.filter(id => id !== t0.id && W.P[id].p[0] < m0[0]).length, right = W.D.length - 1 - left;
         const sd = left < right ? -1 : left > right ? 1 : Math.sign(25 - t0.p[0]) || 1;
         const a = cornerAngle(W, C, sd, m0[0]) * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3));
-        const w = to(clamp(me.p[0] + sd * Math.tan(a) * dy, 1, 49), W.onY - 0.3, C.retreat ?? undefined);
+        const capC = C.brake != null ? Math.min(C.retreat ?? PHY.vmax, Math.sqrt(2 * C.brake * Math.max(0, me.p[1] - (W.onY - 0.3))) + 0.3) : C.retreat ?? undefined; // braking onto the line (see below)
+        const w = to(clamp(me.p[0] + sd * Math.tan(a) * dy, 1, 49), W.onY - 0.3, capC);
         return { ...w, face: Math.atan2(-1, sd * Math.tan(a)) + Math.PI };
       }
       // Everyone else retires towards where he will stand once onside (squeezing in with the system), not straight back.
       let hx = me.p[0];
       if (C.slot) { const sl = C.slot(W, me, { C, bp, face, roles: roles(W), marks: marks(W), retiring: true }); if (sl) hx = sl.x; }
       else { const man = W.P[marks(W)[me.id]]; if (man) hx = man.p[0] + (bp[0] - man.p[0]) * 0.15; }
-      const w = to(hx, W.onY - (C.overrun ? C.overrun(W, me) : 0.3), C.retreat ?? undefined);
+      // A system may have its men brake as they reach the line (the wave, Pete 15 Dec 2026: arriving still moving back,
+      // they couldn't come forward onto the next carrier): speed capped so they can stop on the line.
+      const ty0 = W.onY - (C.overrun ? C.overrun(W, me) : 0.3), dRet = Math.max(0, me.p[1] - ty0);
+      const capR = C.brake != null ? Math.min(C.retreat ?? PHY.vmax, Math.sqrt(2 * C.brake * dRet) + 0.3) : C.retreat ?? undefined;
+      const w = to(hx, ty0, capR);
       // A system may have its far-offside men turn and run back (faster) instead of backing off facing the ball.
       if (C.turnRun != null && me.p[1] - W.onY > C.turnRun) return { ...w, face: Math.atan2(w.vy, w.vx) };
       return w;

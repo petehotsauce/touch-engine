@@ -126,7 +126,7 @@ export const SYSTEMS = {
         return sd < 0 ? clamp(x, 3, band) : clamp(x, 50 - band, 47);
       };
       return setDefence({
-        hold: false, style: 'dominant', lateReach: false, retreat: P.retreat_ms ?? 3.4, toucherRetreat: P.toucher_retreat_ms ?? null,
+        hold: false, style: 'dominant', lateReach: false, retreat: P.retreat_ms ?? 3.4, toucherRetreat: P.toucher_retreat_ms ?? null, brake: P.brake_ms2 ?? null,
         overrun: ov,
         // Pete, 14 Dec 2026: the man opposite the ball is the furthest forward and makes the touch; the men
         // either side tuck in behind him in the curve and don't bite (a drive through the middle channel is
@@ -143,7 +143,7 @@ export const SYSTEMS = {
             // The man opposite: slightly ahead of the line, into the carrier's path, square, to make the touch.
             W._bite = { d: me.id, at: W.t };
             const ty = Math.max(W.onY, Math.min(c.p[1] - (P.opp_meet_m ?? 1.0), me.p[1] + (P.opp_ahead_m ?? 3)));
-            return { ...to(c.p[0] + c.v[0] * 0.3, ty, P.opp_speed_ms ?? 5), face };
+            return { ...to(c.p[0] + c.v[0] * (P.opp_lead_s ?? 0.3), ty, P.opp_speed_ms ?? 5), face };
           }
           // Snipe (Pete, 14 Dec 2026): after two touches the man next to the one opposite (a link or the other
           // middle) may come in from the side at the carrier for relief. Risky: it leaves his space open.

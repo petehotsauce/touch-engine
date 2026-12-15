@@ -4,8 +4,8 @@ tier: coaching
 title: "The winger keeps the width (line attack)"
 fit_ref: null
 scope: { phases: [line], roles: [attack] }
-settings: { on: true, outside_m: 1, k: 3, max_ms: 6, except: [screen] }
-exceptions: [the winger as half, a set play that uses him (the 32 short screen)]
+settings: { on: true, outside_m: 1, k: 3, max_ms: 6, except: [screen, cindy, cindy-boy] }
+exceptions: [the winger as half, a set play that uses him (the 32 short screen), the 23 Backdoor (LW drifts infield with the play)]
 tests: []
 source: "Pete, 15 Dec 2026 (32 short v corner-hold: the winger took a long ball meant for the middle); Jon MacDonald, Executing overlaps"
 since: null

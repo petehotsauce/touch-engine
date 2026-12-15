@@ -297,7 +297,9 @@
    "k": 3,
    "max_ms": 6,
    "except": [
-    "screen"
+    "screen",
+    "cindy",
+    "cindy-boy"
    ]
   }
  },

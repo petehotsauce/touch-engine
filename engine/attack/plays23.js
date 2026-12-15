@@ -52,7 +52,13 @@ export function make23(play) {
       if (id === 'RM') return to(me, rl.p[0] - 1.5, rl.p[1] + 1.5, PHY.vmax, 3); // comes across to dummy half
       // Ninja: the left side sits a little closer to the ruck, so they can support RM if he has to take the line on himself.
       if (play === 'ninja' && (id === 'LM' || id === 'LL')) return to(me, rl.p[0] - (id === 'LM' ? (S.ninja_lm_side_m ?? 8) : (S.ninja_ll_side_m ?? 14)), rl.p[1] + rl.v[1] * 0.3 + (id === 'LM' ? 2.5 : 4), PHY.vmax, 2);
-      if (id === 'LM' && (play === 'cindy' || play === 'cindy-boy')) return to(me, rl.p[0] - (S.cindy_set_side_m ?? 7), rl.p[1] + rl.v[1] * 0.3 + (S.cindy_set_depth_m ?? 2.5), PHY.vmax, 3); // set for the sweep, behind the half
+      if (play === 'cindy' || play === 'cindy-boy') {
+        // Pete, 15 Dec 2026 (it played out as a cut): LL and LW drift infield with the play, and LM goes early, as the
+        // touch becomes imminent, so he arrives at pace as the half picks up rather than from a standing start.
+        if (id === 'LL' || id === 'LW') return to(me, (me.lane ?? me.p[0]) + (S.cindy_drift_m ?? 5), rl.p[1] + 2 + (id === 'LW' ? 1.5 : 0), 6, 1);
+        if (id === 'LM' && len(dRL.p[0] - rl.p[0], dRL.p[1] - rl.p[1]) < (S.cindy_go_m ?? 3.5)) { if (!me.mem.early) { me.mem.early = true; W.log('takeoff', { who: me.id, early: true }); } return to(me, rl.p[0] - (S.cindy_early_side_m ?? 3), rl.p[1] + (S.cindy_early_depth_m ?? 3), S.cindy_early_ms ?? 5, 2); }
+      }
+      if (id === 'LM' && (play === 'cindy' || play === 'cindy-boy')) return to(me, rl.p[0] - (S.cindy_set_side_m ?? 5), rl.p[1] + rl.v[1] * 0.3 + (S.cindy_set_depth_m ?? 2.5), PHY.vmax, 3); // set for the sweep, behind the half
       if (id === 'LM') return play === 'fake-punish' ? to(me, rl.p[0] - (S.fp_lm_side_m ?? 9), rl.p[1] + (S.fp_lm_depth_m ?? 4), 6, 1.5) : to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
       return to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
     }
@@ -101,10 +107,13 @@ export function make23(play) {
       case 'cindy': case 'cindy-boy': { // shown as the 23 Backdoor (Pete, 15 Dec 2026; was Cindy): girl (bounce out) and boy (curl inside)
         // LM sweeps round behind RM and attacks the toucher on the outside; RL splits infield; RM takes off infield.
         if (id === 'RL' && !(car && car.id === 'RL')) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); return to(me, m[0] - (S.cindy_rl_in_m ?? 8), m[1] + 1, 6, 2); }
+        // Pete, 15 Dec 2026 (it played out as a cut): LL and LW drift further infield, following the sweep, so the inside
+        // stays filled and the sweeper has room round the outside.
+        if ((id === 'LL' || id === 'LW') && !car) { const k = Math.max(1, Math.round(Math.abs((me.lane ?? me.p[0]) - m[0]) / 8)); return to(me, (me.lane ?? me.p[0]) + (S.cindy_drift_m ?? 5), m[1] + 2 + (S.set_depth_step_m ?? 1.5) * k, 6, 1); }
         if (id === 'LM' && W.ball.who !== 'LM' && !(W.ball.state === 'air' && W.ball.flight.to === 'LM') && !(car && car.id !== 'RM')) {
           if (ground) me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + 0.1;
           const tch = P[W.ruck.toucher] || dRL;
-          return takeOff(W, me, [m[0] - (S.cindy_wait_side_m ?? 4), m[1] + (S.cindy_wait_depth_m ?? 4)], [bx + 1, by + 1.5], (me.mem.tPick ?? W.t) + (S.cindy_catch_after_pick_s ?? 0.2), [tch.p[0] + 3, tch.p[1]]); // collects as the quick half pops it
+          return takeOff(W, me, [m[0] - (S.cindy_wait_side_m ?? 4), m[1] + (S.cindy_wait_depth_m ?? 4)], [bx + 1, by + 1.5], (me.mem.tPick ?? W.t) + (S.cindy_catch_after_pick_s ?? -0.1), [tch.p[0] + 3, tch.p[1]]); // collects as the quick half pops it
         }
         if (half) { const lm = P.LM, on = lm.mem.tookOff && lm.p[1] >= me.p[1] + 0.3 && len(lm.p[0] - me.p[0], lm.p[1] - me.p[1]) < 5 && lm.v[0] > 2; if (me.mem.stepT == null) me.mem.stepT = W.t; if (on && W.t - me.mem.stepT > 0.1) return { vx: 0, vy: -0.5, pass: 'LM' }; if (W.t - me.mem.stepT < (S.cindy_half_wait_s ?? 1.0)) return { vx: 0, vy: -0.5, face: -Math.PI / 2 }; return { vx: -2, vy: -3, pass: lm.p[1] >= me.p[1] + 0.3 ? 'LM' : 'RL' }; } // waits for the sweeper
         if (car && car.id === 'LM') {
