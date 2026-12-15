@@ -4,7 +4,7 @@ tier: coaching
 title: "Support players match the carrier's running angle"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { chase_k: 3, track_m: 4, track_depth_m: 0.5, follow: true, follow_s: 2.5, follow_side_m: 2.5, follow_depth_m: 2, touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4, temper: true, ahead_m: 0.3, ahead_back_ms: 2, angle_fwd_ms: 3, angle_min_ms: 1, angle_share_min: 0.5 }
+settings: { chase_k: 3, track_m: 4, track_depth_m: 0.5, follow: true, follow_s: 2.5, follow_side_m: 2.5, follow_depth_m: 2, touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4, temper: true, ahead_m: 0.3, ahead_back_ms: 2, angle_fwd_ms: 3, angle_min_ms: 1, angle_share_min: 0.5, support_ms: 6, keep_up_ms: 0.5 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: a core tenet of the model"
@@ -28,3 +28,5 @@ Support runners get deeper than the man ahead of them by easing their forward ru
 When the ball carrier is attacking the line (running forward at over 3 m/s, and not the half at the ruck) and angles across at over 1 m/s, every support runner angles the same way, at no less than half his sideways speed. A support runner opens or closes his width only by drifting across faster or slower than the carrier, never by running against his angle. Positions that need a big move (a link closer to the runner, a winger further in) are taken up in the set-up, before the runner goes, at a jog with the hips to the front.
 
 **Track at once (Pete, 15 Dec 2026).** The moment a pass is thrown (not when it is caught), the other men take up support on the receiver: their width closes to `track_m` per man between them and him, and their depth to what a legal ball needs (plus `track_depth_m` per man), never wider or deeper than they already are. The man skipped by a long ball tracks inside the receiver immediately.
+
+**Support lines under control (Pete, 15 Dec 2026).** Support lines are not run flat out, so a support runner can change direction when the ball comes or the play changes (a wrap that bounces out, a pop the other way). He runs no faster than `support_ms` (6 m/s), unless he has to go faster to keep up with the carrier (then carrier speed plus `keep_up_ms`).

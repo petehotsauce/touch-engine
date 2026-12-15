@@ -8,7 +8,8 @@ import { basicAttack, shouldDive, driveAttack } from './attack/basic.js';
 import { SYSTEMS as BASE_SYSTEMS } from './defence/systems.js';
 import { anticipate } from './defence/anticipate.js';
 // A line policy may be conditioned (D-ANTICIPATE-01): "<policy>+punish" is the policy expecting the punish.
-const SYSTEMS = new Proxy(BASE_SYSTEMS, { get: (t, k) => { if (typeof k !== 'string' || !k.includes('+')) return t[k]; const [b, a] = k.split('+'); return t[b] && { ...t[b], make: () => anticipate(a, t[b].make()) }; } });
+// A midfield policy hands over to a chosen line policy inside 12 m: "<midfield>><line>" (Pete, 15 Dec 2026).
+const SYSTEMS = new Proxy(BASE_SYSTEMS, { get: (t, k) => { if (typeof k === 'string' && k.includes('>')) { const [m, l] = k.split('>'); return t[m] && { ...t[m], make: () => t[m].make({ line_system: l }) }; } if (typeof k !== 'string' || !k.includes('+')) return t[k]; const [b, a] = k.split('+'); return t[b] && { ...t[b], make: () => anticipate(a, t[b].make()) }; } });
 import { make33, FAMILY as F33 } from './attack/plays33.js';
 import { make23, PLAYS23 } from './attack/plays23.js';
 import { fubar, taxi } from './attack/moves.js';

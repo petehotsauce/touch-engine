@@ -94,7 +94,7 @@ function toLine(P, mid) {
   return (W, me) => {
     if (!W._lineD) {
       const c = W.carrier && W.carrier(), y = c ? c.p[1] : W.ball.pos ? W.ball.pos[1] : W.ruck ? W.ruck.mark[1] : 99;
-      if (y < (P.line_m ?? 20)) { W._lineD = true; W.log('read', { who: me.id, why: `inside ${P.line_m ?? 20} m: into the line defence (${SYSTEMS[name].name})` }); }
+      if (y < (P.line_m ?? 12)) { W._lineD = true; W.log('read', { who: me.id, why: `inside ${P.line_m ?? 12} m: into the line defence (${SYSTEMS[name].name})` }); }
     }
     return (W._lineD ? line : mid)(W, me);
   };
@@ -127,8 +127,8 @@ export const SYSTEMS = {
   // goes slightly ahead to make the touch, the rest follow in a shallow curve marking their own
   // man; nobody shoots past the line. Slow getting back. One middle sweeps behind.
   wave: {
-    name: 'Wave', make: () => {
-      const P = S('D-WAVE-01');
+    name: 'Wave', make: (over = {}) => {
+      const P = { ...S('D-WAVE-01'), ...over };
       // The line is shaped on the ball, not on the attackers (Pete): the middles either side of it, the links
       // outside them, the wingers keeping their width (but no wider than their man).
       // Getting back (Pete, 14 Dec 2026): each man goes back between 7 and 7.5 m, as some overrun the line.
@@ -221,7 +221,7 @@ export const SYSTEMS = {
           const wx = waveX(W, me, bp, man), curve = (P.curve ?? 0.3) * Math.abs(wx - bp[0]);
           return { x: wx, y: clamp(bp[1] - (P.meet_m ?? 4.5) - curve, W.onY, Math.max(W.onY, man.p[1] - 1.5)), cap: P.line_speed_ms ?? 3.5 };
       }
-      return wave;
+      return toLine(P, wave);
     },
   },
 
@@ -405,8 +405,8 @@ export const SYSTEMS = {
   },
   // Jon's piston sizes (Classroom, 'Midfield defence - Pistons'): 2-player against arrows (runner and wrapper, no inside ball),
   // 1-player against a drive with one option. The 3-player piston above is for tram lines.
-  piston2: { name: '2-player piston', startAt: (pos, bx) => SYSTEMS.piston.startAt(pos, bx, { players: 2 }), make: () => SYSTEMS.piston.make({ players: 2 }) },
-  piston1: { name: '1-player piston', startAt: (pos, bx) => SYSTEMS.piston.startAt(pos, bx, { players: 1 }), make: () => SYSTEMS.piston.make({ players: 1 }) },
+  piston2: { name: '2-player piston', startAt: (pos, bx) => SYSTEMS.piston.startAt(pos, bx, { players: 2 }), make: (o = {}) => SYSTEMS.piston.make({ players: 2, ...o }) },
+  piston1: { name: '1-player piston', startAt: (pos, bx) => SYSTEMS.piston.startAt(pos, bx, { players: 1 }), make: (o = {}) => SYSTEMS.piston.make({ players: 1, ...o }) },
 };
 
 export const makeDefence = (id, extra) => (extra ? setDefence(extra) : SYSTEMS[id].make());

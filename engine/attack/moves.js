@@ -21,6 +21,7 @@ export function connectedPace(W, me, support, { drawing = false } = {}) {
   const floor = drawing ? (C.draw_min_ms ?? 5) : (C.min_ms ?? 3);
   return worst <= 0 ? PHY.vmax : Math.max(floor, PHY.vmax - (C.slow_per_m ?? 1.5) * worst);
 }
+const SPP = () => (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
 const SH = () => (R['C-ATT-SHOOTER-01'] && R['C-ATT-SHOOTER-01'].settings) || {};
 /**
  * C-ATT-SHOOTER-01 (Pete, 15 Dec 2026): read the shooters, not the retreaters. After a ruck the defenders who were up
@@ -291,7 +292,16 @@ export function taxi(W, me) {
     if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'LL')) return strikeAt(W, me, [bx + inf * (S.r3_side_m ?? 2.5), by + (S.r3_depth_m ?? 2.5)], [bx + inf * 0.3, by + 0.3], heels(), S, 'LL'); // as any 32 Short: behind the toucher, on towards the heels of their link
     if (id === 'RM' && W.ball.who !== 'RM') { const sx = m[0] - inf * (S.r3_split_m ?? 5); if (ground && W.t < W.ruck.rollAt) return dumperClear(W, me, [sx, m[1] + 1.5]); return to(me, sx, (car ? car.p[1] : m[1]) + 1.5, PHY.vmax, 3); }
     if (car && car.id === 'RL') {
-      if (id === 'LL') { const tx = car.p[0] + inf * (S.wrap_in_m ?? 2), ty = car.p[1] + (S.wrap_in_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; }
+      // LL pops and wraps round behind RL, then bounces out to his outside (Pete, 15 Dec 2026): he knows the wrap is coming,
+      // so he runs his support under control (C-ATT-SUPPORT-01) and changes direction behind RL instead of following the
+      // short line in; out there he keeps their LL honest.
+      if (id === 'LL') {
+        const behind = me.p[1] > car.p[1] + 0.8 || (me.p[0] - car.p[0]) * -inf > 0.5; // round behind him, or already outside him
+        if (behind) me.mem.bounced = me.mem.bounced || (me.p[0] - car.p[0]) * -inf > -0.5;
+        const tx = me.mem.bounced ? car.p[0] - inf * (S.ll_bounce_m ?? 3.5) : car.p[0], ty = car.p[1] + (me.mem.bounced ? (S.ll_bounce_depth_m ?? 1.5) : (S.ll_wrap_depth_m ?? 2));
+        const w = { vx: car.v[0] + (tx - me.p[0]) * 3, vy: Math.max(car.v[1], -PHY.vmax) + (ty - me.p[1]) * 3 }, v = len(w.vx, w.vy) || 1, cap = Math.max(SPP().support_ms ?? 6, len(car.v[0], car.v[1]) + 0.5);
+        return v > cap ? { vx: w.vx / v * cap, vy: w.vy / v * cap } : w;
+      }
       // He keeps attacking the hole behind the toucher, on towards the heels of their link: the options come off that
       // (their link not cornering: step him on the outside).
       if (id === 'LW') return to(me, car.p[0] - inf * (S.lw_r3_m ?? 7), car.p[1] + 2, PHY.vmax, 3); // the outside option: he comes with RL, not off to the touchline

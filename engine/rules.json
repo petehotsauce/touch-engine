@@ -315,7 +315,9 @@
    "ahead_back_ms": 2,
    "angle_fwd_ms": 3,
    "angle_min_ms": 1,
-   "angle_share_min": 0.5
+   "angle_share_min": 0.5,
+   "support_ms": 6,
+   "keep_up_ms": 0.5
   }
  },
  "C-ATT-SWEEP-01": {
@@ -979,7 +981,7 @@
    "shoot_lead_s": 0.3,
    "flat_after_touch": 3,
    "line_system": "shut",
-   "line_m": 20,
+   "line_m": 12,
    "broken_flat": true,
    "broken_from_touch": 2,
    "broken_offside_m": 3,
@@ -1046,6 +1048,8 @@
   "title": "Wave (Lions)",
   "status": "in-new-engine",
   "settings": {
+   "line_system": "shut",
+   "line_m": 12,
    "meet_m": 4.5,
    "curve": 0.3,
    "line_speed_ms": 3.5,

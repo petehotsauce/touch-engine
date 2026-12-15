@@ -673,7 +673,9 @@ export function support(W, me, c, slot) {
   const ahead = me.p[1] < c.p[1] - (SP.ahead_m ?? 0.3);
   const backCap = Math.max(0, c.v[1]) + (ahead ? (SP.ahead_back_ms ?? 2) : 0);
   if (SP.temper !== false && vy > backCap) vy = backCap;
-  const v = len(vx, vy) || 1, cap = PHY.vmax;
+  // Support lines are run under control (Pete, 15 Dec 2026): not flat out, so a support runner can change direction
+  // when the ball comes or the play changes. He runs no faster than support_ms, unless he must to keep up with the carrier.
+  const v = len(vx, vy) || 1, cap = Math.min(PHY.vmax, Math.max(SP.support_ms ?? PHY.vmax, len(c.v[0], c.v[1]) + (SP.keep_up_ms ?? 0.5)));
   return v > cap ? { vx: vx / v * cap, vy: vy / v * cap } : { vx, vy };
 }
 

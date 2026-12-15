@@ -4,7 +4,7 @@ tier: defence
 title: "Wave (Lions)"
 fit_ref: null
 scope: { phases: [line, midfield], roles: [defence], defences: [D-WAVE-01] }
-settings: { meet_m: 4.5, curve: 0.3, line_speed_ms: 3.5, retreat_ms: 5, line_back_m: 1.5, point: true, drop_when_m: 1.6, sweep_x_m: 0, sweep_back_m: 1.5, squeeze: 0.25, mid_x_m: 1.5, link_x_m: 6.5, winger_band_m: 10, mid_pref_m: 3, opp_meet_m: 1.0, opp_ahead_m: 3, opp_speed_ms: 5, tuck_back_m: 1.5, tuck_in: 0.15, tuck_engage_m: 1.2, overrun_min_m: 0, overrun_max_m: 0.5, snipe_after: null, snipe_speed_ms: 7 }
+settings: { line_system: shut, line_m: 12, meet_m: 4.5, curve: 0.3, line_speed_ms: 3.5, retreat_ms: 5, line_back_m: 1.5, point: true, drop_when_m: 1.6, sweep_x_m: 0, sweep_back_m: 1.5, squeeze: 0.25, mid_x_m: 1.5, link_x_m: 6.5, winger_band_m: 10, mid_pref_m: 3, opp_meet_m: 1.0, opp_ahead_m: 3, opp_speed_ms: 5, tuck_back_m: 1.5, tuck_in: 0.15, tuck_engage_m: 1.2, overrun_min_m: 0, overrun_max_m: 0.5, snipe_after: null, snipe_speed_ms: 7 }
 exceptions: []
 tests: []
 source: "Lions playbook (Pete, 13-14 Dec 2026): WAVE settings and the policy library"
@@ -24,3 +24,5 @@ The whole line retires together and rolls back up together. The defender opposit
 **Tuck in, and 7 to 7.5 m back (Pete, 14 Dec 2026):** the men either side tuck in more behind the man opposite: 1.5 m behind him (was 1 m) plus the curve, and 15% of the way across towards him. Each man goes back between 7 and 7.5 m (some overrun the line), different for each man and each touch. Drive from our 7 m, 16 runs: 3.7, 5.1, 6.7, 7.3, 6.8, 7.4 m a touch; 3 tries in 16.
 
 **Target (Pete, 14 Dec 2026):** a good drive beats the wave more than 75% of the time and gets within 12 m of the try line within 4 touches more than 90% of the time. Getting back at up to 3.7 m/s (was 4.5): drive from our 7 m, 16 runs: 16 tries in 16, all within 12 m by the fourth touch; 3.7, 5.7, 7.0 m on the first three touches, then the break. At 3.8 m/s: 14 tries, 13 within 12 m by touch 4 (below the 90%).
+
+**Into the line defence (Pete, 15 Dec 2026).** Inside `line_m` (12 m) of their try line the wave hands over to the team's line defence policy (`line_system`, corner–shut by default, chosen in the lab) for the rest of the set.

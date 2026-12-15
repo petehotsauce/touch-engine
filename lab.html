@@ -57,7 +57,7 @@ button:focus-visible,select:focus-visible,.ptog input:focus-visible{outline:3px 
   <section>
     <div class="picker">
       <div class="pk"><span class="pkl">Attack</span><div class="drills" id="pPlat" role="group" aria-label="Platform"></div><div class="drills sub" id="pPlay" role="group" aria-label="Play"></div><div class="drills sub" id="pVar" role="group" aria-label="Variant"></div></div>
-      <div class="pk" id="pDefBox"><span class="pkl">Defence</span><div class="drills" id="pPol" role="group" aria-label="Defence policy"></div><div class="drills sub" id="pDvar" role="group" aria-label="Defence variant"></div><div class="drills sub" id="pAnt" role="group" aria-label="Conditioned"></div></div>
+      <div class="pk" id="pDefBox"><span class="pkl">Defence</span><div class="drills" id="pPol" role="group" aria-label="Defence policy"></div><div class="drills sub" id="pDvar" role="group" aria-label="Defence variant"></div><div class="drills sub" id="pAnt" role="group" aria-label="Conditioned"></div><div class="drills sub" id="pLine" role="group" aria-label="Line defence inside 12 m"></div></div>
     </div>
     <div class="pitch"><canvas id="cv" aria-label="Pitch"></canvas><label class="ptog" id="antBox" hidden><input type="checkbox" id="antT" role="switch"> Expecting the punish</label></div>
     <div class="ctl">
@@ -174,7 +174,10 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 let drill = null, W = null, ft = 0, playing = false, last = 0;
 let Y0 = -2, Y1 = 34; const X0 = -6, X1 = 56; // metres shown: the whole pitch with both in-goals for drives; the near end for drills
 // The picker: attack platform > play > variant; defence policy > variant (by the platform's kind). Remembered per viewer.
-let sel = { plat: '32', play: 'short', vr: 'short', pol: 'hold', dv: 'hold', ant: 'none' };
+let sel = { plat: '32', play: 'short', vr: 'short', pol: 'hold', dv: 'hold', ant: 'none', ld: 'shut' };
+// Inside 12 m a midfield policy hands over to the line policy chosen here (Pete, 15 Dec 2026).
+const MIDSYS = ['wave', 'piston', 'piston2', 'piston1'];
+const LINEDEF = [{ id: 'hold', name: 'Line: corner–hold' }, { id: 'shut', name: 'Line: corner–shut' }, { id: 'press', name: 'Line: press' }, { id: 'manon', name: 'Line: man on' }, { id: 'squeeze', name: 'Line: squeeze' }];
 const ANTS = [{ id: 'none', name: 'Not conditioned' }, { id: 'punish', name: 'Expecting the punish' }]; // D-ANTICIPATE-01
 try { const v = JSON.parse(localStorage.getItem('labsel') || 'null'); if (v && v.plat) sel = { ...sel, ...v }; } catch (e) {}
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -188,16 +191,17 @@ function pick() {
   if (Dp) { sel.pol = Dp.id; sel.dv = Dv.id; }
   row('pPlat', ATTACK, P.id, 'plat'); row('pPlay', P.plays, Q.id, 'play'); row('pVar', Q.variants, V.id, 'vr');
   $('pDefBox').hidden = !Dp; if (Dp) { row('pPol', D, Dp.id, 'pol'); row('pDvar', Dp.variants, Dv.id, 'dv'); }
+  const canLine = !!Dv && MIDSYS.includes(Dv.id); if (canLine) { if (!LINEDEF.some(x => x.id === sel.ld)) sel.ld = 'shut'; row('pLine', LINEDEF, sel.ld, 'ld'); $('pLine').hidden = false; } else $('pLine').hidden = true;
   const canAnt = dk === 'line'; if (!canAnt) sel.ant = 'none'; if (canAnt) row('pAnt', ANTS, sel.ant, 'ant'); else $('pAnt').hidden = true;
   $('antBox').hidden = !canAnt; $('antT').checked = sel.ant === 'punish';
   try { localStorage.setItem('labsel', JSON.stringify(sel)); } catch (e) {}
-  const dname = Dv ? (Dp.variants.length > 1 ? Dp.name + ' (' + Dv.name.toLowerCase() + ')' : Dp.name) + (sel.ant === 'punish' ? ', expecting the punish' : '') : '';
+  const dname = Dv ? (Dp.variants.length > 1 ? Dp.name + ' (' + Dv.name.toLowerCase() + ')' : Dp.name) + (sel.ant === 'punish' ? ', expecting the punish' : '') + (canLine ? ', then ' + LINEDEF.find(x => x.id === sel.ld).name.slice(6) + ' inside 12 m' : '') : '';
   const pname = (view === 'line' && P.view === 'line' ? P.name + ' ' : '') + Q.name + (Q.variants.length > 1 && V.name !== Q.name ? ': ' + V.name : '');
   drill = { view, name: pname + (dname ? ' v ' + dname : ''), what: V.what + (view === 'line' ? ' About ' + LINE_Y + ' m out.' : ''),
-    make: V.make ? V.make(Dv && Dv.id + (sel.ant === 'punish' ? '+punish' : '')) : (s => makePlay(s, { system: Dv.id + (sel.ant === 'punish' ? '+punish' : ''), y: LINE_Y, play: V.id })) };
+    make: V.make ? V.make(Dv && Dv.id + (canLine ? '>' + sel.ld : '') + (sel.ant === 'punish' ? '+punish' : '')) : (s => makePlay(s, { system: Dv.id + (sel.ant === 'punish' ? '+punish' : ''), y: LINE_Y, play: V.id })) };
 }
 document.querySelector('.picker').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, id = b.dataset.id;
-  if (k === 'plat') { sel.plat = id; sel.play = sel.vr = null; } else if (k === 'play') { sel.play = id; sel.vr = null; } else if (k === 'vr') sel.vr = id; else if (k === 'pol') { sel.pol = id; sel.dv = null; } else if (k === 'ant') sel.ant = id; else sel.dv = id;
+  if (k === 'plat') { sel.plat = id; sel.play = sel.vr = null; } else if (k === 'play') { sel.play = id; sel.vr = null; } else if (k === 'vr') sel.vr = id; else if (k === 'pol') { sel.pol = id; sel.dv = null; } else if (k === 'ant') sel.ant = id; else if (k === 'ld') sel.ld = id; else sel.dv = id;
   pick(); load(); };
 $('antT').onchange = () => { sel.ant = $('antT').checked ? 'punish' : 'none'; pick(); load(); };
 pick();
