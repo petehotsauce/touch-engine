@@ -306,6 +306,14 @@
    "pop_depth_m": 1.2
   }
  },
+ "C-ATT-SUBOFF-01": {
+  "tier": "coaching",
+  "title": "Box moves: get off efficiently",
+  "status": "in-new-engine",
+  "settings": {
+   "box_lean": 0.35
+  }
+ },
  "C-ATT-SUPPORT-01": {
   "tier": "coaching",
   "title": "Support players match the carrier's running angle",

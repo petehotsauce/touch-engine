@@ -7,6 +7,8 @@ import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
 import { openPlay } from './moves.js';
 import { support } from './read.js';
+import RULES from '../rules.json' with { type: 'json' };
+const SO = (RULES['C-ATT-SUBOFF-01'] && RULES['C-ATT-SUBOFF-01'].settings) || {};
 
 const toward = (me, x, y, k = 3) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d * k); return { vx: dx / d * sp, vy: dy / d * sp }; };
 const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * sp, vy: dy / d * sp }; };
@@ -33,8 +35,8 @@ const MOVES = {
       prep: { RL: 'sweep', RW: 'wide', LL: 'wide', LW: 'wide' } },
     // Pete (15 Dec 2026): Jon's Standard is a 33 back door with the intention to pass into a 21. The half waits for the
     // far link to come round the back of the ruck; he straightens at their link and the near link runs into the 21.
-    { passes: { RM: { to: 'RL', when: 'sweep' }, RL: { to: 'LL', when: 'draw', inside: 'LM' } }, carry: { RL: straight('dLL', 1), LL: gap('dLW', 'dLL', 0.55), LM: boxLane(9) }, half: 'LW', halfIf: { LM: 'RL' },
-      prep: { RL: 'sweep', LM: 'inside', RW: 'wide', LL: 'outRL', LW: 'wideFollow' }, subOnPass: ['RM', 'RL'], subIfDumper: { LM: ['LM', 'RL'] } },
+    { passes: { RM: { to: 'RL', when: 'sweep' }, RL: { to: 'LL', when: 'draw', inside: 'LM' } }, carry: { RL: straight('dLL', 1), LL: gap('dLW', 'dLL', 0.4), LM: boxLane(9) }, half: 'LW', halfIf: { LM: 'RL' },
+      prep: { RL: 'sweep', LM: 'inside', RW: 'wide', LL: 'outRL', LW: 'wideFollow' }, subOnPass: ['RM', 'RL'], subIfDumper: { LM: ['LM', 'RL'] }, subOnTouch: true },
     { passes: { LW: { to: 'LM', when: 'now' }, RL: { to: 'LL', when: 'now' } }, carry: { LM: boxLane(7), LL: boxLane(6) }, half: 'LW', subOnTouch: true, prep: { RW: 'wide' } },
     { subOnTouch: true }] },
   // Pete (15 Dec 2026): the Long is a 32 long into a 23 back door. The far middle takes touch one in the 32 channel (their
@@ -122,6 +124,10 @@ function carry(W, me, PH, S) {
   } else if (W.half === id) { const o = W.A.map(q => P[q]).filter(q => q.id !== id && pass(q.id)).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0]; return o ? go(o.id) : { vx: 0, vy: 0 }; }
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   const tg = PH.carry && PH.carry[id] ? PH.carry[id](W, me) : [me.p[0], me.p[1] - 10];
+  // C-ATT-SUBOFF-01 (Pete, 15 Dec 2026): a runner who subs after his touch gets off efficiently: he drives towards our
+  // box (the left touchline), never infield, so his run off after the touch is short.
+  const subbing = PH.subOnTouch || (PH.subIfDumper && PH.subIfDumper[id] && PH.subIfDumper[id].includes(id));
+  if (subbing && SO.on !== false) { const ahead = Math.max(1, me.p[1] - tg[1]); tg[0] = Math.min(tg[0], me.p[0] - (SO.box_lean ?? 0.35) * ahead); }
   return runAt(me, clamp(tg[0], 1.5, 48.5), Math.min(tg[1], me.p[1] - 2));
 }
 function place(W, me, PH, NX, c) {
