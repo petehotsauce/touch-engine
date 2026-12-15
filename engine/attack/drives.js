@@ -167,6 +167,9 @@ export function tram(W, me) {
     // Pete, 15 Dec 2026: the closest player goes to half unless a call says otherwise; in tram lines the middles take it.
     const dist = x => len(W.P[x].p[0] - m[0], W.P[x].p[1] - m[1]);
     let half = ['LM', 'RM'].filter(x => x !== W.ruck.dumper).sort((a, b) => dist(a) - dist(b))[0] || 'LM';
+    // Jon's tram lines (Pete, 15 Dec 2026, overriding the closest-man rule): when our link takes the touch, the inside
+    // middle, who held his width as the inside option, comes in to be half; the wrapper is the next runner.
+    if (prev && prev.mode === 'tram' && W.ruck.dumper === prev.link && ['LM', 'RM'].includes(prev.through) && (S.inside_is_half ?? true)) half = prev.through;
     const feedSide = prev ? -prev.side : 1;
     // Jon: once the piston is broken (the touch was taken on the last line, so nobody will be onside to shoot at the
     // next pass) we stop tram lines and run arrows: a pop to a runner hitting the hole by the ruck.
@@ -258,9 +261,12 @@ export function tram(W, me) {
     return { vx: dx / d * sp + (c ? c.v[0] * 0.5 : 0), vy: dy / d * sp + (c ? Math.min(0, c.v[1]) * 0.8 : 0) };
   }
   if (toLink && id === T.through) {
-    const ref = c ? lk.p : W.ball.flight.p1, tx = ref[0] - T.side * (S.inside_side_m ?? 3.5), ty = ref[1] + (S.through_depth_m ?? 1.5);
-    const dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d * 3 + 3);
-    return { vx: dx / d * sp + (c ? c.v[0] * 0.5 : 0), vy: dy / d * sp + (c ? Math.min(0, c.v[1]) * 0.8 : 0) };
+    // Jon (Pete, 15 Dec 2026): the inside middle stays a little wider on the inside as a real option, instead of coming in
+    // early to anticipate being half (C-HALF-01); he comes in only once the touch is made. Up with the link, flat out.
+    // He keeps up with where the link is going (not back to the catch point), and never drops back to get there.
+    const lead = S.inside_lead_s ?? 0.4, ref = c ? [lk.p[0] + lk.v[0] * lead, lk.p[1] + lk.v[1] * lead] : W.ball.flight.p1, tx = ref[0] - T.side * (S.inside_side_m ?? 3.5), ty = ref[1] + (S.through_depth_m ?? 1.5);
+    const dx = tx - me.p[0], dy = Math.min(0, ty - me.p[1]), d = len(dx, dy) || 1, sp = len(dx, ty - me.p[1]) > 1.5 ? PHY.vmax : Math.min(PHY.vmax, d * 3 + 3);
+    return { vx: dx / d * sp + (c ? c.v[0] * 0.5 : 0), vy: Math.min(0, dy / d * sp + (c ? Math.min(0, c.v[1]) * 0.8 : 0)) };
   }
   // The far link stays on his tram line, running up it level with the play and deep enough for a legal long ball:
   // when the other side breaks the line he is the man out wide to finish.

@@ -4,10 +4,10 @@ tier: block
 title: "4-man tram lines (read the defence)"
 fit_ref: null
 scope: { phases: [midfield], roles: [attack], defences: [piston, wave] }
-settings: { switch_arrows: true, mispass: true, shoot_vy_ms: 2, mis_window_m: 9, broken_window_m: 12, broken_pass_s: 0.4, broken_retreat_ms: 3.5, arrows_side_m: 1.5, arrows_depth_m: 3, tram_m: 8, link_depth_m: 2.5, through_side_m: 1, through_depth_m: 3.5, wrap_side_m: 3, wrap_depth_m: 1.5, wide_m: 12, short_m: 2.5, wing_depth_m: 6 }
+settings: { switch_arrows: true, mispass: true, shoot_vy_ms: 2, mis_window_m: 9, broken_window_m: 12, broken_pass_s: 0.4, broken_retreat_ms: 3.5, arrows_side_m: 1.5, arrows_depth_m: 3, tram_m: 8, link_depth_m: 2.5, through_side_m: 1, through_depth_m: 3.5, wrap_side_m: 3, wrap_depth_m: 1.5, wide_m: 12, short_m: 2.5, wing_depth_m: 6, inside_side_m: 3.5, inside_lead_s: 0.4, inside_is_half: true }
 exceptions: []
 tests: []
-source: "Legacy playbook, 4-man tram lines (Lions); Pete, 15 Dec 2026"
+source: "Legacy playbook, 4-man tram lines (Lions); Jon's Classroom deck (Drive - tramlines); Pete, 15 Dec 2026"
 since: 2026-12-15
 status: in-new-engine
 ---
@@ -21,3 +21,5 @@ The link reads it live:
 If our link is touched out wide (the ruck more than `wide_m` from the centre), the half feeds the other middle short (`short_m`) and the middles run a 33 to bring it back to the middle; then the tram lines start again.
 
 **Fixed lines (Pete, 15 Dec 2026).** The tram lines are set at the first ruck (and again at the middle after a 33), and the links keep to them rather than moving with each ruck. The far link runs up his own line, deep enough for a legal long ball, so he is out wide to finish when the other side breaks the line. The half's feed goes to the toucher's side, read against their other middle wherever he is (v the piston: touch on our LM, RM feeds LL and wraps).
+
+**The inside middle holds his width (Pete, 15 Dec 2026; Jon's deck, slide 5).** The other middle (usually the dumper) stays a little wider on the inside of the link, `inside_side_m` across and `through_depth_m` behind where the link is going (`inside_lead_s` ahead), as a real inside option, instead of coming in early to be half: this overrides the general rule of anticipating the half (C-HALF-01). He keeps up with the link and never drops back to get there. Jon: if he hasn't had the ball within about a second he is probably the half, so when the link takes the touch the inside middle comes in to be half and the wrapper is the next runner (`inside_is_half`), overriding the closest-man rule (B-OPEN-01).

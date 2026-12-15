@@ -5,6 +5,8 @@
 // (The legacy 33 platform has RM shift right and pass inside to LM first; here the ball starts with the carrier.)
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
+import { openPlay } from './moves.js';
+import { shouldDive } from './basic.js';
 import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, dumperClear, unpressured, quickHalf, quickPick, quickPop } from './read.js';
 
 const S = (R['B-33-01'] && R['B-33-01'].settings) || {};
@@ -34,6 +36,8 @@ function outsideDeep(W, me, c, side) {
   const k = Math.max(1, Math.round(Math.abs(me.p[0] - c.p[0]) / 4)), off = Math.max(Math.abs(me.p[0] - c.p[0]), 4 * k);
   return support(W, me, c, [side * off, Math.max(1.5 * k, passDepth(c, off))]);
 }
+/** The 21 channel on the open side: between their left link and left wing, at the line. */
+const gap21 = P => [(P.dLL.p[0] + P.dLW.p[0]) / 2, Math.min(P.dLL.p[1], P.dLW.p[1]) - 1.5];
 /** The other middle of theirs (not the toucher). */
 const otherMid = (W) => { const t = W.ruck && W.ruck.toucher; return W.P[t === 'dLM' ? 'dRM' : 'dLM']; };
 
@@ -59,6 +63,7 @@ function backdoor(W, me, play = 'backdoor') {
     // After the slip he keeps fixing their LM on his outside for a moment, then comes round to be half.
     if (id === 'LM' && W._bdSlip != null && W.t - W._bdSlip < (S.bd_fix_s ?? 0.4)) return runAt(me, dLM.p[0] + side * 0.8, dLM.p[1]);
     if (id === 'LM') return to(me, P.RM.p[0] - 1.2, P.RM.p[1] + 1.5, PHY.vmax, 3); // round to be half
+    if (id === 'RM' && W.ball.who === 'RM' && shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true }; // nobody has touched him and the line is there: he dives for it
     if (id === 'RM' && W.ball.who === 'RM') return runAt(me, Math.max(dRM.p[0] - (S.bd_inside_m ?? 0.5), dLM.p[0] + (S.bd_outside_dlm_m ?? 2.5)), Math.min(me.p[1] - 1, dRM.p[1])); // outside their LM, at their RM's inside: he has to make the touch // the touch on the inside of their RM
     if (id === 'RM' && !inAir('RM')) { const lm = P.LM; me.mem.pushOut = S.bd_push ?? 0.3; return to(me, Math.max(lm.p[0] + (S.bd_rm_out_m ?? 2.5), (me.lane ?? me.p[0]) - (S.bd_rm_hold_m ?? 1), dRM.p[0] - (S.bd_rm_inside_m ?? 0.5)), lm.p[1] + (S.bd_rm_depth_m ?? 1.2), PHY.vmax, 3); } // set on their RM's inside shoulder
     if (id === 'LL') {
@@ -70,6 +75,9 @@ function backdoor(W, me, play = 'backdoor') {
     if (id === 'RM') return { vx: me.v[0], vy: me.v[1] };
     return to(me, me.lane ?? me.p[0], (car ? car.p[1] : me.p[1]) + 2, 6, 1);
   }
+  // After the scripted ruck the set carries on in open play (Pete, 15 Dec 2026: the fake and the X stood still after the
+  // second touch until time ran out).
+  if (W.touches > 1 && (fake || scoop)) return openPlay(W, me);
   if (W.touches !== 1 || !W.ruck) return { vx: 0, vy: 0 };
   if (!W.ruck.half) W.ruck.half = 'LM';
   const m = W.ruck.mark, tch = P[W.ruck.toucher] || dRM, ground = W.ball.state === 'ground', bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
@@ -80,7 +88,13 @@ function backdoor(W, me, play = 'backdoor') {
   if (id === 'RM' && !scoop && W.ball.who !== 'RM' && !(car && car.id === 'LL') && !(fake && car && car.id !== 'LM')) {
     const inDir = -side; // infield: away from the backdoor side, towards their other middle's side
     if (ground && W.t < W.ruck.rollAt && !fake) return to(me, m[0], m[1] + 0.3, PHY.vmax, 4); // in the fake and X he is away at once
-    if (fake) { const lm = P.LM, tx = Math.min(m[0] + inDir * (S.fake_bounce_m ?? 7), (car ? car.p[0] : lm.p[0]) + inDir * (S.fake_out_m ?? 3)); return to(me, tx, (car ? car.p[1] : m[1]) + (S.fake_depth_m ?? 1.2), S.fake_bounce_ms ?? 7, 3); }
+    if (fake) {
+      const lm = P.LM, tx = Math.min(m[0] + inDir * (S.fake_bounce_m ?? 7), (car ? car.p[0] : lm.p[0]) + inDir * (S.fake_out_m ?? 3));
+      // Pete (15 Dec 2026): RM should score. He sits a little deeper and is moving onto the feed as the half shows the
+      // dummy, so he takes it at pace (he was taking it standing, level with the half, and was run down).
+      if (car && car.id === 'LM' && lm.mem.fakeT != null) return runAt(me, tx + inDir * (S.fake_go_out_m ?? 2), lm.p[1] + (S.fake_go_depth_m ?? 0.8), S.fake_go_ms ?? 5);
+      return to(me, tx, (car ? car.p[1] : m[1]) + (S.fake_depth_m ?? 2.2), S.fake_bounce_ms ?? 7, 3);
+    }
     return runAt(me, m[0] + inDir * (S.bd_step_in_m ?? 3), m[1] - 0.5, S.bd_step_in_ms ?? 5);
   }
   if (ground && id === 'RM') return dumperClear(W, me); // C-DUMP-03
@@ -90,6 +104,12 @@ function backdoor(W, me, play = 'backdoor') {
   // knows: he sweeps more slowly and curves in behind the half as his inside option.
   if ((scoop || fake) && W.half === id && W.ball.who === id) {
     if (scoop) return readAndPlay(W, me, { options: ['RL', 'RW', 'RM', 'LL'], prefer: () => [tch.p[0] + 1.5, tch.p[1] - 1], attackFirst: true });
+    // L-HALF-01: no time for the dummy with a defender on him or the ruck on the line: straight out to the nearest man
+    // behind (Pete, 15 Dec 2026: the half was touched showing the dummy at a ruck on the try line).
+    if (me.mem.fakeT == null && (m[1] < (S.fake_min_y_m ?? 2.5) || W.D.some(d => P[d].onside && len(P[d].p[0] - me.p[0], P[d].p[1] - me.p[1]) < (S.half_danger_m ?? 1.8)))) {
+      const to2 = ['RM', 'LL', 'LW', 'RL', 'RW'].map(k => P[k]).filter(q => q.p[1] >= me.p[1] + 0.3).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0];
+      if (to2) { me.mem.fakeT = -1; return { vx: me.v[0], vy: me.v[1], pass: to2.id }; }
+    }
     if (me.mem.fakeT == null) me.mem.fakeT = W.t;
     if (W.t - me.mem.fakeT < (S.fake_show_s ?? 0.35)) return { vx: 1, vy: -1.5, face: 0 }; // shows the pass to the runner
     // Pete (15 Dec 2026): after the dummy, the ball goes to the dumper bouncing out, who attacks the 21 channel; the
@@ -105,7 +125,10 @@ function backdoor(W, me, play = 'backdoor') {
   }
   // The dumper with the ball: straight at the 21 channel (between their link and wing on the open side), hard.
   if (fake && car && car.id === 'RM') {
-    if (id === 'RM') return readAndPlay(W, me, { options: ['LW'], prefer: () => [(P.dLL.p[0] + P.dLW.p[0]) / 2, Math.min(P.dLL.p[1], P.dLW.p[1]) - 1.5], attackFirst: true });
+    if (id === 'RM') { const tgt = () => [Math.max(P.dLW.p[0] + (S.fake_arc_wing_m ?? 3), Math.min((P.dLL.p[0] + P.dLW.p[0]) / 2, me.p[0] - (S.fake_arc_m ?? 4))), Math.min(P.dLL.p[1], P.dLW.p[1]) - 1.5];
+      // an outward arc away from the middle chasing across, at the gap between their link and wing; he keeps it and goes
+      // for the line (Pete, 15 Dec 2026: RM scores; he was giving it to LW, and stretching their middle instead of leaving him)
+      return readAndPlay(W, me, { options: [], prefer: tgt, arc: (W2, m2) => { const g = tgt(); return runAt(m2, g[0], g[1], PHY.vmax); }, attackFirst: true }); }
     if (id === 'LL') return runAt(me, tch.p[0] + side * 3, tch.p[1] - 1, 5);
     return outside(W, me, car, -1);
   }

@@ -13,7 +13,7 @@ import { driveAttack } from './basic.js';
  * picking it up). The closest man is half (C-ATT-LINKWIDTH-01, open play) and the arrows drive carries on (Jon: once
  * the pistons are broken, arrows); the carrier reads and plays as normal.
  */
-function openPlay(W, me) {
+export function openPlay(W, me) {
   const c = W.carrier(), P = W.P;
   if (c && c.id === me.id && W.half !== me.id) return readAndPlay(W, me, { options: W.A.filter(x => x !== me.id) });
   // The ruck in open play: the closest man (not the dumper) is half, the next closest the runner, striking at the hole

@@ -149,7 +149,7 @@ export const PLAY_NOTES = {
     rules: ['B-DRIVE4-01', 'B-OPEN-01', 'C-ATT-SHOOTER-01'] },
   'drive/four/tram': { old: 'mid-4man-tram',
     idea: 'Tram lines: the links keep their width either side of the ruck; the closer middle goes to half, feeds the link on the side with the defender furthest up and wraps; the other middle runs through the middle.',
-    reads: ['The link holds width and attacks his opposite man.', 'Their link swims off to the wrapper: the link attacks the hole.', 'Their middle comes across hard to the link: slip it inside to the middle.', 'Either way, angle back infield at the middle in the pocket, so the drive can turn into arrows once the pistons are broken.', 'Pistons broken: switch to arrows (Jon).'],
+    reads: ['The link holds width and attacks his opposite man.', 'Their link swims off to the wrapper: the link attacks the hole.', 'Their middle comes across hard to the link: slip it inside to the middle.', 'The inside middle holds his width as the inside option (not in early to be half); no ball within about a second, and he comes in to be the next half, the wrapper the next runner (Jon).', 'Either way, angle back infield at the middle in the pocket, so the drive can turn into arrows once the pistons are broken.', 'Pistons broken: switch to arrows (Jon).'],
     cues: ['Links never come in to the ball: fixed lanes (C-ATT-LINKWIDTH-01).', 'The inside ball is LL\'s; a long ball only if the far side is clearly open.'],
     rules: ['B-TRAM-01', 'C-ATT-LINKWIDTH-01', 'C-ATT-SHOOTER-01'] },
   'drive/weave/weave': { old: 'mid-4man-fade',
