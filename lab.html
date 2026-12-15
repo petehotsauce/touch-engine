@@ -374,7 +374,16 @@ viewOrder(); pick();
 // The whole pitch, both in-goals, in every tab by default (Pete, 15 Dec 2026); Close-up in Playback settings.
 const OPT = { zoom: false, chan: true, mirror: false, fov: true, freeze: true, tele: true, trail: true, cap: false };
 for (const [k, id] of [['zoom', 'oZoom'], ['chan', 'oChan'], ['mirror', 'oMirror'], ['fov', 'oFov'], ['freeze', 'oFreeze'], ['tele', 'oTele'], ['trail', 'oTrail'], ['cap', 'oCap']])
-  $(id).onchange = e => { OPT[k] = e.target.checked; if (k === 'cap') { $('cnb').setAttribute('aria-pressed', String(OPT.cap)); if (!OPT.cap) $('tvcap').hidden = true; } if (k === 'zoom') frame(); draw(); };
+  $(id).onchange = e => { if (k === 'cap') { setCap(e.target.checked); draw(); return; } OPT[k] = e.target.checked; if (k === 'freeze' && !OPT.cap) freezeWas = OPT.freeze; if (k === 'zoom') frame(); draw(); };
+// Coaching notes off and freeze on touch on by default (Pete, 15 Dec 2026). With the notes on, play stops at each touch
+// for the note instead, so freeze on touch goes off (and comes back as it was when the notes go off); the telestrator
+// arrows still show at every touch.
+let freezeWas = OPT.freeze;
+function setCap(v) {
+  OPT.cap = v; $('oCap').checked = v; $('cnb').setAttribute('aria-pressed', String(v));
+  if (v) { freezeWas = OPT.freeze; OPT.freeze = false; } else { OPT.freeze = freezeWas; $('tvcap').hidden = true; }
+  $('oFreeze').checked = OPT.freeze;
+}
 let SPEED = 1, holdUntil = 0, capAt = -1, PH = [], phNow = -1;
 const fAt = t => { const F = W.frames; let lo = 0, hi = F.length - 1; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (F[md].t <= t) lo = md; else hi = md - 1; } return lo; };
 const touches = () => W.events.filter(e => e.k === 'touch');
@@ -462,7 +471,7 @@ function draw() {
   // Telestrator: the runs that matter in this phase. From now to the end of the phase (the next touch): every attacker
   // who will have the ball, from where he is to where he takes it (or takes the touch); passes as dotted lines.
   if (OPT.tele && drill.view !== 'drill') {
-    const nt = W.events.find(e => (e.k === 'touch' || e.k === 'try' || e.k === 'turnover') && e.t > T + 0.01), tEnd = nt ? nt.t : (W.frames[W.frames.length - 1].t);
+    const nt = W.events.find(e => (e.k === 'touch' || e.k === 'try' || e.k === 'turnover') && e.t > T + 0.05) /* paused on a touch (the frame can be just before it): the next phase's runs */, tEnd = nt ? nt.t : (W.frames[W.frames.length - 1].t);
     const got = W.events.filter(e => (e.k === 'catch' || e.k === 'pick') && e.t > T && e.t <= tEnd);
     const runners = []; let cur = W.events.filter(e => (e.k === 'catch' || e.k === 'pick') && e.t <= T).pop();
     if (!cur) { const nx = W.events.find(e => (e.k === 'pass' || e.k === 'touch') && e.t > T); if (nx) cur = { who: nx.k === 'pass' ? nx.from : nx.who }; } // the man who starts with it
@@ -544,10 +553,10 @@ function caption(k) {
   $('tvt').textContent = 'Touch ' + T[k].n; $('tvn').textContent = `${k + 1}/${T.length}`; $('tvx').textContent = ev.map(e => say(e)).join(' · ');
   $('tvcap').hidden = false; ft = fAt(T[k].t); draw();
 }
-$('tvhide').onclick = () => { $('tvcap').hidden = true; };
+$('tvhide').onclick = () => { setCap(false); draw(); }; // as in the app: hiding the notes turns them off
 $('tvnext').onclick = () => { $('tvcap').hidden = true; capAt = -1; setPlay(true); };
 $('tvback').onclick = () => caption((capAt < 0 ? touches().filter(e => e.t <= W.frames[Math.floor(ft)].t).length - 1 : capAt) - 1);
-$('cnb').onclick = () => { OPT.cap = !OPT.cap; $('oCap').checked = OPT.cap; $('cnb').setAttribute('aria-pressed', String(OPT.cap)); if (OPT.cap) { ft = 0; draw(); setPlay(true); } else $('tvcap').hidden = true; };
+$('cnb').onclick = () => { setCap(!OPT.cap); if (OPT.cap) { ft = 0; draw(); setPlay(true); } else draw(); };
 function tick(now) {
   if (!playing) return;
   if (now < holdUntil) { last = now; requestAnimationFrame(tick); return; }
@@ -564,7 +573,7 @@ function tick(now) {
 function setPlay(v) { playing = v; $('go').textContent = v ? 'Pause' : 'Play'; if (v) { $('tvcap').hidden = true; if (ft >= W.frames.length - 1) ft = 0; last = performance.now(); requestAnimationFrame(tick); } draw(); }
 $('go').onclick = () => setPlay(!playing);
 $('bigplay').onclick = () => setPlay(true);
-$('cnplay').onclick = () => { OPT.cap = true; $('oCap').checked = true; $('cnb').setAttribute('aria-pressed', 'true'); ft = 0; setPlay(true); };
+$('cnplay').onclick = () => { setCap(true); ft = 0; setPlay(true); };
 for (const [b, p] of [['pbBtn', 'pbBox'], ['gmBtn', 'gpBox']]) $(b).onclick = e => { const open = $(p).hidden; $(p).hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open)); };
 $('log').onclick = e => { const li = e.target.closest('li[data-t]'); if (!li) return; setPlay(false); ft = fAt(+li.dataset.t); draw(); };
 $('restart').onclick = () => { ft = 0; draw(); setPlay(true); };

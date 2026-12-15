@@ -4,6 +4,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 
 | Date | Change | IDs |
 | --- | --- | --- |
+| 2026-12-15 | Coaching notes off and freeze on touch on by default (Pete). Turning the notes on (notes icon, 'Play with coaching notes' or the tickbox) turns freeze on touch off, since play stops at each touch for the note; turning them off (or Hide) puts it back as it was. Fix: paused on a touch, the telestrator now shows the next phase's runs (the frame can fall just before the touch, so the arrows were empty). | lab.html |
 | 2026-12-15 | Grass beyond the dead-ball line (Pete): the view extends above the pitch by the score bug's height (less a little, worked out for the screen width), so the bug and touch counter only just reach the in-goal; 2 m more below our dead-ball line. | lab.html |
 | 2026-12-15 | Full pitch in every engine tab by default (Pete): both in-goals in view for line plays, drives and tap-offs; Close-up is now off by default in Playback settings. | lab.html |
 | 2026-12-15 | Drives and tap-off moves together under Midfield attack (Pete), picked with the platform tabs at the top (Drives / Tap-off); the Tap-off moves tab is gone (old links open Midfield attack). WIP shown only as the tag on the buttons, not in the play's name. | lab.html, app |
