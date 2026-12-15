@@ -11,6 +11,7 @@ import { anticipate } from './defence/anticipate.js';
 const SYSTEMS = new Proxy(BASE_SYSTEMS, { get: (t, k) => { if (typeof k !== 'string' || !k.includes('+')) return t[k]; const [b, a] = k.split('+'); return t[b] && { ...t[b], make: () => anticipate(a, t[b].make()) }; } });
 import { make33, FAMILY as F33 } from './attack/plays33.js';
 import { make23, PLAYS23 } from './attack/plays23.js';
+import { fubar, taxi } from './attack/moves.js';
 import { play32Short, play32Screen, play32Long, play32Second, play32Switch, play32Counties, play32Rip } from './attack/plays.js';
 
 const ROLL_MS = 3; // attackers start the line plays already jogging forward (Pete, 15 Dec 2026)
@@ -92,7 +93,7 @@ const wingWidth = (brain, play) => (W, me) => {
 };
 
 export const play32 = (seed = 1, { system = 'hold', y = 42, play = 'short' } = {}) => {
-  const brain = { short: play32Short, screen: play32Screen, long: play32Long, '2nd': play32Second, switch: play32Switch, counties: play32Counties, rip: play32Rip }[play] || play32Short;
+  const brain = { fubar, short: play32Short, screen: play32Screen, long: play32Long, '2nd': play32Second, switch: play32Switch, counties: play32Counties, rip: play32Rip }[play] || play32Short;
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
   const at = { LW: [5, 2], LL: [13, 2], LM: [21, 3], RM: [29, 0], RL: [37, 2], RW: [45, 2] };
   // The screen: RW starts his arc before the fix, already in from the wing and deep (B-32-SCREEN-01).
@@ -135,3 +136,17 @@ export const play23 = (seed = 1, { system = 'hold', y = 14, play = 'punish' } = 
   return W;
 };
 export const makePlay = (seed, { system, y, play }) => (F33[play] ? play33 : PLAYS23.includes(play) ? play23 : play32)(seed, { system, y, play });
+
+/** Tap-off moves (B-TAXI-01): a tap at about y m out (halfway is 35), the defence 10 m back in the given system.
+ *  Taxi on the right starts LW, LL, RL, LM, RM, RW (Jon: different starting spots, so they arrive in position). */
+export const tapOff = (seed = 1, { system = 'wave', y = 35, play = 'taxi' } = {}) => {
+  const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
+  const at = { LW: [5, 2], LL: [13, 2], RL: [21, 2], LM: [29, 0], RM: [33, 1.5], RW: [45, 2] }, std = { LW: 5, LL: 13, LM: 21, RM: 29, RL: 37, RW: 45 };
+  const brain = { taxi }[play] || taxi;
+  let pos = Object.fromEntries(Object.keys(std).map((id, i) => ['d' + id, [std[id] - Math.sign(std[id] - 25) * 1.5 + j(i + 20), y - 10]]));
+  return createWorld({ seed, onY: y - 10, ball: 'LM', players: [
+    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain })),
+    ...Object.keys(std).map(id => ({ id: 'd' + id, team: 'D', p: pos['d' + id], brain: SYSTEMS[system].make() })),
+  ] });
+};
+

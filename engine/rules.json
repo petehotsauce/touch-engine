@@ -1118,6 +1118,37 @@
    "wing_depth_m": 6
   }
  },
+ "B-FUBAR-01": {
+  "tier": "block",
+  "title": "FUBAR (32 Long into 33 Backdoor)",
+  "status": "in-new-engine",
+  "settings": {
+   "ll_round_m": 4,
+   "ll_deep_m": 4,
+   "dumper_in_m": 3,
+   "fake_chase_ms": 3,
+   "fake_chasers": 4,
+   "half_wait_s": 1
+  }
+ },
+ "B-TAXI-01": {
+  "tier": "block",
+  "title": "Taxi (tap-off move)",
+  "status": "in-new-engine",
+  "settings": {
+   "carry_ms": 6,
+   "wait_side_m": 3,
+   "wait_depth_m": 4,
+   "wait2_side_m": 1.5,
+   "wait2_depth_m": 3,
+   "pop_depth_m": 2.5,
+   "offload_after_s": 0.4,
+   "wrap_side_m": 3,
+   "wrap2_side_m": 2.5,
+   "wrap2_depth_m": 1.5,
+   "next_half_depth_m": 2
+  }
+ },
  "B-23-01": {
   "tier": "block",
   "title": "23 platform and its plays",
