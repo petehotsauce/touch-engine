@@ -6,7 +6,10 @@ const CP = (R['C-ATT-CATCHPASS-01'] && R['C-ATT-CATCHPASS-01'].settings) || {}, 
 
 /** Pass type, ball speed and release time for a pass of `d` metres (E-PASS-02). */
 export function passType(d, opts = {}) {
-  const pt = passType0(d);
+  let pt = passType0(d);
+  // A floated pop (Pete, 15 Dec 2026): the half floats it a little longer, so the runner takes it later and the half
+  // has time to get round behind him.
+  if (opts.float) pt = { ...pt, v: pt.v * (P2.float_k ?? 0.6), float: true };
   if (!opts.catchPass) return pt;
   // C-ATT-CATCHPASS-01: a catch-pass is quick short and medium, slower long.
   const [e0, e1, e2] = CP.extra_s ?? [0, 0.05, 0.25];

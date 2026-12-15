@@ -8,6 +8,7 @@ import { make33, FAMILY as F33 } from './attack/plays33.js';
 import { make23, PLAYS23 } from './attack/plays23.js';
 import { play32Short, play32Screen, play32Long, play32Second, play32Switch, play32Counties, play32Rip } from './attack/plays.js';
 
+const ROLL_MS = 3; // attackers start the line plays already jogging forward (Pete, 15 Dec 2026)
 const A = (id, x, y, o = {}) => ({ id, team: 'A', p: [x, y], lane: x, brain: basicAttack, ...o });
 const D = (id, x, y, o = {}) => ({ id, team: 'D', p: [x, y], brain: setDefence(o.cfg), ...o });
 
@@ -64,7 +65,7 @@ export const play32 = (seed = 1, { system = 'hold', y = 42, play = 'short' } = {
   // The screen: RW starts his arc before the fix, already in from the wing and deep (B-32-SCREEN-01).
   if (play === 'screen') at.RW = [40, 5];
   return createWorld({ seed, onY: y - 7, ball: 'RM', players: [
-    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain })),
+    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: x, brain })) /* rolling start (Pete, 15 Dec 2026) */,
     // The defence set in the gaps, on the inside of their man (C-DEF-GAP-01).
     ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
@@ -77,7 +78,7 @@ export const play33 = (seed = 1, { system = 'hold', y = 14, play = 'backdoor' } 
   const at = { LW: [5, 2], LL: [13, 1.5], LM: [21, 0], RM: [29, 0], RL: [37, 1.5], RW: [45, 2] };
   const brain = make33(play);
   return createWorld({ seed, onY: y - 7, ball: carrier, players: [
-    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain })),
+    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: x, brain })) /* rolling start (Pete, 15 Dec 2026) */,
     ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
 };
@@ -88,7 +89,7 @@ export const play23 = (seed = 1, { system = 'hold', y = 14, play = 'punish' } = 
   const at = { LW: [5, 2], LL: [13, 1.5], LM: [21, 1], RM: [29, 1], RL: [37, 0], RW: [45, 1.5] };
   const brain = make23(play);
   return createWorld({ seed, onY: y - 7, ball: 'RL', players: [
-    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain })),
+    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: x, brain })) /* rolling start (Pete, 15 Dec 2026) */,
     ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
 };

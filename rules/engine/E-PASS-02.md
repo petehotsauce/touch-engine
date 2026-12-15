@@ -4,7 +4,7 @@ tier: engine
 title: "Pass types: speed, release time and range"
 fit_ref: null
 scope: { phases: [all], roles: [all], defences: [all] }
-settings: { pop: { range_m: [0, 5], ball_ms: 11, release_s: 0.1 }, flat: { range_m: [4, 12], ball_ms: [11, 14], release_s: 0.15 }, long: { range_m: [10, 20], ball_ms: 18, release_s: 0.3 }, lob: { range_m: [5, 15], ball_ms: 8, apex_m: 3.0, release_s: 0.3 }, max_range_m: 20 }
+settings: { float_k: 0.6, pop: { range_m: [0, 5], ball_ms: 11, release_s: 0.1 }, flat: { range_m: [4, 12], ball_ms: [11, 14], release_s: 0.15 }, long: { range_m: [10, 20], ball_ms: 18, release_s: 0.3 }, lob: { range_m: [5, 15], ball_ms: 8, apex_m: 3.0, release_s: 0.3 }, max_range_m: 20 }
 exceptions: []
 tests: []
 source: Pete asked 14 Dec 2026; values proposed by Claude from research; agreed by Pete 14 Dec 2026
@@ -29,3 +29,6 @@ Nothing goes further than 20 m.
 **Quicker short passes (Pete, 14 Dec 2026: tune the model so the pass to the splitter can be executed quicker, at pace):** pop 7 → 11 m/s; flat 9–13 → 11–14 m/s and release 0.25 → 0.15 s. A 5 m pass to the dumper now takes about 0.55 s instead of 0.8 s, so it reaches him at pace without him sitting deep.
 
 **Faster long ball (14 Dec 2026, overnight):** long 15 → 18 m/s, release 0.4 → 0.3 s: a 15 m ball now takes about 1.1 s instead of 1.4 s (the 32 2nd phase's long ball to LL arrived after their link had recovered).
+
+## Floated pop (Pete, 15 Dec 2026)
+The half's pop to the runner off the ruck is floated: the ball travels at 60% of its normal speed (float_k), so the runner takes it later and the half, passing on the move, has time to get round behind him.

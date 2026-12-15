@@ -173,7 +173,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // A catch-pass receiver who is still behind the ball checks his run onto it (E-PASS-04 'check'), so it isn't forward.
     const legal = (a, f) => !f || f.p1[1] >= f.p0[1] - (RF.fwd_tol_m ?? 0.5) || (cpass && a.p[1] >= me.p[1] + (CP.check_behind_m ?? 0.5));
     const paceAt = (a, T) => { let v = Math.max(0, -a.v[1], len(a.v[0], a.v[1]) * 0.7); for (let t = 0; t < T; t += 0.02) v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; return v; };
-    const keeps = (a, f) => platform || (a.p[1] - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (RD.min_pace_ms ?? 5));
+    const keeps = (a, f) => platform || (a.p[1] - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (f && len(f.p1[0] - f.p0[0], f.p1[1] - f.p0[1]) <= (RD.pop_m ?? 3) ? (RD.pop_min_pace_ms ?? 3.5) : (RD.min_pace_ms ?? 5))); // a short pop to a man coming round needs less pace
     // Room when and where the ball lands: every defender gets there at recover_ms after reacting to the pass.
     // A defender carries on his present course for his reaction time (a man committed on the carrier keeps going
     // at him), then turns for the landing point at recover_ms.
@@ -455,17 +455,24 @@ function engageBounce(W, me) {
   return want;
 }
 
+/** C-ATT-KICK-01 (Pete, 15 Dec 2026): the carrier's jogging line, already aimed at the outside shoulder of the
+ *  defender he faces (jog_out_m outside him), at approach_ms, hips to the front. */
+export function jogLine(me, d, side) {
+  const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
+  const tx = d.p[0] + side * (KK.jog_out_m ?? 1.5), dx = tx - me.p[0], dy = d.p[1] - me.p[1], L = len(dx, dy) || 1, v = KK.approach_ms ?? 3;
+  return { vx: dx / L * v, vy: dy / L * v, face: -Math.PI / 2 };
+}
+
 /**
- * C-ATT-KICK-01, the fix kick-out (Pete, 15 Dec 2026): from walking up square, a sharp planted burst mostly
- * sideways, to get outside the shoulder of the defender he is facing at about the defender's depth, turning his hips
- * outward (to win the ruck); only once he is outside him does he go forward into the channel (target).
+ * C-ATT-KICK-01, the fix kick-out (Pete, 15 Dec 2026): from a rolling start, jogging on a line already aimed outside
+ * the defender's shoulder, he accelerates hard along that same line (no plant) for burst_s, turning the defender's
+ * hips outward; then he goes forward onto the defender's outside shoulder to take the touch and win the ruck.
  */
 export function kickOutWide(W, me, d, side, target) {
   const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
-  // A short, sharp burst (burst_s): enough to turn his hips out, not a run round him.
-  if (!me.mem.kickWideDone && side * (me.p[0] - d.p[0]) < (KK.outside_m ?? 1.2) && (me.mem.kicked == null || W.t - me.mem.kicked < (KK.burst_s ?? 0.4))) {
-    const tx = d.p[0] + side * (KK.burst_out_m ?? 2.5), ty = me.p[1] - (KK.burst_fwd_m ?? 1.5);
-    return kickOut(W, me, [tx, ty], { plant: true });
+  if (!me.mem.kicked) { me.mem.kicked = W.t; me.mem.kickDir = (() => { const s = len(me.v[0], me.v[1]); return s > 0.5 ? [me.v[0] / s, me.v[1] / s] : [side * 0.5, -0.87]; })(); W.log('kick', { who: me.id }); }
+  if (!me.mem.kickWideDone && side * (me.p[0] - d.p[0]) < (KK.outside_m ?? 1.5) && W.t - me.mem.kicked < (KK.burst_s ?? 0.4)) {
+    const k = me.mem.kickDir; return { vx: k[0] * PHY.vmax, vy: k[1] * PHY.vmax };
   }
   me.mem.kickWideDone = true;
   // Outside him: forward onto his outside shoulder to take the touch there (a fix, not a break).

@@ -4,7 +4,7 @@ tier: defence
 title: "Corner–shut (core line policy)"
 fit_ref: null
 scope: { phases: [line], roles: [defence], defences: [D-SHUT-01] }
-settings: { intensity_ms: [2.5, 3.5, 8], gap: 0.2, cover: link, shut_pace_ms: 3 }
+settings: { intensity_ms: [2.5, 3.5, 8], gap: 0.2, cover: none, shut_pace_ms: 3 }
 exceptions: []
 tests: []
 source: "Lions policy library (playbook); Pete, 14 Dec 2026: four core line policies with variants"
@@ -24,3 +24,5 @@ Toucher pulls a corner towards the short side. Short side hold their man. Open s
 **Varying the intensity (Pete, 15 Dec 2026):** the defence doesn't shut the same way every time. At each ruck it picks one of three, equally often: hold off (2.5 m/s across), step in (3.5 m/s) or blitz (flat out, England Touch's version). Each gives the attack a different chance: holding off opens the outside; blitzing hard triggers the quick release, a pop over the runner's outside shoulder to the wrapper. The lab shows which it picked.
 
 **Intensity (Pete, 15 Dec 2026):** at each ruck the defence picks how hard to come, one of hold off 2.5 m/s, step in 3.5 m/s, or blitz (flat out). The hardest baseline of the corner policies. Holding off opens the outside; coming hard triggers the quick release.
+
+**No cover (Pete, 15 Dec 2026):** the cover is an open-field rule. In a line defence the policy overrides it: getting back onside, the defenders have no time to think or to pick up every cue, so they follow the policy, which resets the defence, and read from there. That is what makes it effective, and what gives each policy its own weaknesses to exploit. Man on is the exception: it treats a line defence after a touch like open play, so it keeps the cover.

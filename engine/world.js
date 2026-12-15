@@ -32,7 +32,8 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
     log(k, o = {}) { this.events.push({ t: +this.t.toFixed(2), k, ...o }); if (k === 'dummy' && this.P[o.who]) this._dummy = { t: this.t, p: this.P[o.who].p.slice() }; },
   };
   for (const q of players) {
-    const pl = { ...q, p: q.p.slice(), v: [0, 0], t: 0, hip: q.team === 'D' ? Math.PI / 2 : -Math.PI / 2, onside: true, mem: {} };
+    const pl = { ...q, p: q.p.slice(), v: q.v ? q.v.slice() : [0, 0], t: 0, // a rolling start when the scenario gives a velocity
+      hip: q.team === 'D' ? Math.PI / 2 : -Math.PI / 2, onside: true, mem: {} };
     W.P[pl.id] = pl; (pl.team === 'A' ? W.A : W.D).push(pl.id);
   }
   W.carrier = () => (W.ball.state === 'hold' ? W.P[W.ball.who] : null);
@@ -139,7 +140,7 @@ export function step(W) {
     steer(pl, wants[id], dt);
     pl.p[0] = clamp(pl.p[0], -1, 51);
     if (pl.team === 'A' && W.ball.who !== id) { const x = clamp(pl.p[0], 0.3, 49.7); if (x !== pl.p[0]) { pl.p[0] = x; pl.v[0] = 0; } } // a support player stays on the pitch
-    if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) W.pass(id, wants[id].pass, null, { catchPass: !!wants[id].catchPass });
+    if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) W.pass(id, wants[id].pass, null, { catchPass: !!wants[id].catchPass, float: !!wants[id].float });
   }
   W.t += dt;
   // 2. Onside (L-ONSIDE-01): a defender is onside once he is back behind the line.

@@ -3,7 +3,7 @@
 // to retire, and the short side is narrow: their winger and the toucher.
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine } from './read.js';
 
 const S = (R['B-23-01'] && R['B-23-01'].settings) || {};
 const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
@@ -26,7 +26,7 @@ export function make23(play) {
     if (W.touches === 0) {
       const rl = P.RL;
       if (id === 'RL') {
-        if (!me.mem.kicked && len(dRL.p[0] - me.p[0], dRL.p[1] - me.p[1]) > (S.kick_dist_m ?? 5)) return { vx: clamp((dRL.p[0] - me.p[0]) * 1.5, -1, 1), vy: -(S.approach_ms ?? 3), face: -Math.PI / 2 };
+        if (!me.mem.kicked && len(dRL.p[0] - me.p[0], dRL.p[1] - me.p[1]) > (S.kick_dist_m ?? 5)) return jogLine(me, dRL, Math.sign(dRW.p[0] - dRL.p[0]) || 1);
         return kickOutWide(W, me, dRL, Math.sign(dRW.p[0] - dRL.p[0]) || 1, [(dRL.p[0] + dRW.p[0]) / 2, Math.min(dRL.p[1], dRW.p[1]) - 1]);
       }
       if (id === 'RM') return to(me, rl.p[0] - 1.5, rl.p[1] + 1.5, PHY.vmax, 3); // comes across to dummy half

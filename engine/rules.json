@@ -60,8 +60,7 @@
   "title": "The kick out: burst outward to take a defender on the outside",
   "status": "in-new-engine",
   "settings": {
-   "burst_out_m": 3.5,
-   "burst_fwd_m": 1,
+   "jog_out_m": 1.5,
    "outside_m": 1.5,
    "shoulder_m": 1,
    "burst_s": 0.4,
@@ -112,7 +111,9 @@
    "step_max_odds": 0.95,
    "step_wrongfoot_s": 0.3,
    "dive_over_pass_m": 2,
-   "pass_decide_s": 0.6
+   "pass_decide_s": 0.6,
+   "pop_m": 3,
+   "pop_min_pace_ms": 3.5
   }
  },
  "C-ATT-SCAN-01": {
@@ -391,6 +392,7 @@
   "title": "Pass types: speed, release time and range",
   "status": "behind-switch",
   "settings": {
+   "float_k": 0.6,
    "pop": {
     "range_m": [
      0,
@@ -674,7 +676,7 @@
     3,
     4.5
    ],
-   "cover": "mid"
+   "cover": "none"
   }
  },
  "D-MANON-01": {
@@ -744,7 +746,7 @@
     8
    ],
    "gap": 0.2,
-   "cover": "link",
+   "cover": "none",
    "shut_pace_ms": 3
   }
  },
@@ -759,7 +761,7 @@
     6
    ],
    "gap": 0.2,
-   "cover": "both"
+   "cover": "none"
   }
  },
  "D-WAVE-01": {

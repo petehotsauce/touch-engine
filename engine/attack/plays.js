@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, preDepth, threat } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, preDepth, threat } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -48,7 +48,7 @@ export function play32Short(W, me) {
     // within kick distance bursts hard to his outside, into the 32 channel, and takes the touch on his outside.
     if (id === 'RM') {
       const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
-      if (!me.mem.kicked && len(dRM.p[0] - me.p[0], dRM.p[1] - me.p[1]) > (KK.kick_dist_m ?? 5)) return { vx: clamp((dRM.p[0] - me.p[0]) * 1.5, -1, 1), vy: -(KK.approach_ms ?? 3), face: -Math.PI / 2 };
+      if (!me.mem.kicked && len(dRM.p[0] - me.p[0], dRM.p[1] - me.p[1]) > (KK.kick_dist_m ?? 5)) return jogLine(me, dRM, Math.sign(dRL.p[0] - dRM.p[0]) || 1);
       const gx = dRM.p[0] + ((dRL.p[0] - dRM.p[0]) * (S.fix_gap_share ?? 0.5)), tx = Math.max(gx, dRM.p[0] + (S.fix_outside_m ?? 1.5));
       return kickOutWide(W, me, dRM, Math.sign(dRL.p[0] - dRM.p[0]) || 1, [tx, dRM.p[1] - 1]);
     }
@@ -91,7 +91,7 @@ export function play32Short(W, me) {
     if (W.half === id && W.ball.who === id) {
       if (me.mem.stepT == null) me.mem.stepT = W.t;
       if (W.t - me.mem.stepT < (S.half_step_s ?? 0.3)) return { vx: 0, vy: -(S.half_step_ms ?? 4) };
-      return { vx: 0, vy: -(S.half_step_ms ?? 4), pass: 'LM' };
+      return { vx: 0, vy: -(S.half_step_ms ?? 4), pass: 'LM', float: S.half_float !== false }; // passed on the move, floated
     }
     const lm = P.LM, carrier = c && !W.D.includes(c.id) ? c : null;
     // Whoever has the ball reads the defenders' actions (C-ATT-READ-01); the play gives each his line and options.
@@ -140,7 +140,7 @@ export function play32Short(W, me) {
     if (ref.id === 'LM') {
       // The half passes, then, if he needs to, holds his ground until the runner has gone past him, and only then
       // wraps round behind him (Pete, 15 Dec 2026: not a cut across the runner's line).
-      if (id === 'RL' && !me.mem.wrapped && !me.mem.wrapGo) { if (lm.p[1] < me.p[1] - (S.wrap_past_m ?? 0.5) || (Math.sign(lm.v[0]) || 1) * (lm.p[0] - me.p[0]) > (S.wrap_cross_m ?? 0.5)) me.mem.wrapGo = true; else return { vx: 0, vy: 0, face: -Math.PI / 2 }; }
+      if (id === 'RL' && !me.mem.wrapped && !me.mem.wrapGo) { if (lm.p[1] < me.p[1] - (S.wrap_past_m ?? 0.5) || (Math.sign(lm.v[0]) || 1) * (lm.p[0] - me.p[0]) > (S.wrap_cross_m ?? 0.5)) me.mem.wrapGo = true; else return { vx: 0, vy: -(S.half_on_ms ?? 1.5), face: -Math.PI / 2 }; } // on the move: he keeps walking on after his pass while the runner comes past
       // A true wrap (Pete, 15 Dec 2026): round behind the runner to his outside (the way he is running), for the quick
       // release, a pop over his outside shoulder.
       if (id === 'RL') { const ws = me.mem.wrapSide ?? (me.mem.wrapSide = Math.sign(lm.v[0]) || 1), wx = lm.p[0] + ws * (S.wrap_side_m ?? 2); const into = Math.abs(me.p[0] - wx) < 1.5 && me.p[1] > lm.p[1]; if (into) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, ref, [ws * (S.wrap_side_m ?? 2), S.wrap_depth_m ?? 1.5]); return to(me, wx, Math.max(lm.p[1] + (S.wrap_depth_m ?? 1.5), ref.p[1] + 1), PHY.vmax, 3); } // wraps round behind LM to his inside, then runs with him at pace, ready

@@ -19,11 +19,11 @@ const otherMiddle = (W, roles) => {
 export const SYSTEMS = {
   // Line defence: four core policies (D-LINE-*, Pete 14 Dec 2026), each a setting or two on the shared base.
   // Corner-hold (D-HOLD-01): toucher pulls his corner; the open side hold in the gaps.
-  hold: { name: 'Corner–hold', make: () => setDefence({ cover: S('D-HOLD-01').cover ?? 'mid', paces: S('D-HOLD-01').intensity_ms ?? [2, 3, 4.5] }) },
+  hold: { name: 'Corner–hold', make: () => setDefence({ cover: S('D-HOLD-01').cover ?? null, paces: S('D-HOLD-01').intensity_ms ?? [2, 3, 4.5] }) },
   // Corner-shut (D-SHUT-01): toucher pulls his corner; the open side get onside, then shut in on the man inside their own.
-  shut: { name: 'Corner–shut', make: () => setDefence({ shut: true, gap: S('D-SHUT-01').gap ?? 0.2, cover: S('D-SHUT-01').cover ?? 'link', shutPace: S('D-SHUT-01').shut_pace_ms ?? 3, paces: S('D-SHUT-01').intensity_ms ?? [2.5, 3.5, 8] }) },
+  shut: { name: 'Corner–shut', make: () => setDefence({ shut: true, gap: S('D-SHUT-01').gap ?? 0.2, cover: S('D-SHUT-01').cover ?? null, shutPace: S('D-SHUT-01').shut_pace_ms ?? 3, paces: S('D-SHUT-01').intensity_ms ?? [2.5, 3.5, 8] }) },
   // Squeeze (D-SQUEEZE-01): nobody pulls a corner; the long side each take the man inside their own; the far winger is free.
-  squeeze: { name: 'Squeeze', make: () => setDefence({ shut: true, corner: 0, gap: S('D-SQUEEZE-01').gap ?? 0.2, cover: S('D-SQUEEZE-01').cover ?? 'both', paces: S('D-SQUEEZE-01').intensity_ms ?? [2.5, 3.5, 6] }) },
+  squeeze: { name: 'Squeeze', make: () => setDefence({ shut: true, corner: 0, gap: S('D-SQUEEZE-01').gap ?? 0.2, cover: S('D-SQUEEZE-01').cover ?? null, paces: S('D-SQUEEZE-01').intensity_ms ?? [2.5, 3.5, 6] }) },
 
   // D-CHANNEL-01: the link stands high in the channel between our link and middle.
   channel: { name: 'Channel (corner–hold)', make: () => setDefence({ off: { L: S('D-CHANNEL-01').link_off_m ?? 4 }, paces: S('D-HOLD-01').intensity_ms ?? [2, 3, 4.5] }) },

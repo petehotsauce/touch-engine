@@ -152,3 +152,10 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - Each line policy has a baseline intensity range (intensity_ms). At each ruck it picks one, which caps the cover chase and, for shut policies, the shut. Corner–shut [2.5, 3.5, blitz 8] is naturally harder than Corner–hold [2, 3, 4.5]; Man on [2.5, 4, 6]; Squeeze [2.5, 3.5, 6]; Press [4, 6, 8]; Channel as Corner–hold. Logged as "intensity"; the lab narrates it.
 - Before this, the Corner–hold cover had their other middle chase across at 7 m/s (Claude's first-guess mapping of "cover: mid"): the hard shut Pete saw.
 - Effect: old-grade matches 33/100 (36 before). 32 Short vs Corner–hold 0/16: the runner runs into their holding middle; no quick release.
+
+## 2026-12-15 — No cover in line policies; rolling start; floated pop on the move
+- The cover is an open-field rule; line policies override it (Pete). Corner–hold, Corner–shut and Squeeze have no cover; Man on keeps it.
+- Rolling start: line-play attackers start jogging forward at 3 m/s. The carrier jogs on a line aimed 1.5 m outside his defender's shoulder, accelerates along it (no plant) for up to 0.4 s, then takes the touch on the shoulder. Touches at about 1.1 s, rucks won.
+- 32 Short: the half's pop to the runner is floated (60% speed, float_k) and passed on the move. He walks on at 1.5 m/s until the runner has crossed, then wraps to the outside.
+- A pop of 3 m or less needs only 3.5 m/s at the catch (pop_min_pace_ms).
+- Effect: 32 Short vs Corner–hold 14/16 (was 0) and Squeeze 16, but the runner throws long to the wing rather than popping to the wrapper. Man on fell to 6/16. Old-grade matches 32/100 (33 before).
