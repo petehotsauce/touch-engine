@@ -158,6 +158,9 @@ function strike(W, me, bx, holdDepth, catchBehind = -0.5) {
  */
 export function tram(W, me) {
   const S = TR(), c = W.carrier(), id = me.id;
+  // Roles by position (Pete, 15 Dec 2026): who plays link and middle can change during the set (see below).
+  const RO = W._trRole || { LL: 'LL', LM: 'LM', RM: 'RM', RL: 'RL' }, roleOf = x => Object.keys(RO).find(k => RO[k] === x) || x;
+  const oth = x => RO[other[roleOf(x)]], isLink = x => roleOf(x) === 'LL' || roleOf(x) === 'RL', laneOf = x => W._trLane ? W._trLane[roleOf(x)] : undefined;
   const o = opener(W, me); if (o) return o;
   if (W._trArrows) return drive4(W, me); // piston broken: arrows from here on (Jon)
   if (id === 'LW' || id === 'RW') return to(me, me.lane ?? me.p[0], (c ? c.p[1] : W.ruck ? W.ruck.mark[1] : me.p[1]) + (S.wing_depth_m ?? 6), 6, 1.5);
@@ -166,10 +169,24 @@ export function tram(W, me) {
     const prev = W._tr, m = W.ruck.mark, wide = Math.abs(m[0] - 25) > (S.wide_m ?? 12);
     // Pete, 15 Dec 2026: the closest player goes to half unless a call says otherwise; in tram lines the middles take it.
     const dist = x => len(W.P[x].p[0] - m[0], W.P[x].p[1] - m[1]);
-    let half = ['LM', 'RM'].filter(x => x !== W.ruck.dumper).sort((a, b) => dist(a) - dist(b))[0] || 'LM';
+    let half = [RO.LM, RO.RM].filter(x => x !== W.ruck.dumper).sort((a, b) => dist(a) - dist(b))[0] || RO.LM;
     // Jon's tram lines (Pete, 15 Dec 2026, overriding the closest-man rule): when our link takes the touch, the inside
     // middle, who held his width as the inside option, comes in to be half; the wrapper is the next runner.
-    if (prev && prev.mode === 'tram' && W.ruck.dumper === prev.link && ['LM', 'RM'].includes(prev.through) && (S.inside_is_half ?? true)) half = prev.through;
+    if (prev && prev.mode === 'tram' && W.ruck.dumper === prev.link && [RO.LM, RO.RM].includes(prev.through) && (S.inside_is_half ?? true)) half = prev.through;
+    // Pete (15 Dec 2026): if our link is touched in the middle (in a middle's position, nearer the middle of the tram
+    // lines than his own line), everyone takes the role of the position he is in: the inside middle, now in the other
+    // middle's position, is half and feeds the link on the side of the touching (most compromised) middle; the wrapper,
+    // now out wide, is that side's link; the dumper is a middle.
+    if (prev && prev.mode === 'tram' && W._trLane && (S.reroll ?? true) && DRIVERS.includes(W.ruck.dumper)) {
+      const cx = (W._trLane.LL + W._trLane.RL) / 2, dl = W.ruck.dumper;
+      if (Math.abs(m[0] - cx) < (S.tram_m ?? 8) / 2 && (dl === prev.link || dl === prev.half || (S.reroll_all ?? false))) {
+        const by = DRIVERS.slice().sort((a, b) => W.P[a].p[0] - W.P[b].p[0]);
+        W._trRole = { LL: by[0], LM: by[1], RM: by[2], RL: by[3] };
+        Object.assign(RO, W._trRole);
+        half = [RO.LM, RO.RM].find(x => x !== W.ruck.dumper) || half;
+        W.log('read', { who: half, why: `touched in the middle: roles by position, ${half} to half` });
+      }
+    }
     const feedSide = prev ? -prev.side : 1;
     // Jon: once the piston is broken (the touch was taken on the last line, so nobody will be onside to shoot at the
     // next pass) we stop tram lines and run arrows: a pop to a runner hitting the hole by the ruck.
@@ -180,9 +197,9 @@ export function tram(W, me) {
       W._d4 = { key: 'tram-switch', half, runners, hole: null };
       W.log('read', { who: half, why: 'piston broken: switching to arrows' }); return drive4(W, me);
     }
-    const plan = wide ? { mode: '33', half, through: other[half], side: Math.sign(25 - m[0]) || 1 }
-      : broken ? { mode: 'arrows', half, through: other[half], side: feedSide }
-      : { mode: 'tram', half, link: feedSide > 0 ? 'RL' : 'LL', through: other[half], side: feedSide };
+    const plan = wide ? { mode: '33', half, through: oth(half), side: Math.sign(25 - m[0]) || 1 }
+      : broken ? { mode: 'arrows', half, through: oth(half), side: feedSide }
+      : { mode: 'tram', half, link: feedSide > 0 ? RO.RL : RO.LL, through: oth(half), side: feedSide };
     // The tram lines themselves (Pete, 15 Dec 2026): the links keep their width and run straight up their own lines; the
     // lines are set at the first ruck (and again when a 33 brings it back to the middle), not moved with every ruck.
     if (!W._trLane || plan.mode === '33') { const cx = plan.mode === '33' ? 25 : m[0], tw = S.tram_m ?? 8; W._trLane = { LL: Math.max(4, cx - tw), RL: Math.min(46, cx + tw) }; }
@@ -199,16 +216,16 @@ export function tram(W, me) {
   const m = W.ruck.mark, ground = W.ball.state === 'ground';
   if (ground) {
     // Feed the side with the defender furthest up the pitch (Pete, 15 Dec 2026): read until the ball is lifted.
-    if (T.mode === 'tram' && (OP().up_side ?? true)) { const u = upSide(W, m, T.side); if (u !== T.side) { T.side = u; T.link = u > 0 ? 'RL' : 'LL'; W.log('read', { who: T.half, why: `their toucher is on the ${u > 0 ? 'right' : 'left'}: out to ${T.link}, wrap`, to: T.link }); } }
+    if (T.mode === 'tram' && (OP().up_side ?? true)) { const u = upSide(W, m, T.side); if (u !== T.side) { T.side = u; T.link = u > 0 ? RO.RL : RO.LL; W.log('read', { who: T.half, why: `their toucher is on the ${u > 0 ? 'right' : 'left'}: out to ${T.link}, wrap`, to: T.link }); } }
     if (id === W.ruck.dumper) return { vx: clamp((m[0] - me.p[0]) * 4, -4, 4), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -4, 4) };
     if (id === T.half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
     if (T.mode === '33' && id === T.through) return strike(W, me, m[0] + T.side * (S.short_m ?? 2.5), 2.5);
     if (T.mode === 'arrows' && id === T.through) return strike(W, me, m[0] + T.side * (S.arrows_side_m ?? 1.5), S.arrows_depth_m ?? 3);
     // The far link holds his tram line too: he is the mispass option against a 3-player piston.
-    if (T.mode === 'tram' && id === other[T.link]) return strike(W, me, W._trLane[id], (S.link_depth_m ?? 2.5) + 0.5);
-    if (T.mode === 'tram' && id === T.link) return strike(W, me, W._trLane[id], S.link_depth_m ?? 2.5);
+    if (T.mode === 'tram' && id === oth(T.link)) return strike(W, me, laneOf(id), (S.link_depth_m ?? 2.5) + 0.5);
+    if (T.mode === 'tram' && id === T.link) return strike(W, me, laneOf(id), S.link_depth_m ?? 2.5);
     if (T.mode === 'tram' && id === T.through) return strike(W, me, m[0] - T.side * (S.through_side_m ?? 1), S.through_depth_m ?? 3.5);
-    if (id === 'LL' || id === 'RL') return to(me, W._trLane ? W._trLane[id] : m[0] + (id === 'RL' ? 1 : -1) * (S.tram_m ?? 8), m[1] + (S.link_depth_m ?? 2.5) + 1, 6, 1.5);
+    if (isLink(id)) return to(me, W._trLane ? laneOf(id) : m[0] + (roleOf(id) === 'RL' ? 1 : -1) * (S.tram_m ?? 8), m[1] + (S.link_depth_m ?? 2.5) + 1, 6, 1.5);
     return to(me, me.p[0], m[1] + 4, 6, 1);
   }
   // The half: out to the link (or short to the other middle), at once.
@@ -218,9 +235,9 @@ export function tram(W, me) {
     // ball) the half mispasses to the runner on the other side, who beats the first line.
     if (T.mode === 'tram' && (S.mispass ?? true) && !T.mis) {
       const up = W.D.map(q => W.P[q]).filter(d => d.onside && d.v[1] > (S.shoot_vy_ms ?? 2) && Math.abs(d.p[0] - me.p[0]) < (S.mis_window_m ?? 9)).length;
-      const far = W.P[other[T.link]];
+      const far = W.P[oth(T.link)];
       if (up >= 3 && far && far.p[1] >= me.p[1] - 0.5) { T.mis = true; to2 = far.id; W.log('read', { who: id, why: 'three shooters up: mispass to the far runner', to: far.id }); }
-    } else if (T.mis) to2 = other[T.link];
+    } else if (T.mis) to2 = oth(T.link);
     const r = W.P[to2];
     if (r && r.p[1] >= me.p[1] - 0.5) { me.mem.wrapSide = T.side; return { vx: 0, vy: -2, pass: to2 }; }
     return { vx: 0, vy: -1 };
@@ -245,7 +262,7 @@ export function tram(W, me) {
       if (bites(shooter) && behind(inn)) { W.log('read', { who: id, why: `their ${shooter.id.slice(1)} bites in: inside to ${inn.id}`, to: inn.id }); return { vx: me.v[0], vy: me.v[1], pass: inn.id }; }
       // their link goes with the wrapper (wider than our link and moving out): the dummy, then the space, in at the pocket
       if (!me.mem.dummied && on(theirLink) && sd * (theirLink.p[0] - me.p[0]) > (S.link_gone_m ?? 1.5) && sd * theirLink.v[0] > 0.5) { me.mem.dummied = true; W._dummy = { t: W.t, p: [me.p[0], me.p[1]] }; W.log('dummy', { who: id, on: theirLink.id }); }
-      const lane = W._trLane ? W._trLane[id] : me.p[0];
+      const lane = W._trLane ? laneOf(id) : me.p[0];
       if (me.mem.dummied && tch) { const tx = tch.p[0] + sd * 0.5, ty = tch.p[1] - 1, dx = tx - me.p[0], dy = Math.min(-2, ty - me.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
       return { vx: clamp((lane - me.p[0]) * 1.5, -2, 2), vy: -PHY.vmax }; // square, straight up his line
     }
@@ -266,7 +283,7 @@ export function tram(W, me) {
   // The wrapper and the inside man go as soon as the ball is out to the link (in the air too), flat out: the wrapper round
   // behind him to his outside, the dumper a little wide on his inside (Jon's tram lines: the runner's three options).
   // The man the pass is going to runs onto it, flat out up his line (he was stopping dead while it was in the air).
-  if (W.ball.state === 'air' && W.ball.flight.to === id && T.mode === 'tram') return { vx: clamp(((W._trLane && W._trLane[id]) ?? me.p[0]) - me.p[0], -2, 2), vy: -PHY.vmax };
+  if (W.ball.state === 'air' && W.ball.flight.to === id && T.mode === 'tram') return { vx: clamp((laneOf(id) ?? me.p[0]) - me.p[0], -2, 2), vy: -PHY.vmax };
   const lk = W.P[T.link], toLink = T.mode === 'tram' && ((c && c.id === T.link) || (W.ball.state === 'air' && W.ball.flight.to === T.link));
   if (toLink && id === T.half) {
     me.mem.pushOut = T.side; // a pop to him goes into the space outside the link, onto an outward line in front of him
@@ -289,7 +306,7 @@ export function tram(W, me) {
   }
   // The far link stays on his tram line, running up it level with the play and deep enough for a legal long ball:
   // when the other side breaks the line he is the man out wide to finish.
-  if (c && T.mode === 'tram' && (id === 'LL' || id === 'RL') && W._trLane) { const ty = c.p[1] + Math.max(S.link_depth_m ?? 2.5, passDepth(c, W._trLane[id] - c.p[0])); return { vx: clamp((W._trLane[id] - me.p[0]) * 1.5, -4, 4), vy: clamp((ty - me.p[1]) * 2 + Math.min(0, c.v[1]), -PHY.vmax, 3) }; }
+  if (c && T.mode === 'tram' && isLink(id) && W._trLane) { const ty = c.p[1] + Math.max(S.link_depth_m ?? 2.5, passDepth(c, laneOf(id) - c.p[0])); return { vx: clamp((laneOf(id) - me.p[0]) * 1.5, -4, 4), vy: clamp((ty - me.p[1]) * 2 + Math.min(0, c.v[1]), -PHY.vmax, 3) }; }
   if (c) return support(W, me, c);
   return to(me, me.p[0], me.p[1], 3, 1);
 }
