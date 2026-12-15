@@ -53,7 +53,9 @@ export function play32Short(W, me) {
       return kickOutWide(W, me, dRM, Math.sign(dRL.p[0] - dRM.p[0]) || 1, [tx, dRM.p[1] - 1]);
     }
     if (id === 'RL') return { ...to(me, rm.p[0] + 1, rm.p[1] + (S.half_heels_m ?? 1.5), PHY.vmax, 3), vy: clamp((rm.p[1] + 1.5 - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + rm.v[1] * 0.9 };
-    if (id === 'LM') return to(me, rm.p[0] - (S.runner_side_m ?? 7), rm.p[1] + (S.strike_depth_m ?? 5), PHY.vmax, 1.5);
+    // The runner tracks his waiting spot off the carrier closely (and a touch ahead of where the carrier is going), so
+    // he is in place when the touch comes and arrives in time for the pop (Pete, 15 Dec 2026).
+    if (id === 'LM') return to(me, rm.p[0] - (S.runner_side_m ?? 4), rm.p[1] + rm.v[1] * 0.3 + (S.strike_depth_m ?? 4), PHY.vmax, 3);
     return to(me, me.lane ?? me.p[0], rm.p[1] + 2, 6, 1);
   }
   if (phase === 1 && W.ruck) {

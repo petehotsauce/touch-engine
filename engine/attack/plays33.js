@@ -50,6 +50,8 @@ export function make33(play) {
         return kickOutWide(W, me, opp, Math.sign(((dLM.p[0] + dRM.p[0]) / 2) - opp.p[0]) || 1, [(dLM.p[0] + dRM.p[0]) / 2, Math.min(dLM.p[1], dRM.p[1]) - 1]);
       }
       if (id === half) return to(me, car.p[0] + (fam === 'b' ? 1.2 : -1.2), car.p[1] + 1.5, PHY.vmax, 3);
+      // ML: the runner (our link) takes his waiting spot off the carrier during the set-up, as in the 32 Short.
+      if (play === 'ml' && id === 'LL') return to(me, car.p[0] - (S.ml_runner_side_m ?? 4), car.p[1] + car.v[1] * 0.3 + (S.ml_strike_depth_m ?? 4), PHY.vmax, 3);
       return to(me, me.lane ?? me.p[0], car.p[1] + 2, 6, 1);
     }
     if (W.touches !== 1 || !W.ruck) return { vx: 0, vy: 0 };
@@ -114,7 +116,18 @@ export function make33(play) {
           if (car && car.id === 'LL') {
             if (id === 'LL') return readAndPlay(W, me, { options: [half, dumper, 'RL', 'LW'], optionsBy: { [dIn.id]: [half, dumper], [om.id]: [dumper, 'RL', half] }, prefer: heels, arc: (W2, m2) => m2.p[1] >= om.p[1] + 0.5 ? runTo(m2, heels()) : null });
             if (id === half) { const ws = me.mem.wrapSide ?? 1, wx = car.p[0] + ws * (S.ml_wrap_side_m ?? 3); if (Math.abs(me.p[0] - wx) < 1.5 && me.p[1] > car.p[1]) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, car, [ws * (S.ml_wrap_side_m ?? 3), 1.5]); return to(me, wx, Math.max(car.p[1] + 1.5, me.p[1] - 0.5), PHY.vmax, 3); }
-            if (id === dumper) { const tx = Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) { const w = to(me, tx, car.p[1] + 1.5); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; } me.mem.split = true; const dx = Math.max(3.5, me.p[0] - car.p[0]); return support(W, me, car, [dx, Math.max(3, passDepth(car, dx) + 1)]); }
+            // The dumper: split, then run on at pace (no standing to gain depth: only what a legal pass needs), set to
+            // take a pass that pushes him out (Pete, 15 Dec 2026).
+            if (id === dumper) { me.mem.pushOut = side; const tx = Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) { const w = to(me, tx, car.p[1] + 1.5, PHY.vmax, 4); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; } me.mem.split = true; const dx = Math.max(3.5, me.p[0] - car.p[0]); return support(W, me, car, [dx, passDepth(car, dx, me) + (S.ml_dumper_extra_m ?? 0.5)]); }
+            return outside(W, me, car, side);
+          }
+          if (car && car.id === dumper) {
+            // He keeps attacking outside to make and use the overlap: at the outside shoulder of the next defender out,
+            // until that defender is engaged (C-ATT-ENGAGE-01); then the read.
+            if (id === dumper) {
+              const nx = W.D.map(q => P[q]).filter(q => q.onside && side * (q.p[0] - me.p[0]) > -0.5 && q.p[1] < me.p[1]).sort((a2, b2) => Math.abs(a2.p[0] - me.p[0]) - Math.abs(b2.p[0] - me.p[0]))[0];
+              return readAndPlay(W, me, { options: ['RL', 'RW', half, 'LL'], arc: (W2, m2) => { if (!nx || len(nx.p[0] - m2.p[0], nx.p[1] - m2.p[1]) < 5) return null; const tx2 = nx.p[0] + side * 1.0, dx2 = tx2 - m2.p[0], dy2 = nx.p[1] - m2.p[1], d2 = len(dx2, dy2) || 1; return { vx: dx2 / d2 * PHY.vmax, vy: dy2 / d2 * PHY.vmax }; } });
+            }
             return outside(W, me, car, side);
           }
           if (id === dumper && !car) { const tx = Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3), w = to(me, tx, m[1] + 1); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; }
@@ -148,8 +161,8 @@ export function make33(play) {
         // The dumper splits forward at 45 degrees (short side: along the toucher's line; open side: hard away),
         // the half steps over and runs forward to put him onside, passing within about a second.
         const side = play === 'quickie' ? 1 : -1;
-        if (id === dumper && W.ball.who !== dumper && !(car && car.id !== half)) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); const a = (S.q_split_deg ?? 45) * Math.PI / 180, sp = S.q_split_ms ?? 6; return { vx: side * Math.sin(a) * sp, vy: -Math.cos(a) * sp }; } // a split is a run, not a spot: forward at 45 degrees
-        if (W.half === id && W.ball.who === id) return halfPass(W, me, dumper, play === 'quickie' ? 0.25 : 0.35);
+        if (id === dumper && W.ball.who !== dumper && !(car && car.id !== half)) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, PHY.vmax, 6); const a = (S.q_split_deg ?? 45) * Math.PI / 180, sp = S.q_split_ms ?? 6; const lim = Math.max(P[half].p[1], by) + (S.q_behind_m ?? 1.5), vy = me.p[1] - Math.cos(a) * sp * 0.15 < lim ? Math.min(S.q_drop_ms ?? 3, (lim - me.p[1]) * 4) : -Math.cos(a) * sp; return { vx: side * Math.sin(a) * sp, vy: Math.max(-Math.cos(a) * sp, vy) }; } // stays behind the half till the pass (no forward ball: Pete, 15 Dec 2026) // a split is a run, not a spot: forward at 45 degrees
+        if (W.half === id && W.ball.who === id) { const r = P[dumper]; if (me.mem.pickT == null) me.mem.pickT = W.t; if (r.p[1] < me.p[1] + (S.q_level_m ?? 0.6) && W.t - me.mem.pickT < (S.q_wait_max_s ?? 0.5)) return { vx: 0, vy: 0 }; return { vx: 0, vy: -2, pass: dumper }; } // no forward ball: he passes once the dumper is back level (Pete, 15 Dec 2026)
         if (car && car.id === dumper) {
           // Straight at the toucher, then the angle change just before he is onside: the gap between the middles.
           if (id === dumper) return readAndPlay(W, me, { options: play === 'quickie' ? ['RL', half] : ['LL', half, 'LW'], prefer: () => gapHeels(tch, om, 1), arc: (W2, m2) => (len(tch.p[0] - m2.p[0], tch.p[1] - m2.p[1]) > (S.q_change_m ?? 3) && !tch.onside ? runAt(m2, tch.p[0], tch.p[1]) : null) });

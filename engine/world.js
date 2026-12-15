@@ -43,7 +43,10 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
     // His line is the way he is running, but always up the pitch: a receiver still coming round (a wrap) runs
     // forward and across, never back, onto the ball.
     const rc = W.P[toId], sp = len(rc.v[0], rc.v[1]);
-    const dir = lineDir(rc);
+    let dir = lineDir(rc);
+    // A pass that pushes him out (Pete, 15 Dec 2026): for a man set to attack outside (mem.pushOut = the outward side),
+    // the ball goes direct and hard onto an outward line in front of him, so he takes it running out.
+    if (rc.mem.pushOut) { const ox = rc.mem.pushOut * (R['C-ATT-ENGAGE-01'] ? (R['C-ATT-ENGAGE-01'].settings.push_x ?? 0.5) : 0.5); dir = [ox, -Math.sqrt(1 - ox * ox)]; }
     const f = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t, true, opts);
     f.dir = dir;
     // Where his line would have taken him; if the ball can't go there (it would be forward), he checks his run

@@ -4,7 +4,7 @@ tier: coaching
 title: Engage before you use the overlap
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { on: true, engage_m: 5, mark_m: 4.5, bounce_s: 0.6, bounce_inside_m: 0.5, space_m: 8, look_across_m: 12, proj_s: 0.8, touchline_gap_m: 0, loop_m: 4, outside_m: 2, bounce_max_s: 1.5 }
+settings: { on: true, engage_m: 5, mark_m: 4.5, bounce_s: 0.6, bounce_inside_m: 0.5, space_m: 8, look_across_m: 12, proj_s: 0.8, touchline_gap_m: 0, loop_m: 4, push_x: 0.5, outside_m: 2, bounce_max_s: 1.5 }
 exceptions: ["A skip pass over an unengaged defender is allowed if it goes to an open man (no unengaged defender square on him)."]
 tests: []
 source: "Pete, 15 Dec 2026 (ML vs Corner–shut skipped to the wing with no overlap: bounce out to square up the link and make the 3 v 2)"

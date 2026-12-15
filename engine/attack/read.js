@@ -491,7 +491,7 @@ export function kickOutWide(W, me, d, side, target) {
 export function dumperClear(W, me, target = null) {
   const DC = (R['C-DUMP-03'] && R['C-DUMP-03'].settings) || {};
   const m = W.ruck.mark;
-  if (W.t < W.ruck.rollAt) return { vx: clamp((m[0] - me.p[0]) * 4, -3, 3), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -3, 3) };
+  if (W.t < W.ruck.rollAt || DC.on === false && W.ball.state === 'ground') return { vx: clamp((m[0] - me.p[0]) * 4, -3, 3), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -3, 3) };
   const tg = target || [m[0] + (Math.sign(25 - m[0]) || 1) * (DC.clear_m ?? 3), m[1] + 0.5];
   const vx = clamp((tg[0] - me.p[0]) * (DC.clear_k ?? 4), -PHY.vmax, PHY.vmax), vy = Math.min(0, clamp((tg[1] - me.p[1]) * 2, -PHY.vmax, PHY.vmax));
   return { vx, vy, face: -Math.PI / 2 };

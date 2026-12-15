@@ -93,7 +93,7 @@ export function setDefence(opt = {}) {
         const left = W.D.filter(id => id !== me.id && W.P[id].p[0] < me.p[0]).length, right = W.D.length - 1 - left;
         const sd = left < right ? -1 : left > right ? 1 : Math.sign(25 - me.p[0]) || 1;
         const away = W.ball.state === 'hold' && Math.sign(bp[0] - me.p[0]) === -sd && Math.abs(bp[0] - me.p[0]) > 2;
-        const a = (away ? 0 : C.corner) * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3));
+        const a = (away ? 0 : (C.corner ?? 0)) * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3)); // no corner in the policy (Press): straight back, never NaN
         const w = to(me.p[0] + sd * Math.tan(a) * dy, W.onY - 0.3, C.toucherRetreat ?? C.retreat ?? undefined);
         return { ...w, face: away ? face : Math.atan2(-1, sd * Math.tan(a)) + Math.PI };
       }

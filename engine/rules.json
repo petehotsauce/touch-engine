@@ -45,6 +45,7 @@
    "proj_s": 0.8,
    "touchline_gap_m": 0,
    "loop_m": 4,
+   "push_x": 0.5,
    "outside_m": 2,
    "bounce_max_s": 1.5
   }
@@ -876,7 +877,7 @@
    "dumper_depth_m": 3,
    "fix_outside_m": 1.5,
    "half_heels_m": 1.5,
-   "runner_side_m": 4,
+   "runner_side_m": 5,
    "strike_depth_m": 4,
    "catch_behind_m": -0.5,
    "catch_inside_m": 0.5,
@@ -917,6 +918,9 @@
   "tier": "block",
   "title": "33 platform and its plays",
   "status": "in-new-engine",
-  "settings": {}
+  "settings": {
+   "q_behind_m": 2.2,
+   "q_drop_ms": 5
+  }
  }
 }
