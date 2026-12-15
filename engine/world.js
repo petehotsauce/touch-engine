@@ -121,7 +121,7 @@ export function step(W) {
     if (pl.down != null) { if (W.t < pl.down) { pl.v = [0, 0]; pl.t += dt; continue; } pl.down = null; }
     if (pl.ddive) {
       pl.p[0] += pl.ddive.v[0] * dt; pl.p[1] += pl.ddive.v[1] * dt; pl.v = pl.ddive.v.slice(); pl.t += dt;
-      if (W.t - pl.ddive.t0 >= (DDIVE.flight_s ?? 0.4)) { if (!pl.ddive.hit) W.log('dive_miss', { who: id }); pl.down = W.t + (pl.ddive.hit ? (DDIVE.touch_down_s ?? 1.0) : (DDIVE.miss_down_s ?? 1.8)); pl.ddive = null; pl.v = [0, 0]; }
+      if (W.t - pl.ddive.t0 >= (DDIVE.flight_s ?? 0.4)) { if (!pl.ddive.hit) W.log('dive_miss', { who: id }); pl.mem.lieDir = Math.atan2(pl.ddive.dir[1], pl.ddive.dir[0]); pl.down = W.t + (pl.ddive.hit ? (DDIVE.touch_down_s ?? 1.0) : (DDIVE.miss_down_s ?? 1.8)); pl.ddive = null; pl.v = [0, 0]; }
       continue;
     }
     if (pl.team === 'D' && pl.onside && DDIVE.min_speed_ms != null && shouldDDive(W, pl)) {
@@ -221,7 +221,7 @@ export function run(W, tMax = 20, { frames = false } = {}) {
   const fr = [];
   while (!W.outcome && W.t < tMax) {
     step(W);
-    if (frames && Math.round(W.t / W.dt) % 2 === 0) fr.push({ t: W.t, P: Object.fromEntries(Object.values(W.P).map(q => [q.id, [q.p[0], q.p[1], q.hip]])), ball: W.ball.state === 'air' ? flightPos(W.ball.flight, W.t) : W.ball.state === 'ground' ? W.ball.pos : null, onY: W.onY });
+    if (frames && Math.round(W.t / W.dt) % 2 === 0) fr.push({ t: W.t, P: Object.fromEntries(Object.values(W.P).map(q => [q.id, [q.p[0], q.p[1], q.hip, q.dive ? 'dive' : q.ddive ? 'dive' : q.down != null ? 'down' : '', q.dive ? Math.atan2(q.dive.dir[1], q.dive.dir[0]) : q.ddive ? Math.atan2(q.ddive.dir[1], q.ddive.dir[0]) : (q.mem.lieDir ?? q.hip)]])), ball: W.ball.state === 'air' ? flightPos(W.ball.flight, W.t) : W.ball.state === 'ground' ? W.ball.pos : null, onY: W.onY });
   }
   if (!W.outcome) W.outcome = { k: 'time', t: W.t };
   W.frames = fr;

@@ -107,3 +107,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - Cost: miss, 1.8 s on the ground then up from standing; touch, 1.0 s on the ground.
 - Frequency over 420 drill runs: 12 dives (9 touches, 3 misses). Old-grade matches 44/100 (was 43).
 - Lab narrates "Their X dives at Y" and "misses the dive and is on the ground".
+
+## 2026-12-15 — Lab draws dives
+- Frames record each player's state ('dive' or 'down') and dive direction.
+- The lab draws a diving player (ours for the line, theirs for a touch) stretched out along the dive with arms ahead, and a defender on the ground after his dive faded with a dashed outline.

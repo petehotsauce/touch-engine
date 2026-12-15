@@ -65,7 +65,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
     <h2 id="dname"></h2><p class="what" id="dwhat"></p>
     <div class="result" id="res" hidden></div>
     <ol class="log" id="log"></ol>
-    <p class="foot">Orange: us, running towards the try line at the top. Yellow line: their onside line. Slate: them; hollow while offside. The tick on each player shows which way his hips face.</p>
+    <p class="foot">Orange: us, running towards the try line at the top. Yellow line: their onside line. Slate: them; hollow while offside. The tick on each player shows which way his hips face. A player stretched out with arms ahead is diving; a faded, dashed one is on the ground after a missed or completed dive.</p>
   </aside>
 </main>
 
@@ -205,8 +205,20 @@ function draw() {
   ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `600 ${Math.max(10, m * 0.9)}px Barlow, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
   for (const [y, t] of [[0, 'Try line'], [7, '7 m'], [25, '10 m'], [35, 'Halfway'], [45, '10 m'], [63, '7 m'], [70, 'Our try line']]) if (y > Y0 && y < Y1) ctx.fillText(t, sx(0.6), sy(y) - 2);
   ctx.strokeStyle = '#ffd400'; line(0, f.onY, 50, f.onY, 2);
-  for (const [id, [x, y, hip]] of Object.entries(f.P)) {
+  for (const [id, [x, y, hip, st, ddir]] of Object.entries(f.P)) {
     const us = W.P[id].team === 'A', r = Math.max(7, m * 0.55), cx = sx(x), cy = sy(y);
+    // Diving (E-DIVE-01 for us, E-DIVE-02 for them): stretched out along the dive, arms reaching ahead.
+    // On the ground after a defender's dive: lying flat, faded, out of the game until he is up.
+    if (st === 'dive' || st === 'down') {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ddir);
+      ctx.globalAlpha = st === 'down' ? 0.55 : 1;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 1.9, r * 0.75, 0, 0, 7);
+      ctx.fillStyle = us ? '#ff6a13' : '#13233a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.setLineDash(st === 'down' ? [4, 3] : []); ctx.stroke(); ctx.setLineDash([]);
+      if (st === 'dive') { ctx.beginPath(); ctx.moveTo(r * 1.9, -r * 0.45); ctx.lineTo(r * 2.9, -r * 0.3); ctx.moveTo(r * 1.9, r * 0.45); ctx.lineTo(r * 2.9, r * 0.3); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); }
+      ctx.restore(); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(11, r * 0.95)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(id.replace(/^d/, ''), cx, cy + 0.5);
+      continue;
+    }
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
     ctx.fillStyle = us ? '#ff6a13' : '#13233a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx + Math.cos(hip) * r, cy + Math.sin(hip) * r); ctx.lineTo(cx + Math.cos(hip) * r * 2, cy + Math.sin(hip) * r * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
