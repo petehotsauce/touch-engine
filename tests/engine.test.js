@@ -75,15 +75,16 @@ const driveGain = async system => {
   const { driveSet } = await import('../engine/scenarios.js');
   let g = 0; for (let s = 1; s <= 5; s++) { const W = runScenario(sd => driveSet(sd, { system }), s, 40); const t = W.events.filter(e => e.k === 'touch'); g += W.outcome.k === 'try' ? 63 : 63 - (t.length ? t[t.length - 1].y : 63); } return g / 5;
 };
-test('B-ARROWS-01 / D-WAVE-01: a good drive beats the wave > 75% and is within 12 m by the fourth touch > 90% (Pete)', async () => {
+test('D-WAVE-01 / B-WEAVE-01 / B-DRIVE4-01: the wave (point defence) holds a weave for six phases; arrows beats it (Pete, 15 Dec 2026)', async () => {
   const { driveSet } = await import('../engine/scenarios.js');
-  let tries = 0, near = 0;
+  let held = 0, early = 0, arrows = 0;
   for (let s = 1; s <= 16; s++) {
-    const W = runScenario(sd => driveSet(sd, { system: 'wave' }), s, 40), t = W.events.filter(e => e.k === 'touch');
-    if (W.outcome.k === 'try') tries++;
-    if (t.slice(0, 4).some(e => e.y <= 12) || (W.outcome.k === 'try' && (!t[4] || W.outcome.t < t[4].t))) near++;
+    const W = runScenario(sd => driveSet(sd, { system: 'wave', play: 'weave' }), s, 60);
+    if (W.outcome.k !== 'try') held++; else if (W.touches < 3) early++;
+    if (runScenario(sd => driveSet(sd, { system: 'wave', play: 'four' }), s, 60).outcome.k === 'try') arrows++;
   }
-  assert.ok(tries / 16 > 0.75 && near / 16 > 0.9, `${tries} tries, ${near} within 12 m by touch 4, of 16`);
+  // Jon: point defence is for teams that aren't driving; against a drive you piston.
+  assert.ok(held >= 4 && early <= 2 && arrows >= 12, `weave: held six phases in ${held}, broke before the third touch in ${early}; arrows scored in ${arrows} of 16`);
 });
 const perTouch = async system => {
   const { driveSet } = await import('../engine/scenarios.js');
@@ -120,12 +121,18 @@ test('C-ATT-3V2-01: width makes the 3 on 2 safer: passes are faster than people'
     `closest defender to the receiver: ${narrow.toFixed(1)} m at 4 m apart, ${wide.toFixed(1)} m at 10 m apart`);
 });
 
-test('D-WAVE-01: the wave gives more than the piston, and the middles make the touches', async () => {
-  const { driveSet } = await import('../engine/scenarios.js');
-  let links = 0;
-  for (let s = 1; s <= 16; s++) links += runScenario(sd => driveSet(sd, { system: 'wave' }), s, 40).events.filter(e => e.k === 'touch' && /^d[LR]L$/.test(e.by)).length;
+test('D-WAVE-01: the wave gives more than the piston, and the man opposite the ball makes the touch', async () => {
+  const { driveSet } = await import('../engine/scenarios.js'), { run } = await import('../engine/world.js');
+  let n = 0, opp = 0;
+  for (let s = 1; s <= 8; s++) {
+    const W = run(driveSet(s, { system: 'wave', play: 'weave' }), 60, { frames: true });
+    for (const e of W.events.filter(e => e.k === 'touch')) {
+      const f = W.frames.reduce((a, b) => Math.abs(b.t - e.t) < Math.abs(a.t - e.t) ? b : a), near = Object.keys(f.P).filter(k => k[0] === 'd').sort((a, b) => Math.abs(f.P[a][0] - e.x) - Math.abs(f.P[b][0] - e.x)).slice(0, 2);
+      n++; if (near.includes(e.by)) opp++;
+    }
+  }
   const w = await perTouch('wave'), p = await perTouch('piston');
-  assert.ok(links === 0 && w.m > p.m + 1, `wave ${w.m.toFixed(1)}, piston ${p.m.toFixed(1)} m a touch; ${links} touches by links`);
+  assert.ok(opp / n >= 0.85 && w.m > p.m + 1, `wave ${w.m.toFixed(1)}, piston ${p.m.toFixed(1)} m a touch; ${opp} of ${n} touches by one of the two men across from the ball`);
 });
 test('C-DUMP-01: the piston makes square touches (Pete)', { todo: 'since passes are placed into the runner\'s line (E-PASS-04) the second touch is square in 2 of 16 runs (was 13); piston to retune' }, async () => {
   const { driveSet } = await import('../engine/scenarios.js');
