@@ -140,7 +140,7 @@ export const makePlay = (seed, { system, y, play }) => (F33[play] ? play33 : PLA
 
 /** Tap-off moves (B-TAXI-01): a tap at about y m out (halfway is 35), the defence 10 m back in the given system.
  *  Taxi on the right starts LW, LL, RL, LM, RM, RW (Jon: different starting spots, so they arrive in position). */
-export const tapOff = (seed = 1, { system = 'wave', y = 35, play = 'taxi' } = {}) => {
+export const tapOff = (seed = 1, { system = 'wave', y = 35, play = 'taxi', finish = 'short' } = {}) => {
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
   const std = { LW: 5, LL: 13, LM: 21, RM: 29, RL: 37, RW: 45 };
   // Taxi on the right: LW, LL, RL, LM, RM, RW. FUBAR from a tap (Pete, 15 Dec 2026): the usual order, RM taps and drives
@@ -149,9 +149,11 @@ export const tapOff = (seed = 1, { system = 'wave', y = 35, play = 'taxi' } = {}
   const at = { LW: [5, 2], LL: [13, 2], LM: [21, 3], RM: [29, 0], RL: [37, 2], RW: [45, 2] };
   const brain = { taxi, fubar }[play] || taxi, carrier = 'RM';
   let pos = Object.fromEntries(Object.keys(std).map((id, i) => ['d' + id, [std[id] - Math.sign(std[id] - 25) * 1.5 + j(i + 20), y - 10]]));
-  return createWorld({ seed, onY: y - 10, ball: carrier, players: [
+  const W = createWorld({ seed, onY: y - 10, ball: carrier, players: [
     ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], lane: x, brain })),
     ...Object.keys(std).map(id => ({ id: 'd' + id, team: 'D', p: pos['d' + id], brain: SYSTEMS[system].make() })),
   ] });
+  W.finish = finish; // Taxi: the line move it finishes on (Pete, 15 Dec 2026)
+  return W;
 };
 

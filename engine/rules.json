@@ -132,6 +132,19 @@
    "swerve_deg_s": 220
   }
  },
+ "C-ATT-LINKWIDTH-01": {
+  "tier": "coaching",
+  "title": "Links direct the 32 platform by holding width",
+  "status": "in-new-engine",
+  "settings": {
+   "on": true,
+   "width_m": 10,
+   "drag_width_m": 8,
+   "depth_m": 1.5,
+   "short_m": 4,
+   "in_m": 4
+  }
+ },
  "C-ATT-LONGPASS-01": {
   "title": "Long passes against a chasing line",
   "settings": {

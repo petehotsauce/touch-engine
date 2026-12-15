@@ -5,7 +5,7 @@
 //    to the wrapper, who runs back the other way into the other 32 channel and the line attack starts from there.
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
-import { readAndPlay, support, sweepArc, takeOff, dumperClear, quickHalf, quickPick, quickPop } from './read.js';
+import { readAndPlay, support, sweepArc, takeOff, dumperClear, quickHalf, quickPick, quickPop, kickOut } from './read.js';
 import { play32Long, play32Short } from './plays.js';
 
 const CN = () => (R['C-ATT-CONNECT-01'] && R['C-ATT-CONNECT-01'].settings) || {};
@@ -22,6 +22,7 @@ export function connectedPace(W, me, support, { drawing = false } = {}) {
   return worst <= 0 ? PHY.vmax : Math.max(floor, PHY.vmax - (C.slow_per_m ?? 1.5) * worst);
 }
 const SPP = () => (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
+const LKW = () => (R['C-ATT-LINKWIDTH-01'] && R['C-ATT-LINKWIDTH-01'].settings) || {};
 const SH = () => (R['C-ATT-SHOOTER-01'] && R['C-ATT-SHOOTER-01'].settings) || {};
 /**
  * C-ATT-SHOOTER-01 (Pete, 15 Dec 2026): read the shooters, not the retreaters. After a ruck the defenders who were up
@@ -49,6 +50,8 @@ export function dragRun(W, me, opp, side, S = {}) {
   if (me.mem.dragOpp !== opp.id) { me.mem.dragOpp = opp.id; me.mem.dragT = W.t; me.mem.dragX = me.p[0] + side * (S.drag_m ?? C.drag_m ?? 6); W.log('read', { who: me.id, why: `drags their ${opp.id.slice(1)} across his face` }); }
   const clear = !W.D.some(d => { const q = W.P[d]; return q.p[1] < me.p[1] && q.p[1] > me.p[1] - (C.clear_m ?? 6) && Math.abs(q.p[0] - me.p[0]) < 2.5; });
   if (clear) return runAt(me, me.p[0] + side * 1, me.p[1] - 6, PHY.vmax); // he let him go: straight through
+  // A link holding his width is the target to drag towards (C-ATT-LINKWIDTH-01): he drags until he is short_m from him.
+  if (S.toward) me.mem.dragX = S.toward.p[0] - side * (LKW().short_m ?? 4);
   const done = (me.p[0] - me.mem.dragX) * side > -0.8 || W.t - me.mem.dragT > (C.drag_s ?? 1.4);
   if (done) { const n = W.D.map(d => W.P[d]).filter(q => q.p[1] < me.p[1] + 1).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0] || opp; return runAt(me, n.p[0], n.p[1], C.into_ms ?? 4); } // dragged: takes the touch
   return runAt(me, me.mem.dragX, Math.min(me.p[1] - 0.5, opp.p[1] + (C.front_m ?? 1.8)), C.pace_ms ?? 6.5); // across his face, in front of him
@@ -211,8 +214,8 @@ export function taxi(W, me) {
       if (id === 'RL') { const tx = car.p[0] - (S.wrap_in_m ?? 2), ty = car.p[1] + (S.wrap_in_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; } // wraps to his inside
       // The left side drifts in with the ball (Pete, 15 Dec 2026: LL was stuck in his zone): LL keeps his width off the
       // ball, not off the touchline, so he can get to half for the left 32; LW stays outside him.
-      if (id === 'LL') return to(me, Math.max(me.lane ?? 0, car.p[0] - (S.ll_drift_m ?? 9)), car.p[1] + (S.ll_depth_m ?? 3), PHY.vmax, 2);
-      if (id === 'LW') return to(me, Math.max(me.lane ?? 0, car.p[0] - (S.ll_drift_m ?? 9) - (S.lw_out_m ?? 7)), car.p[1] + 4, PHY.vmax, 2);
+      if (id === 'LL') return to(me, Math.max(me.lane ?? 0, car.p[0] - (LKW().width_m ?? 10)), car.p[1] + (S.ll_depth_m ?? 3), PHY.vmax, 2);
+      if (id === 'LW') return to(me, Math.max(me.lane ?? 0, car.p[0] - (LKW().width_m ?? 10) - (S.lw_out_m ?? 7)), car.p[1] + 4, PHY.vmax, 2);
       return to(me, me.lane ?? me.p[0], car.p[1] + 3, 6, 1);
     }
     return play32Short(W, me);
@@ -224,7 +227,7 @@ export function taxi(W, me) {
     if (id === 'RM' && (ground || (W.half === 'RM' && W.ball.who === 'RM' && me.mem.popped !== W.ruck.n))) { const w = ruckHalf(W, me, 'RL'); if (w.pass) me.mem.popped = W.ruck.n; return w; }
     if (id === 'LM' && W.ball.who !== 'LM') { const sx = Math.max(P.dRL.p[0] + (S.split_outside_m ?? 3), m[0] + (S.split_mark_m ?? 5)); if (ground && W.t < W.ruck.rollAt) return dumperClear(W, me, [sx, m[1] + 1.5]); return to(me, sx, (car ? car.p[1] : m[1]) + 1.5, PHY.vmax, 3); }
     if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'RM') && !me.mem.fedWrap) return strikeAt(W, me, [bx - (S.arc_side_m ?? 2.5), by + (S.arc_depth_m ?? 2.5)], [bx - 0.5, by + 0.5], [g[0] + 2, g[1] - 1], S, 'RM');
-    if (id === 'LL' && !(car && car.id === 'LL') && !inAir(W, 'LL') && !(car && car.id === 'RM' && P.RL.mem.fedWrap)) return to(me, (car ? car.p[0] : bx) - (S.ll_side_m ?? 6), (car ? car.p[1] : by) + (S.ll_depth_m ?? 3), PHY.vmax, 3);
+    if (id === 'LL' && !(car && car.id === 'LL') && !inAir(W, 'LL') && !(car && car.id === 'RM' && P.RL.mem.fedWrap)) return to(me, (car ? car.p[0] : bx) - (LKW().width_m ?? 10), (car ? car.p[1] : by) + (S.ll_depth_m ?? 3), PHY.vmax, 3);
     if (car && car.id === 'RL') {
       const dLL = P.dLL;
       if (id === 'RL') {
@@ -246,7 +249,7 @@ export function taxi(W, me) {
     if (car && car.id === 'RM' && P.RL.mem.fedWrap) {
       // RM drags it hard, beating their left middle on his outside, and takes the touch there: a strong 32 platform on the left.
       // The drag (C-ATT-DRAG-01): across the face of their left middle toward LL, taking him wide, then the touch on him.
-      if (id === 'RM') { const d = dragRun(W, me, P.dLM, -1, S); if (d) return d; return readAndPlay(W, me, { options: ['RL'], attackFirst: true }); }
+      if (id === 'RM') { const d = dragRun(W, me, P.dLM, -1, { ...S, toward: P.LL }); if (d) return d; return readAndPlay(W, me, { options: ['RL'], attackFirst: true }); }
       // A set play (Pete, 15 Dec 2026): everyone knows the drag ends in a touch and a 32 Short on the left. LL reads the
       // trigger (the touch is imminent) and gets to half on RM's heels; until then he holds his width. RL doesn't
       // overrun: he sits infield and deep, ready to strike on the short line.
@@ -256,7 +259,13 @@ export function taxi(W, me) {
       // LL on RM's outside shoulder (Pete, 15 Dec 2026), not infield: he is a live option outside, so their LL has to stay
       // honest and go wide with him, which gives RM more room outside their left middle and a stronger 32 platform. From
       // there he is a step from the ball when the touch comes, so he is half.
-      if (id === 'LL') { if (soon && !me.mem.toHalf) { me.mem.toHalf = true; W.log('read', { who: id, why: 'on his outside shoulder: keeps their LL honest, half at the touch' }); } if (near < (S.plant_m ?? 3)) return to(me, car.p[0] - inf * 0.8, car.p[1] + 1.2, PHY.vmax, 3); /* the touch is on: he checks his run and plants behind the ball, not carried on across */ const tx = car.p[0] - inf * (S.ll_shoulder_m ?? 2.5), ty = car.p[1] + (S.ll_shoulder_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; }
+      // LL holds his width (C-ATT-LINKWIDTH-01): he is the target RM drags towards, and his width keeps their LL out; he
+      // comes in to half only when the touch is on (a defender within in_m of RM), and he knows the 32 is coming his way.
+      if (id === 'LL') {
+        if (near < (LKW().in_m ?? 4) && !me.mem.toHalf) { me.mem.toHalf = true; W.log('read', { who: id, why: 'the touch is on: in to half for the 32' }); }
+        if (me.mem.toHalf) return to(me, car.p[0] - inf * 0.8, car.p[1] + 1.2, PHY.vmax, 3);
+        return to(me, car.p[0] - inf * (LKW().drag_width_m ?? 8), car.p[1] + (LKW().depth_m ?? 1.5), PHY.vmax, 2);
+      }
       if (id === 'RL') return to(me, car.p[0] + inf * (S.r3_side_m ?? 2.5), car.p[1] + (S.r3_wait_m ?? 4), PHY.vmax, 3);
       return support(W, me, car);
     }
@@ -287,6 +296,29 @@ export function taxi(W, me) {
     if (car && car.id === 'RM' && W.ball.who === 'RM') {
       if (id === 'LL') return to(me, m[0], m[1] + 0.6, PHY.vmax, 4);
       if (id === 'RL') return to(me, m[0] + inf * (S.r3_side_m ?? 2.5), m[1] + (S.r3_depth_m ?? 2.5) + 1, PHY.vmax, 3);
+    }
+    // The finish (Pete, 15 Dec 2026): ending on a 32 lets us go into any 32 move; picked beforehand. 'long': the 32 Long
+    // back across: RL runs a hard short line at the ruck, then bounces out into the 32 channel on the other side (their
+    // right middle and right link) as LL lifts it, and LL throws the long ball; LM and RW wide outside him for a 3 on 2.
+    if ((W.finish ?? 'short') === 'long') {
+      const ch = () => [(P.dRM.p[0] + P.dRL.p[0]) / 2, Math.max(P.dRM.p[1], P.dRL.p[1]) + (S.long_front_m ?? 1)];
+      const rl = P.RL, rlGo = rl.mem.longGo;
+      if (id === 'LL' && (ground || (W.half === 'LL' && W.ball.who === 'LL' && me.mem.popped !== W.ruck.n))) {
+        if (ground) return quickPick(W, me);
+        if (rlGo && len(rl.p[0] - me.p[0], rl.p[1] - me.p[1]) < (S.long_range_m ?? 12) && rl.p[1] >= me.p[1] - 0.3) { me.mem.popped = W.ruck.n; W.log('read', { who: id, why: 'the long ball to RL bouncing out' }); return { vx: 0, vy: -1, pass: 'RL' }; }
+        return { vx: 0, vy: -0.5 };
+      }
+      if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'LL')) {
+        // The hard short line at the ruck until LL has it, then the bounce out (the trigger for the long ball).
+        if (W.ball.who === 'LL' && W.half === 'LL') { rl.mem.longGo = true; return kickOut(W, me, ch(), { swerve: true, plant: true }); }
+        return to(me, m[0] + inf * 1.5, m[1] + 2, S.long_set_ms ?? 5, 3);
+      }
+      if ((id === 'LM' || id === 'RW') && !(car && car.id === id)) { const k = id === 'LM' ? 1 : 2, c0 = ch(); return to(me, Math.min(48, c0[0] + inf * (S.long_gap_m ?? 4.5) * k), (car ? car.p[1] : m[1]) + 2 + k, PHY.vmax, 2); }
+      if (car && car.id === 'RL') {
+        if (id === 'RL') return readAndPlay(W, me, { options: ['LM', 'RW', 'LL'], prefer: () => { const c0 = ch(); return [c0[0], c0[1] - 2]; }, attackFirst: true });
+        if (id === 'LL') return { vx: clamp((m[0] + inf * (S.half_gap_m ?? 1.5) - me.p[0]) * 2, -PHY.vmax, PHY.vmax), vy: -(S.decoy_ms ?? 6) }; // the half attacks the gap beside the ruck: a decoy
+        return support(W, me, car);
+      }
     }
     if (id === 'LL' && (ground || (W.half === 'LL' && W.ball.who === 'LL' && me.mem.popped !== W.ruck.n))) { const w = ruckHalf(W, me, 'RL'); if (w.pass) me.mem.popped = W.ruck.n; return w; }
     if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'LL')) return strikeAt(W, me, [bx + inf * (S.r3_side_m ?? 2.5), by + (S.r3_depth_m ?? 2.5)], [bx + inf * 0.3, by + 0.3], heels(), S, 'LL'); // as any 32 Short: behind the toucher, on towards the heels of their link
