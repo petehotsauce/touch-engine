@@ -168,3 +168,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - B-32-SHORT-01: the half holds the ball on the move (0.5 m/s) until the runner is almost level (1.5 m deep, 3.5 m across; at most 1.2 s), then pops it up into his path. That puts him right behind the runner as he catches, so he wraps at once, and wider (3 m outside, wrap_side_m). No float (half_float off). The runner waits 4 m wide and 4 m deep (was 5 and 5) and times his strike to arrive just after the pick-up.
 - Effect: 32 Short vs Corner–shut 11, Corner–hold 4, Man on 12, Press 6, Squeeze 10 (of 16).
 - Lab publishing: the engine copy carries its rules as rules.js (a JS module) instead of a JSON import with import attributes, which some in-app browsers don't support (Pete: worked in Chrome, not in the Claude app).
+
+## 2026-12-15 — ML as a 32 Short one position infield (trial)
+- B-33-01, ML: the link strikes on the 32 Short diagonal at the heels of their other middle; the half pops as he arrives level and wraps 3 m outside; the dumper splits outside their other middle and sits deep; 32 Short-style reads.
+- Effect (16 runs): ML vs Man on 14 (was 3), Corner–shut 5 (8), Corner–hold 3 (6), Press 3 (2), Squeeze 3 (5).

@@ -9,6 +9,8 @@ import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWid
 
 const S = (R['B-33-01'] && R['B-33-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
+/** Time to cover d metres from speed v0, accelerating at a0 to vmax (E-PHYS-01). */
+function runTime(d, v0 = 0) { let t = 0, x = 0, v = v0; while (x < d && t < 10) { v = Math.min(PHY.vmax, v + PHY.a0 * (1 - v / PHY.vmax) * 0.02); x += v * 0.02; t += 0.02; } return t; }
 const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
 const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * sp, vy: dy / d * sp }; };
 const gapHeels = (a, b, behind = 2.5) => [(a.p[0] + b.p[0]) / 2, Math.min(a.p[1], b.p[1]) - behind];
@@ -84,6 +86,39 @@ export function make33(play) {
       case 'ml': case 'ml-passive': {
         // LL comes in from the short side as ball player onto the half's pop and attacks the toucher.
         const side = 1;
+        // ML as a 32 Short one position infield (Pete, 15 Dec 2026): LL is the runner, on the same diagonal strike,
+        // punching through at the heels of the defender outside their toucher (their other middle); the half pops to
+        // him as he arrives level and wraps round him; the dumper splits outside that defender, deep enough for a pass.
+        if (play === 'ml') {
+          const dIn = P.dLL, heels = () => [om.p[0] - (S.ml_heels_inside_m ?? 0.8), om.p[1] - (S.ml_heels_behind_m ?? 2.5)];
+          const runTo = (mm, [x, y]) => { const dx = x - mm.p[0], dy = y - mm.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
+          if (ground && id === dumper) return to(me, m[0], m[1] + (DUMP.behind_m ?? 0.3), 3, 4);
+          // The runner: waits wide and deep on the short side, then strikes flat out on a straight diagonal through the
+          // catch point just inside the ball, timed to arrive just after the pick-up.
+          if (id === 'LL' && !(car && car.id === 'LL') && !(W.ball.state === 'air' && W.ball.flight.to === 'LL')) {
+            const cbx = bx - (S.ml_catch_inside_m ?? 0.5), cby = by + 0.5, wx = bx - (S.ml_runner_side_m ?? 4), wy = by + (S.ml_strike_depth_m ?? 4);
+            const tArr = Math.max(W.ruck.rollAt, W.t) + (S.ml_pop_lead_s ?? 0.25);
+            const go = me.mem.struck || tArr - W.t <= runTime(len(cbx - me.p[0], cby - me.p[1]), len(me.v[0], me.v[1]));
+            if (!go) return to(me, wx, wy, PHY.vmax, 2);
+            if (!me.mem.struck) { me.mem.struck = true; me.mem.strikeAt = [cbx, cby]; }
+            return runTo(me, me.mem.strikeAt[1] < me.p[1] - 0.5 ? me.mem.strikeAt : heels());
+          }
+          // The half: holds it on the move until the runner is almost level, then pops; then wraps round him, wider.
+          if (W.half === id && W.ball.who === id) {
+            if (me.mem.stepT == null) me.mem.stepT = W.t;
+            const r = P.LL, near = r.p[1] - me.p[1] <= 1.5 && Math.abs(r.p[0] - me.p[0]) <= 3.5;
+            if (!near && W.t - me.mem.stepT < 1.2) return { vx: 0, vy: -0.5, face: -Math.PI / 2 };
+            me.mem.wrapGo = true; me.mem.wrapSide = Math.sign(r.v[0]) || 1;
+            return { vx: 0, vy: -0.5, pass: 'LL' };
+          }
+          if (car && car.id === 'LL') {
+            if (id === 'LL') return readAndPlay(W, me, { options: [half, dumper, 'RL', 'LW'], optionsBy: { [dIn.id]: [half, dumper], [om.id]: [dumper, 'RL', half] }, prefer: heels, arc: (W2, m2) => m2.p[1] >= om.p[1] + 0.5 ? runTo(m2, heels()) : null });
+            if (id === half) { const ws = me.mem.wrapSide ?? 1, wx = car.p[0] + ws * (S.ml_wrap_side_m ?? 3); if (Math.abs(me.p[0] - wx) < 1.5 && me.p[1] > car.p[1]) me.mem.wrapped = true; if (me.mem.wrapped) return support(W, me, car, [ws * (S.ml_wrap_side_m ?? 3), 1.5]); return to(me, wx, Math.max(car.p[1] + 1.5, me.p[1] - 0.5), PHY.vmax, 3); }
+            if (id === dumper) { const tx = Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3); if (!me.mem.split && Math.abs(me.p[0] - tx) > 1.5) { const w = to(me, tx, car.p[1] + 1.5); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; } me.mem.split = true; const dx = Math.max(3.5, me.p[0] - car.p[0]); return support(W, me, car, [dx, Math.max(3, passDepth(car, dx) + 1)]); }
+            return outside(W, me, car, side);
+          }
+          if (id === dumper && !car) { const tx = Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3), w = to(me, tx, m[1] + 1); return { vx: w.vx, vy: Math.min(w.vy, 0), face: -Math.PI / 2 }; }
+        }
         if (id === dumper && (ground || W.ball.who === half || (W.ball.state === 'air' && W.ball.flight.to === 'LL'))) {
           if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4);
           // ML: the dumper splits laterally to the open side into the middle-link hole; passive: he loops deep round the back.
