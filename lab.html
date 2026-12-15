@@ -54,19 +54,19 @@ ol.log b{font-variant-numeric:tabular-nums;font-weight:600}
 .tring{position:absolute;top:8px;right:8px;z-index:2;display:flex;align-items:center;gap:6px;background:rgba(11,22,38,.85);color:#fff;padding:4px 10px 4px 4px;font:700 11px/1.05 Barlow,sans-serif;text-transform:uppercase}
 .tring svg{width:40px;height:40px}.tring b{position:absolute;left:4px;width:40px;text-align:center;font:900 italic 18px/40px "Barlow Condensed",sans-serif}
 .tvcap{position:absolute;left:0;bottom:3%;max-width:min(90%,480px);z-index:2;display:flex;flex-direction:column;align-items:flex-start}.tvcap[hidden]{display:none}
-.tvtop{display:flex}#tvt{background:var(--orange);color:#0b1626;font:900 italic 20px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;padding:6px 14px 6px 10px}
+.tvtop{display:flex}.tvt{background:var(--orange);color:#0b1626;font:900 italic 20px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;padding:6px 14px 6px 10px}
 .tvtop button,.tvnav button{border:0;background:#0b1626;color:#fff;font:700 13px Barlow,sans-serif;padding:0 12px;min-height:32px;cursor:pointer}
 .tvcap p{margin:0;background:rgba(11,22,38,.92);color:#fff;padding:8px 12px;font-size:15px;line-height:1.4}.tvnav{display:flex;gap:2px}
 .bigplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,212,0,.92);cursor:pointer;z-index:2;display:grid;place-items:center}
 .bigplay svg{width:34px;height:34px;fill:#0b1626;margin-left:4px}.bigplay[hidden]{display:none}
 .tl{position:relative;flex:1 1 180px;min-width:120px;display:flex;align-items:center}.tl input{width:100%;accent-color:var(--orange)}
 .ticks{position:absolute;left:8px;right:8px;top:50%;height:12px;margin-top:6px;pointer-events:none}.ticks i{position:absolute;width:2px;height:8px;background:var(--mute)}.ticks i.t{background:var(--orange);height:12px}
-.ctl #restart{font-size:22px;min-width:44px;padding:0}
+.ctl .rst{font-size:22px;min-width:44px;padding:0}
 .key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--mute)}.key span{display:flex;align-items:center;gap:6px}.key i{display:inline-block;width:14px;height:14px;border-radius:50%}
 .kus{background:#ff6a13;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.kthem{background:#13233a;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.koff{border:2px solid #13233a;background:transparent}.ktch{border:3px solid #ffd400}.kball{background:#fff;border:1px solid #111;width:12px!important;height:9px!important}.ktele{border-radius:0!important;height:4px!important;width:18px!important;background:#ffd400}
 .phead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.info{flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:italic 700 16px Georgia,serif;cursor:pointer}
 .seedl{gap:8px}.seedl select{font:600 15px Barlow,sans-serif;min-height:36px;padding:0 8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
-#pbBox{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}#pbBox .pkl{grid-column:1/-1}
+.pbbox{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}.pbbox .pkl{grid-column:1/-1}
 
 .more{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:10px}.morehd{margin:0;font:800 italic 16px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--mute);letter-spacing:.04em}
 .gp{display:grid;gap:6px}.gp[hidden]{display:none}.gp label{display:flex;gap:8px;align-items:center;font-size:16px;min-height:40px;cursor:pointer}.gp input{width:20px;height:20px;accent-color:var(--orange)}
@@ -101,18 +101,18 @@ button:focus-visible,select:focus-visible,.ptog input:focus-visible{outline:3px 
       <div class="bug" id="bug"><div class="brow batt"><span class="bl" id="bugAl">Att</span><span class="bt" id="bugA"></span></div><button type="button" class="brow bdef" id="bugD" title="Change the other side"><span class="bl" id="bugDl">Def</span><span class="bt" id="bugDt"></span><span class="bv" aria-hidden="true">▾</span></button>
         <div class="bugmm" id="bugmm" role="group" aria-label="Strong or weak against"><button type="button" data-mm="s" aria-pressed="false">Strong against</button><button type="button" data-mm="w" aria-pressed="false">Weak against</button></div></div>
       <div class="tring" id="tring" title="Touches made in this set"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="5"/><circle id="tarc" cx="22" cy="22" r="18" fill="none" stroke="#ff6a13" stroke-width="5" stroke-dasharray="0 200" transform="rotate(-90 22 22)"/></svg><b id="tn">0</b><span>Touch<br>of 6</span></div>
-      <div class="tvcap" id="tvcap" hidden><div class="tvtop"><span id="tvt"></span><button type="button" id="tvhide">Hide</button></div><p id="tvx"></p><div class="tvnav"><button type="button" id="tvback">Back</button><button type="button" id="tvnext">Next</button></div></div>
+      <div class="tvcap" id="tvcap" hidden><div class="tvtop"><span class="tvt" id="tvt"></span><button type="button" id="tvhide">Hide</button></div><p id="tvx"></p><div class="tvnav"><button type="button" id="tvback">Back</button><button type="button" id="tvnext">Next</button></div></div>
       <button type="button" class="bigplay" id="bigplay" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg></button>
     </div>
     <div class="ctl">
-      <button id="restart" type="button" aria-label="Restart" title="Restart">⟲</button><button class="go" id="go" type="button">Play</button>
+      <button class="rst" id="restart" type="button" aria-label="Restart" title="Restart">⟲</button><button class="go" id="go" type="button">Play</button>
       <span class="tl"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline"><span class="ticks" id="ticks" aria-hidden="true"></span></span>
       <span class="clock" id="clock">0.0 s</span><button type="button" id="spdb" title="Playback speed">1×</button><button type="button" id="cnb" aria-pressed="false" title="Play with the coaching notes on the pitch">Notes</button>
     </div>
     <div class="key"><span><i class="kus"></i><b id="kUs">Dutch Lions</b></span><span><i class="kthem"></i><b id="kThem">Opposition</b></span><span><i class="koff"></i>Offside, getting back</span><span><i class="ktch"></i>Toucher</span><span><i class="kball"></i>Ball</span><span><i class="ktele"></i>Key runs</span></div>
     <div class="more" id="moreBox"><h3 class="morehd">More options</h3><div id="moreSlot"></div>
       <div class="gp" id="gpBox" hidden><span class="pkl">Gameplay</span><label><input type="checkbox" id="antC"> Their defence expects the punish (conditioned)</label></div>
-      <div class="gp" id="pbBox"><span class="pkl">Playback</span>
+      <div class="gp pbbox" id="pbBox"><span class="pkl">Playback</span>
         <label><input type="checkbox" id="oZoom" checked> Close-up</label><label><input type="checkbox" id="oChan" checked> Channels</label><label><input type="checkbox" id="oMirror"> Mirror side</label>
         <label><input type="checkbox" id="oFov" checked> Field of view</label><label><input type="checkbox" id="oFreeze" checked> Freeze on touch</label><label><input type="checkbox" id="oTele" checked> Telestrator (key runs)</label>
         <label><input type="checkbox" id="oTrail" checked> Trails</label><label><input type="checkbox" id="oCap"> Coaching notes on the pitch</label>
