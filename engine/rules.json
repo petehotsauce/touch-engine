@@ -210,6 +210,15 @@
    "keep_m": 0.75
   }
  },
+ "C-ATT-SPLIT-01": {
+  "tier": "coaching",
+  "title": "The splitting dumper takes it flat",
+  "status": "in-new-engine",
+  "settings": {
+   "on": true,
+   "level_m": -0.2
+  }
+ },
  "C-ATT-SQUARE-01": {
   "title": "Square up to finish the overlap",
   "settings": {
@@ -274,6 +283,20 @@
   "settings": {
    "outside_m": 1.5,
    "level_m": 4
+  }
+ },
+ "C-ATT-WING-01": {
+  "tier": "coaching",
+  "title": "The winger keeps the width (line attack)",
+  "status": "in-new-engine",
+  "settings": {
+   "on": true,
+   "outside_m": 1,
+   "k": 3,
+   "max_ms": 6,
+   "except": [
+    "screen"
+   ]
   }
  },
  "C-ATT-ZONE-01": {

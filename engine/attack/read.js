@@ -121,6 +121,9 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
   const d = W.P[id], ax = a.p[0] - me.p[0], ay = a.p[1] - me.p[1], L2 = ax * ax + ay * ay || 1;
   // Where he is now and where he will be half-way through a pass (lane_look_s), on his present course.
   return [0, RD.lane_look_s ?? 0.5].every(t => { const qx = d.p[0] + d.v[0] * t, qy = d.p[1] + d.v[1] * t, u = Math.max(0, Math.min(1, ((qx - me.p[0]) * ax + (qy - me.p[1]) * ay) / L2));
+    // C-ATT-SPLIT-01: the flat ball to a splitting dumper leaves at once; a defender closing on the carrier's hands
+    // (the near end of the lane) is touching him, not cutting the pass.
+    if (a.id && behindFor(W, a) < 0 && u < (SPL().near_u ?? 0.3)) return true;
     return len(me.p[0] + ax * u - qx, me.p[1] + ay * u - qy) > (RD.lane_m ?? 1.5); });
 });
 
@@ -283,6 +286,18 @@ export function squareUp(W, me) {
   return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
 }
 
+
+/**
+ * C-ATT-SPLIT-01 (Pete, 15 Dec 2026): a man who has just dumped and split (32 short, quickie, splitter, ML) is a receiver
+ * at once. A flat ball to him is fine: getting him the ball quickly beats giving him depth. He counts as an option as
+ * soon as he is level with the carrier; the forward test (L-FORWARD-01) still decides if the pass is legal.
+ */
+const SPL = () => (R['C-ATT-SPLIT-01'] && R['C-ATT-SPLIT-01'].settings) || {};
+export function behindFor(W, a) {
+  const R0 = W.ruck, split = SPL().on !== false && R0 && R0.dumper === a.id && W.touches === R0.n;
+  return split ? (SPL().level_m ?? -0.2) : (RD.behind_m ?? 0.3);
+}
+
 export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null, attackFirst = false, punish = false, grain = false, feed = [] } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   if (!punish) { const cc = cornerCall(W, me, options); if (cc) return cc; } // the punisher attacks the offside men, no corner call (C-ATT-PUNISH-01)
@@ -322,7 +337,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // A defender who only closes on him (holding his ground, coming out to meet him) hasn't left anyone: he still
     // counts against the receivers, so the pass goes only if he is truly on the carrier; else the step.
     const g = new Set([...gone.entries()].filter(e => e[1] !== 'closes on him').map(e => e[0])), pool = (options || W.A).filter(id => id !== me.id && id !== back && W.P[id]);
-    const open = pool.map(id => W.P[id]).filter(a => a.p[1] >= me.p[1] + (RD.behind_m ?? 0.3) && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < (RD.receiver_max_m ?? 20) && laneClear(W, me, a, new Set([...gone.entries()].filter(e => e[1] === 'beaten').map(e => e[0]))) && room(W, a, g) > (RD.open_m ?? 2.5));
+    const open = pool.map(id => W.P[id]).filter(a => a.p[1] >= me.p[1] + behindFor(W, a) && len(a.p[0] - me.p[0], a.p[1] - me.p[1]) < (RD.receiver_max_m ?? 20) && laneClear(W, me, a, new Set([...gone.entries()].filter(e => e[1] === 'beaten').map(e => e[0]))) && room(W, a, g) > (RD.open_m ?? 2.5));
     // The man the committed defender left: on the side he came from (the nearest committed defender), then the play's order.
     // The read he makes first is the defender he is looking at (Pete, 14 Dec 2026): the committed defender most
     // straight ahead of his run (the touching-side link biting in is an easy slip pass to the man outside him);
@@ -400,7 +415,11 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       return false;
     };
     // The lane to where the ball will land (he runs on while it is in the air), not just to where he is now.
-    const ok = a => { const f = plan(a); recvPace = paceAt(a, f ? f.T : 0.5); curRoom = room(W, a, g); return (!f || laneClear(W, me, { p: f.p1 }, beatenSet)) && legal(a, f) && engagedPast(f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
+    // C-ATT-SPLIT-01: to a splitting dumper the flat ball is judged as the referee does (not forward relative to the
+    // passer's run, as the world's own test), and a defender committed to the carrier doesn't block it: the pass
+    // behind him is the point.
+    const splitR = a => behindFor(W, a) < 0, legalSplit = (a, f) => !f || (f.p1[1] - f.p0[1]) / f.T - me.v[1] >= -0.05;
+    const ok = a => { const f = plan(a); recvPace = paceAt(a, f ? f.T : 0.5); curRoom = room(W, a, g); return (!f || (splitR(a) ? laneClear(W, me, { id: a.id, p: f.p1 }, new Set([...beatenSet, ...gone.keys()])) : laneClear(W, me, { p: f.p1 }, beatenSet))) && (splitR(a) ? legalSplit(a, f) : legal(a, f)) && engagedPast(f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
     // Man by man in order; for a catch-pass, if a long one won't come off he gathers and passes normally, at once
     // (no draw), rather than skipping to a man further out (C-ATT-CATCHPASS-01).
     let pick;

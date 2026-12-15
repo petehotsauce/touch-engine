@@ -1,4 +1,6 @@
 import { passDepth } from './attack/read.js';
+import RULES from './rules.json' with { type: 'json' };
+import { clamp } from './physics.js';
 // Small scenarios used by the tests and the lab page.
 import { createWorld, run } from './world.js';
 import { setDefence } from './defence/set.js';
@@ -65,6 +67,30 @@ export const driveSet = (seed = 1, { system = 'hold', start = 63, back = 7, play
 /** B-32-SHORT-01 (Pete, 14 Dec 2026): our right middle fixes and dumps for our link in the 32 channel; the link
  * passes to the opposite middle, who attacks the space behind their touching middle towards their link's heels.
  * Midfield, 6 a side, the defence set 7 m back in the given system. Read the result at the second touch. */
+
+/**
+ * C-ATT-WING-01 (Pete, 15 Dec 2026): in line attack the winger keeps the width. While a team-mate is between the ball
+ * and him, he stays outside his opposite defender's outside shoulder, so the ball meant for the middle or link goes to
+ * them and he is wide enough to finish. He comes in only when the man inside him has the ball (or it is in the air to
+ * him or to the winger himself), or when he is the half. Jon: close enough to catch, wide enough to score before
+ * their winger recovers.
+ */
+const WG = () => (RULES['C-ATT-WING-01'] && RULES['C-ATT-WING-01'].settings) || {};
+const wingWidth = (brain, play) => (W, me) => {
+  const out = brain(W, me), g = WG();
+  if (g.on === false || !out || !/^[LR]W$/.test(me.id) || (g.except || []).includes(play)) return out;
+  const c = W.carrier(), air = W.ball.state === 'air' ? W.ball.flight.to : null;
+  if (W.half === me.id || (c && c.id === me.id) || air === me.id) return out;
+  const side = me.id[0] === 'L' ? -1 : 1, opp = W.P['d' + me.id];
+  // The man inside him: our nearest player infield of him.
+  const inside = W.A.map(id => W.P[id]).filter(a => a !== me && side * (me.p[0] - a.p[0]) > 0).sort((a, b) => side * (b.p[0] - a.p[0]))[0];
+  if (!opp || !inside || (c && c.id === inside.id) || air === inside.id) return out;
+  const lim = clamp(opp.p[0] + side * (g.outside_m ?? 1), 2, 48);
+  if (side * (me.p[0] - lim) >= 0 && side * (out.vx || 0) >= -0.1) return out;           // already wide enough
+  const vx = clamp((lim - me.p[0]) * (g.k ?? 3), -(g.max_ms ?? 6), g.max_ms ?? 6);
+  return side * (me.p[0] - lim) < 0 ? { ...out, vx } : { ...out, vx: side > 0 ? Math.max(out.vx || 0, 0) : Math.min(out.vx || 0, 0) };
+};
+
 export const play32 = (seed = 1, { system = 'hold', y = 42, play = 'short' } = {}) => {
   const brain = { short: play32Short, screen: play32Screen, long: play32Long, '2nd': play32Second, switch: play32Switch, counties: play32Counties, rip: play32Rip }[play] || play32Short;
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
@@ -72,7 +98,7 @@ export const play32 = (seed = 1, { system = 'hold', y = 42, play = 'short' } = {
   // The screen: RW starts his arc before the fix, already in from the wing and deep (B-32-SCREEN-01).
   if (play === 'screen') at.RW = [40, 5];
   return createWorld({ seed, onY: y - 7, ball: 'RM', players: [
-    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: x, brain })) /* rolling start (Pete, 15 Dec 2026) */,
+    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: x, brain: wingWidth(brain, play) })) /* rolling start (Pete, 15 Dec 2026) */,
     // The defence set in the gaps, on the inside of their man (C-DEF-GAP-01).
     ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
@@ -87,7 +113,7 @@ export const play33 = (seed = 1, { system = 'hold', y = 14, play = 'backdoor' } 
   // The quickie half starts on the carrier's inside shoulder (C-ATT-QUICK-01): he has to be there for the touch.
   const start = { ...at, ...(play === 'quickie' || play === 'quickie-open' ? { LM: [at.RM[0] - 3, 1.5] } : {}) };
   return createWorld({ seed, onY: y - 7, ball: carrier, players: [
-    ...Object.entries(start).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: at[id][0], brain })) /* rolling start (Pete, 15 Dec 2026) */,
+    ...Object.entries(start).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: at[id][0], brain: wingWidth(brain, play) })) /* rolling start (Pete, 15 Dec 2026) */,
     ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
 };
@@ -100,7 +126,7 @@ export const play23 = (seed = 1, { system = 'hold', y = 14, play = 'punish' } = 
   const sweep = play === 'cindy' || play === 'cindy-boy';
   const start = { ...at, ...(play === 'punish' || sweep ? { RM: [at.RL[0] - 3, 1.5] } : {}), ...(sweep ? { LM: [at.RL[0] - 8, 3] } : {}) }; // the 23 Backdoor sweeper sets behind the half // C-ATT-QUICK-01: the half on the carrier's inside shoulder
   return createWorld({ seed, onY: y - 7, ball: 'RL', players: [
-    ...Object.entries(start).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: at[id][0], brain })) /* rolling start (Pete, 15 Dec 2026) */,
+    ...Object.entries(start).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: at[id][0], brain: wingWidth(brain, play) })) /* rolling start (Pete, 15 Dec 2026) */,
     ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
 };
