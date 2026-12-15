@@ -77,8 +77,10 @@ export const play33 = (seed = 1, { system = 'hold', y = 14, play = 'backdoor' } 
   const fam = F33[play] || 'b', carrier = fam === 'b' ? 'LM' : 'RM';
   const at = { LW: [5, 2], LL: [13, 1.5], LM: [21, 0], RM: [29, 0], RL: [37, 1.5], RW: [45, 2] };
   const brain = make33(play);
+  // The quickie half starts on the carrier's inside shoulder (C-ATT-QUICK-01): he has to be there for the touch.
+  const start = { ...at, ...(play === 'quickie' || play === 'quickie-open' ? { LM: [at.RM[0] - 3, 1.5] } : {}) };
   return createWorld({ seed, onY: y - 7, ball: carrier, players: [
-    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: x, brain })) /* rolling start (Pete, 15 Dec 2026) */,
+    ...Object.entries(start).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: at[id][0], brain })) /* rolling start (Pete, 15 Dec 2026) */,
     ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
 };
@@ -88,8 +90,9 @@ export const play23 = (seed = 1, { system = 'hold', y = 14, play = 'punish' } = 
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
   const at = { LW: [5, 2], LL: [13, 1.5], LM: [21, 1], RM: [29, 1], RL: [37, 0], RW: [45, 1.5] };
   const brain = make23(play);
+  const start = { ...at, ...(play === 'punish' ? { RM: [at.RL[0] - 3, 1.5] } : {}) }; // C-ATT-QUICK-01: the half on the carrier's inside shoulder
   return createWorld({ seed, onY: y - 7, ball: 'RL', players: [
-    ...Object.entries(at).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: x, brain })) /* rolling start (Pete, 15 Dec 2026) */,
+    ...Object.entries(start).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: at[id][0], brain })) /* rolling start (Pete, 15 Dec 2026) */,
     ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
 };

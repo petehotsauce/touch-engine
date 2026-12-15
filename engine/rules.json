@@ -90,6 +90,22 @@
    "swerve_deg_s": 220
   }
  },
+ "C-ATT-QUICK-01": {
+  "title": "The quickie half",
+  "settings": {
+   "lead_s": 0.15,
+   "side_m": 0.6,
+   "behind_m": 1,
+   "track_k": 5,
+   "pick_behind_m": 0.2,
+   "arrive_ms": 1,
+   "level_m": 0.3,
+   "wait_max_s": 0.15,
+   "dumper_level_m": 0.3,
+   "split_side_ms": 4.5,
+   "drop_ms": 5
+  }
+ },
  "C-ATT-READ-01": {
   "tier": "coaching",
   "title": "Read the defenders' actions (core decision making)",

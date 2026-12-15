@@ -5,7 +5,7 @@
 // (The legacy 33 platform has RM shift right and pass inside to LM first; here the ball starts with the carrier.)
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, dumperClear, unpressured } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, dumperClear, unpressured, quickHalf, quickPick, quickPop } from './read.js';
 
 const S = (R['B-33-01'] && R['B-33-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -103,6 +103,7 @@ export function make33(play) {
         if (!me.mem.kicked && len(opp.p[0] - me.p[0], opp.p[1] - me.p[1]) > (S.kick_dist_m ?? 5)) return jogLine(me, opp, Math.sign(((dLM.p[0] + dRM.p[0]) / 2) - opp.p[0]) || 1);
         return kickOutWide(W, me, opp, Math.sign(((dLM.p[0] + dRM.p[0]) / 2) - opp.p[0]) || 1, [(dLM.p[0] + dRM.p[0]) / 2, Math.min(dLM.p[1], dRM.p[1]) - 1]);
       }
+      if (id === half && (play === 'quickie' || play === 'quickie-open')) return quickHalf(W, me, car, -1); // C-ATT-QUICK-01: on his heels
       if (id === half) return to(me, car.p[0] + (fam === 'b' ? 1.2 : -1.2), car.p[1] + 1.5, PHY.vmax, 3);
       // ML: the runner (our link) takes his waiting spot off the carrier during the set-up, as in the 32 Short.
       if (play === 'ml' && id === 'LL') return to(me, car.p[0] - (S.ml_runner_side_m ?? 4), car.p[1] + car.v[1] * 0.3 + (S.ml_strike_depth_m ?? 4), PHY.vmax, 3);
@@ -112,6 +113,7 @@ export function make33(play) {
     const m = W.ruck.mark, tch = P[W.ruck.toucher] || dLM, om = otherMid(W), c = W.carrier() || (W.ball.state === 'air' && W.P[W.ball.flight.to]) || null, car = c && !W.D.includes(c.id) ? c : null; // support reacts the moment the ball is thrown (Pete: the man skipped tracks at once)
     if (!W.ruck.half) W.ruck.half = half;
     const ground = W.ball.state === 'ground', bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
+    if (ground && id === half && (play === 'quickie' || play === 'quickie-open')) return quickPick(W, me); // C-ATT-QUICK-01
     if (ground && id === half) return to(me, bx, by + 0.3, PHY.vmax, 4);
     // Before the play the rest set up 2 m plus 1.5 m per position out from the ruck behind the mark.
     const hold = () => { const k = Math.max(1, Math.round(Math.abs((me.lane ?? me.p[0]) - m[0]) / 8)); return to(me, me.lane ?? me.p[0], m[1] + 2 + (S.set_depth_step_m ?? 1.5) * k, 6, 1); };
@@ -221,8 +223,8 @@ export function make33(play) {
         // The dumper splits forward at 45 degrees (short side: along the toucher's line; open side: hard away),
         // the half steps over and runs forward to put him onside, passing within about a second.
         const side = play === 'quickie' ? 1 : -1;
-        if (id === dumper && W.ball.who !== dumper && !(car && car.id !== half)) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, PHY.vmax, 6); const a = (S.q_split_deg ?? 45) * Math.PI / 180, sp = S.q_split_ms ?? 6; const lim = Math.max(P[half].p[1], by) + (S.q_behind_m ?? 1.5), vy = me.p[1] - Math.cos(a) * sp * 0.15 < lim ? Math.min(S.q_drop_ms ?? 3, (lim - me.p[1]) * 4) : -Math.cos(a) * sp; return { vx: side * Math.sin(a) * sp, vy: Math.max(-Math.cos(a) * sp, vy) }; } // stays behind the half till the pass (no forward ball: Pete, 15 Dec 2026) // a split is a run, not a spot: forward at 45 degrees
-        if (W.half === id && W.ball.who === id) { const r = P[dumper]; if (me.mem.pickT == null) me.mem.pickT = W.t; if (r.p[1] < me.p[1] + (S.q_level_m ?? 0.6) && W.t - me.mem.pickT < (S.q_wait_max_s ?? 0.5)) return { vx: 0, vy: 0 }; return { vx: 0, vy: -2, pass: dumper }; } // no forward ball: he passes once the dumper is back level (Pete, 15 Dec 2026)
+        if (id === dumper && W.ball.who !== dumper && !(car && car.id !== half)) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.5, PHY.vmax, 8); const QS = (R['C-ATT-QUICK-01'] && R['C-ATT-QUICK-01'].settings) || {}, lim = by + (QS.dumper_level_m ?? 0.3); return { vx: side * (QS.split_side_ms ?? 4.5), vy: clamp((lim - me.p[1]) * 4, -2, QS.drop_ms ?? 5) }; } // C-ATT-QUICK-01: sideways first, level with the ball, forward only once the pop is in the air // stays behind the half till the pass (no forward ball: Pete, 15 Dec 2026) // a split is a run, not a spot: forward at 45 degrees
+        if (W.half === id && W.ball.who === id) return quickPop(W, me, dumper); // C-ATT-QUICK-01: pick-up and pop in one action
         if (car && car.id === dumper) {
           // Straight at the toucher, then the angle change just before he is onside: the gap between the middles.
           if (id === dumper) return readAndPlay(W, me, { options: play === 'quickie' ? ['RL', half] : ['LL', half, 'LW'], prefer: () => gapHeels(tch, om, 1), arc: (W2, m2) => (len(tch.p[0] - m2.p[0], tch.p[1] - m2.p[1]) > (S.q_change_m ?? 3) && !tch.onside ? runAt(m2, tch.p[0], tch.p[1]) : null) });

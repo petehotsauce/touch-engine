@@ -127,6 +127,40 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
  * play's order of preference (default: everyone). Returns a want; a pass carries `pass`.
  */
 /**
+ * C-ATT-QUICK-01 (Pete, 15 Dec 2026): the quickie half. More than in any other play, the half anticipates the touch and
+ * is there as the ball comes, giving up being a threat himself: tight behind the carrier, low, timed to arrive as the
+ * ball can be played; then pick-up and pop in one action to the dumper, who has split sideways, level with the ball.
+ */
+const QK = () => (R['C-ATT-QUICK-01'] && R['C-ATT-QUICK-01'].settings) || {};
+/** Before the touch: tight on the carrier's heels, a little to one side, a touch ahead of where he is going. */
+export function quickHalf(W, me, car, side = 0) {
+  const q = QK(), sd = side || Math.sign(me.p[0] - car.p[0]) || 1;
+  const tx = car.p[0] + car.v[0] * (q.lead_s ?? 0.15) + sd * (q.side_m ?? 0.6), ty = car.p[1] + car.v[1] * (q.lead_s ?? 0.15) + (q.behind_m ?? 1.0);
+  const k = q.track_k ?? 5;
+  return { vx: clamp((tx - me.p[0]) * k + car.v[0], -PHY.vmax, PHY.vmax), vy: clamp((ty - me.p[1]) * k + car.v[1], -PHY.vmax, PHY.vmax) };
+}
+/** After the touch: onto the ball, timed to get there as it can be played (not early, so not stopped; never late). */
+export function quickPick(W, me) {
+  const q = QK(), bx = W.ball.pos[0], by = W.ball.pos[1] + (q.pick_behind_m ?? 0.2), dx = bx - me.p[0], dy = by - me.p[1], d = len(dx, dy) || 1;
+  const left = W.ruck.rollAt - W.t, sp = left > 0.05 ? Math.min(PHY.vmax, d / left + (q.arrive_ms ?? 1)) : PHY.vmax;
+  if (W.ruck.quickT == null) { W.ruck.quickT = W.t; }
+  return { vx: dx / d * sp, vy: dy / d * sp };
+}
+/** Pick-up and pop in one action: at once if the dumper is level or behind (a legal ball), else at most wait_max_s. */
+export function quickPop(W, me, dumper) {
+  const q = QK(), r = W.P[dumper];
+  if (me.mem.pickT == null) me.mem.pickT = W.t;
+  // Never a forward ball: where it would land must not be ahead of where it leaves his hands (L-FORWARD-01); he holds it
+  // (no step) until it is legal, and the quickie dies if it never is.
+  const f = W.planPass(me.id, dumper), legal = !f || (f.p1[1] - f.p0[1]) / f.T - me.v[1] >= 0; // the world's own forward test (L-FORWARD-01)
+  // He keeps moving through the pick-up and pops on the move (forward momentum keeps a flat pop legal).
+  const run = { vx: me.v[0] * 0.8, vy: Math.min(me.v[1], -(q.through_ms ?? 3)) };
+  if (!legal && W.t - me.mem.pickT < (q.legal_wait_s ?? 0.6)) return run;
+  if (!legal) return { vx: 0, vy: -PHY.vmax }; // the quickie is gone: he runs it himself
+  return { ...run, pass: dumper };
+}
+
+/**
  * C-ATT-STRETCH-01 (Pete, 15 Dec 2026): the opposite of squaring. A carrier outside his man, with his man tracking
  * out (his only option), attacks the outside hard to stretch him as far as he can; that is the trigger for the inside
  * support to chase hard for the pop inside (C-ATT-SUPPORT-01), which the read gives when the defender is committed out.

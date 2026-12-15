@@ -3,7 +3,7 @@
 // to retire, and the short side is narrow: their winger and the toucher.
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, quickHalf, quickPick, quickPop } from './read.js';
 
 const S = (R['B-23-01'] && R['B-23-01'].settings) || {};
 const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
@@ -29,6 +29,7 @@ export function make23(play) {
         if (!me.mem.kicked && len(dRL.p[0] - me.p[0], dRL.p[1] - me.p[1]) > (S.kick_dist_m ?? 5)) return jogLine(me, dRL, Math.sign(dRW.p[0] - dRL.p[0]) || 1);
         return kickOutWide(W, me, dRL, Math.sign(dRW.p[0] - dRL.p[0]) || 1, [(dRL.p[0] + dRW.p[0]) / 2, Math.min(dRL.p[1], dRW.p[1]) - 1]);
       }
+      if (id === 'RM' && play === 'punish') return quickHalf(W, me, rl, -1); // C-ATT-QUICK-01: on his heels
       if (id === 'RM') return to(me, rl.p[0] - 1.5, rl.p[1] + 1.5, PHY.vmax, 3); // comes across to dummy half
       if (id === 'LM') return play === 'fake-punish' ? to(me, rl.p[0] - (S.fp_lm_side_m ?? 9), rl.p[1] + (S.fp_lm_depth_m ?? 4), 6, 1.5) : to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
       return to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
@@ -37,6 +38,7 @@ export function make23(play) {
     const m = W.ruck.mark, c = W.carrier(), car = c && !W.D.includes(c.id) ? c : null, ground = W.ball.state === 'ground';
     if (!W.ruck.half) W.ruck.half = 'RM';
     const bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1], rm = P.RM;
+    if (ground && id === 'RM' && play === 'punish') return quickPick(W, me); // C-ATT-QUICK-01
     if (ground && id === 'RM') return to(me, bx, by + 0.3, PHY.vmax, 4);
     // Before the play the rest set up 2 m plus 1.5 m per position out from the ruck behind the mark.
     const hold = () => { const k = Math.max(1, Math.round(Math.abs((me.lane ?? me.p[0]) - m[0]) / 8)); return to(me, me.lane ?? me.p[0], m[1] + 2 + (S.set_depth_step_m ?? 1.5) * k, 6, 1); };
@@ -49,10 +51,11 @@ export function make23(play) {
           if (play === 'ninja' && (W.ball.who === 'RM' || ground) && me.p[0] > m[0] + (S.ninja_out_m ?? 2.5)) { me.mem.back = true; }
           // Ninja: changes angle back inside, coming across just behind the half's line for his inside ball.
           if (me.mem.back) return runAt(me, rm.p[0] + (S.ninja_cross_m ?? 1), rm.p[1] + (S.ninja_behind_m ?? 0.8), PHY.vmax);
+          if (play === 'punish' && !(W.ball.state === 'air' && W.ball.flight.to === 'RL')) { const QS = (R['C-ATT-QUICK-01'] && R['C-ATT-QUICK-01'].settings) || {}, lim = by + (QS.dumper_level_m ?? 0.3); return { vx: QS.split_side_ms ?? 4.5, vy: clamp((lim - me.p[1]) * 4, -2, QS.drop_ms ?? 5) }; } // C-ATT-QUICK-01: sideways, level with the ball
           return play === 'ninja' ? runAt(me, m[0] + (S.punish_out_m ?? 3), m[1] + 0.8, 5) : runAt(me, m[0] + (S.punish_out_m ?? 3), m[1] - 1, 6); // splits short
         }
         if (half) {
-          if (play === 'punish') { const rl = P.RL; if (rl.p[1] < me.p[1] - 0.2 + 1.2) return { vx: 0, vy: -4, pass: 'RL' }; return { vx: 0, vy: -4 }; } // gives it back as soon as he steps in front
+          if (play === 'punish') return quickPop(W, me, 'RL'); // C-ATT-QUICK-01: pick-up and pop in one action
           // Ninja: RM takes off infield to drag their onside middle, then the inside ball to RL coming back.
           if (me.mem.stepT == null) me.mem.stepT = W.t;
           const rl = P.RL; if (W.t - me.mem.stepT > (S.ninja_drag_s ?? 0.5) && rl.mem.back && len(rl.p[0] - me.p[0], rl.p[1] - me.p[1]) < 3 && rl.p[1] >= me.p[1] - 0.3) return { ...runAt(me, me.p[0] - 3, me.p[1] - 1, 5), pass: 'RL' };
