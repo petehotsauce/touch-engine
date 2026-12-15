@@ -75,7 +75,7 @@ export function make23(play) {
         // Pete, 15 Dec 2026 (it played out as a cut): LL and LW drift infield with the play, and LM goes early, as the
         // touch becomes imminent, so he arrives at pace as the half picks up rather than from a standing start.
         if (id === 'LL' || id === 'LW') return to(me, (me.lane ?? me.p[0]) + (S.cindy_drift_m ?? 5), rl.p[1] + 2 + (id === 'LW' ? 1.5 : 0), 6, 1);
-        if (id === 'LM' && len(dRL.p[0] - rl.p[0], dRL.p[1] - rl.p[1]) < (S.cindy_go_m ?? 3.5)) { if (!me.mem.early) { me.mem.early = true; W.log('takeoff', { who: me.id, early: true }); } return to(me, rl.p[0] - (S.cindy_early_side_m ?? 3), rl.p[1] + (S.cindy_early_depth_m ?? 3), S.cindy_early_ms ?? 5, 2); }
+        if (id === 'LM' && len(dRL.p[0] - rl.p[0], dRL.p[1] - rl.p[1]) < (S.cindy_go_m ?? 5)) { if (!me.mem.early) { me.mem.early = true; W.log('takeoff', { who: me.id, early: true }); } return to(me, rl.p[0] - (S.cindy_early_side_m ?? 1.5), rl.p[1] + (S.cindy_early_depth_m ?? 3), S.cindy_early_ms ?? 7, 2); }
       }
       if (id === 'LM' && (play === 'cindy' || play === 'cindy-boy')) return to(me, rl.p[0] - (S.cindy_set_side_m ?? 5), rl.p[1] + rl.v[1] * 0.3 + (S.cindy_set_depth_m ?? 2.5), PHY.vmax, 3); // set for the sweep, behind the half
       if (id === 'LM') return play === 'fake-punish' ? to(me, rl.p[0] - (S.fp_lm_side_m ?? 9), rl.p[1] + (S.fp_lm_depth_m ?? 4), 6, 1.5) : to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
