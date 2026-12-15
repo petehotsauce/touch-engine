@@ -7,6 +7,17 @@ import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { readAndPlay, support, sweepArc, takeOff, dumperClear, quickHalf, quickPick, quickPop, kickOut } from './read.js';
 import { play32Long, play32Short } from './plays.js';
+import { driveAttack } from './basic.js';
+/**
+ * Open play once a move's script has run out (Pete, 15 Dec 2026: they stopped playing after four touches; nobody was
+ * picking it up). The closest man is half (C-ATT-LINKWIDTH-01, open play) and the arrows drive carries on (Jon: once
+ * the pistons are broken, arrows); the carrier reads and plays as normal.
+ */
+function openPlay(W, me) {
+  const c = W.carrier();
+  if (c && c.id === me.id && W.half !== me.id) return readAndPlay(W, me, { options: W.A.filter(x => x !== me.id) });
+  return driveAttack(W, me);
+}
 
 const CN = () => (R['C-ATT-CONNECT-01'] && R['C-ATT-CONNECT-01'].settings) || {};
 /**
@@ -68,7 +79,7 @@ export function dragRun(W, me, opp, side, S = {}) {
   // A link holding his width is the target to drag towards (C-ATT-LINKWIDTH-01): he drags until he is short_m from him.
   if (S.toward) me.mem.dragX = S.toward.p[0] - side * (LKW().short_m ?? 4);
   const done = (me.p[0] - me.mem.dragX) * side > -0.8 || W.t - me.mem.dragT > (C.drag_s ?? 1.4);
-  if (done) { const n = W.D.map(d => W.P[d]).filter(q => q.p[1] < me.p[1] + 1).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0] || opp; return runAt(me, n.p[0], n.p[1], C.into_ms ?? 4); } // dragged: takes the touch
+  if (done) { me.mem.dragDone = true; const n = W.D.map(d => W.P[d]).filter(q => q.p[1] < me.p[1] + 1).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0] || opp; return runAt(me, n.p[0], n.p[1], C.into_ms ?? 4); } // dragged: takes the touch
   return runAt(me, me.mem.dragX, Math.min(me.p[1] - 0.5, opp.p[1] + (C.front_m ?? 1.8)), C.pace_ms ?? 6.5); // across his face, in front of him
 }
 const SF = () => (R['B-FUBAR-01'] && R['B-FUBAR-01'].settings) || {};
@@ -176,9 +187,7 @@ export function fubar(W, me) {
     if (id === D) return support(W, me, car, [-side * 4.5, 2.5]);
     return outsideDeep(W, me, car, side);
   }
-  if (car && car.id === id) return readAndPlay(W, me, { options: ['LL', 'LW', 'RL', 'RW', 'RM', 'LM'].filter(x => x !== id) });
-  if (car) return outsideDeep(W, me, car, side);
-  return to(me, me.lane ?? me.p[0], m[1] + 3, 6, 1);
+  return openPlay(W, me);
 }
 
 /**
@@ -229,8 +238,8 @@ export function taxi(W, me) {
       if (id === 'RL') { const tx = car.p[0] - (S.wrap_in_m ?? 2), ty = car.p[1] + (S.wrap_in_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; } // wraps to his inside
       // The left side drifts in with the ball (Pete, 15 Dec 2026: LL was stuck in his zone): LL keeps his width off the
       // ball, not off the touchline, so he can get to half for the left 32; LW stays outside him.
-      if (id === 'LL') return to(me, Math.max(me.lane ?? 0, car.p[0] - (LKW().width_m ?? 10)), car.p[1] + (S.ll_depth_m ?? 3), PHY.vmax, 2);
-      if (id === 'LW') return to(me, Math.max(me.lane ?? 0, car.p[0] - (LKW().width_m ?? 10) - (S.lw_out_m ?? 7)), car.p[1] + 4, PHY.vmax, 2);
+      if (id === 'LL') return to(me, Math.min(me.lane ?? me.p[0], car.p[0] - (LKW().width_m ?? 10)), car.p[1] + (S.ll_depth_m ?? 3), PHY.vmax, 2);
+      if (id === 'LW') return to(me, Math.min(me.lane ?? me.p[0], car.p[0] - (LKW().width_m ?? 10) - (S.lw_out_m ?? 7)), car.p[1] + 4, PHY.vmax, 2);
       return to(me, me.lane ?? me.p[0], car.p[1] + 3, 6, 1);
     }
     return play32Short(W, me);
@@ -242,7 +251,7 @@ export function taxi(W, me) {
     if (id === 'RM' && (ground || (W.half === 'RM' && W.ball.who === 'RM' && me.mem.popped !== W.ruck.n))) { const w = ruckHalf(W, me, 'RL'); if (w.pass) me.mem.popped = W.ruck.n; return w; }
     if (id === 'LM' && W.ball.who !== 'LM') { const sx = Math.max(P.dRL.p[0] + (S.split_outside_m ?? 3), m[0] + (S.split_mark_m ?? 5)); if (ground && W.t < W.ruck.rollAt) return dumperClear(W, me, [sx, m[1] + 1.5]); return to(me, sx, (car ? car.p[1] : m[1]) + 1.5, PHY.vmax, 3); }
     if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'RM') && !me.mem.fedWrap) return strikeAt(W, me, [bx - (S.arc_side_m ?? 2.5), by + (S.arc_depth_m ?? 2.5)], [bx - 0.5, by + 0.5], [g[0] + 2, g[1] - 1], S, 'RM');
-    if (id === 'LL' && !(car && car.id === 'LL') && !inAir(W, 'LL') && !(car && car.id === 'RM' && P.RL.mem.fedWrap)) return to(me, (car ? car.p[0] : bx) - (LKW().width_m ?? 10), (car ? car.p[1] : by) + (S.ll_depth_m ?? 3), PHY.vmax, 3);
+    if (id === 'LL' && !(car && car.id === 'LL') && !inAir(W, 'LL') && !(car && car.id === 'RM' && P.RL.mem.fedWrap)) return to(me, Math.min(me.lane ?? me.p[0], (car ? car.p[0] : bx) - (LKW().width_m ?? 10)), (car ? car.p[1] : by) + (S.ll_depth_m ?? 3), PHY.vmax, 3);
     if (car && car.id === 'RL') {
       const dLL = P.dLL;
       if (id === 'RL') {
@@ -277,9 +286,9 @@ export function taxi(W, me) {
       // LL holds his width (C-ATT-LINKWIDTH-01): he is the target RM drags towards, and his width keeps their LL out; he
       // comes in to half only when the touch is on (a defender within in_m of RM), and he knows the 32 is coming his way.
       if (id === 'LL') {
-        if (near < (LKW().in_m ?? 4) && !me.mem.toHalf) { me.mem.toHalf = true; W.log('read', { who: id, why: 'the touch is on: in to half for the 32' }); }
+        if ((car.mem.dragDone || near < (LKW().in_m ?? 2)) && !me.mem.toHalf) { me.mem.toHalf = true; W.log('read', { who: id, why: 'the touch is on: in to half for the 32' }); }
         if (me.mem.toHalf) return to(me, car.p[0] - inf * 0.8, car.p[1] + 1.2, PHY.vmax, 3);
-        return to(me, car.p[0] - inf * (LKW().drag_width_m ?? 8), car.p[1] + (LKW().depth_m ?? 1.5), PHY.vmax, 2);
+        return to(me, Math.min(me.lane ?? me.p[0], car.p[0] - inf * (LKW().drag_width_m ?? 8)), car.p[1] + (LKW().depth_m ?? 1.5), PHY.vmax, 2);
       }
       if (id === 'RL') return to(me, car.p[0] + inf * (S.r3_side_m ?? 2.5), car.p[1] + (S.r3_wait_m ?? 4), PHY.vmax, 3);
       return support(W, me, car);
@@ -358,7 +367,5 @@ export function taxi(W, me) {
       return support(W, me, car);
     }
   }
-  if (car && car.id === id) return readAndPlay(W, me, { options: W.A.filter(x => x !== id) });
-  if (car) return support(W, me, car);
-  return to(me, me.lane ?? me.p[0], m[1] + 3, 6, 1);
+  return openPlay(W, me);
 }
