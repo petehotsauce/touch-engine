@@ -66,7 +66,7 @@ export function make23(play) {
         if (id === 'RW') return to(me, me.lane ?? me.p[0], m[1] + 2, 6, 1);
         return hold();
       }
-      case 'cindy': {
+      case 'cindy': { // shown as the 23 Backdoor (Pete, 15 Dec 2026; was Cindy)
         // LM sweeps round behind RM and attacks the toucher on the outside; RL splits infield; RM takes off infield.
         if (id === 'RL' && !(car && car.id === 'RL')) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); return to(me, m[0] - (S.cindy_rl_in_m ?? 8), m[1] + 1, 6, 2); }
         if (id === 'LM' && W.ball.who !== 'LM' && !(W.ball.state === 'air' && W.ball.flight.to === 'LM') && !(car && car.id !== 'RM')) {
