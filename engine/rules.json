@@ -39,7 +39,8 @@
    "half_m": 1.5,
    "runner_m": 3.5,
    "slow_per_m": 2,
-   "min_ms": 2
+   "min_ms": 2,
+   "draw_min_ms": 5
   }
  },
  "C-ATT-CORNER-01": {
@@ -57,6 +58,20 @@
    "infield_m": 1.5,
    "second_fwd_m": 2,
    "second_ms": 5
+  }
+ },
+ "C-ATT-DRAG-01": {
+  "tier": "coaching",
+  "title": "Dragging (manipulate your man to make space)",
+  "status": "in-new-engine",
+  "settings": {
+   "on": true,
+   "drag_m": 6,
+   "drag_s": 1.4,
+   "front_m": 1.8,
+   "pace_ms": 6.5,
+   "into_ms": 4,
+   "clear_m": 6
   }
  },
  "C-ATT-ENGAGE-01": {

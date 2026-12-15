@@ -14,10 +14,28 @@ const CN = () => (R['C-ATT-CONNECT-01'] && R['C-ATT-CONNECT-01'].settings) || {}
  * less than the shape of the attack: a carrier whose next half or wrapper is dropping off slows to let them stay
  * connected. Returns the pace he may run at.
  */
-export function connectedPace(W, me, support) {
+export function connectedPace(W, me, support, { drawing = false } = {}) {
   const C = CN(); if (C.on === false) return PHY.vmax;
   let worst = 0; for (const [id, want] of support) { const a = W.P[id]; if (!a) continue; worst = Math.max(worst, len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - want); }
-  return worst <= 0 ? PHY.vmax : Math.max(C.min_ms ?? 3, PHY.vmax - (C.slow_per_m ?? 1.5) * worst);
+  // Drawing two defenders is worth more than the shape (Pete, 15 Dec 2026): he eases, he never stops attacking the gap.
+  const floor = drawing ? (C.draw_min_ms ?? 5) : (C.min_ms ?? 3);
+  return worst <= 0 ? PHY.vmax : Math.max(floor, PHY.vmax - (C.slow_per_m ?? 1.5) * worst);
+}
+const DG = () => (R['C-ATT-DRAG-01'] && R['C-ATT-DRAG-01'].settings) || {};
+/**
+ * C-ATT-DRAG-01 (Pete, 15 Dec 2026): dragging. A carrier deliberately takes his opposite man with him to make space for
+ * the next phase: he runs across the face of his man (just in front of him, toward `side`), so the defender has to
+ * slide with him, and takes the touch once he has dragged him `drag_m` wide of where he stood. A pass that skips the drag
+ * pulls the attack out of shape, so the drag only gives it up for a clean break (nobody in front within `clear_m`).
+ */
+export function dragRun(W, me, opp, side, S = {}) {
+  const C = DG(); if (C.on === false) return null;
+  if (me.mem.dragOpp !== opp.id) { me.mem.dragOpp = opp.id; me.mem.dragT = W.t; me.mem.dragX = me.p[0] + side * (S.drag_m ?? C.drag_m ?? 6); W.log('read', { who: me.id, why: `drags their ${opp.id.slice(1)} across his face` }); }
+  const clear = !W.D.some(d => { const q = W.P[d]; return q.p[1] < me.p[1] && q.p[1] > me.p[1] - (C.clear_m ?? 6) && Math.abs(q.p[0] - me.p[0]) < 2.5; });
+  if (clear) return runAt(me, me.p[0] + side * 1, me.p[1] - 6, PHY.vmax); // he let him go: straight through
+  const done = (me.p[0] - me.mem.dragX) * side > -0.8 || W.t - me.mem.dragT > (C.drag_s ?? 1.4);
+  if (done) { const n = W.D.map(d => W.P[d]).filter(q => q.p[1] < me.p[1] + 1).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0] || opp; return runAt(me, n.p[0], n.p[1], C.into_ms ?? 4); } // dragged: takes the touch
+  return runAt(me, me.mem.dragX, Math.min(me.p[1] - 0.5, opp.p[1] + (C.front_m ?? 1.8)), C.pace_ms ?? 6.5); // across his face, in front of him
 }
 const SF = () => (R['B-FUBAR-01'] && R['B-FUBAR-01'].settings) || {};
 const ST = () => (R['B-TAXI-01'] && R['B-TAXI-01'].settings) || {};
@@ -171,7 +189,9 @@ export function taxi(W, me) {
       // LM straight on at the heels of their link and takes the touch in the gap himself.
       // LM carries under control (C-ATT-CONNECT-01): he doesn't run away from RM (next half) and RL (wrapping to be the
       // runner); he takes the touch on their left middle, so the quick release can stretch him for a strong 32 on the left.
-      if (id === 'LM') { const dLM = P.dLM, sp = connectedPace(W, me, [['RM', CN().half_m ?? 2], ['RL', CN().runner_m ?? 3.5]]); return runAt(me, dLM.p[0] + (S.touch_on_mid_m ?? 0.3), dLM.p[1] - 0.5, Math.min(sp, S.r1_carry_ms ?? 6)); }
+      // But he keeps attacking the gap between their left middle and their RL (Pete, 15 Dec 2026): drawing two defenders
+      // disrupts the defence more than anything, so he eases off for his support, he never stops.
+      if (id === 'LM') { const g2 = gap(P.dLM, P.dRL), sp = connectedPace(W, me, [['RM', CN().half_m ?? 2], ['RL', CN().runner_m ?? 3.5]], { drawing: true }); return runAt(me, g2[0] + (S.draw_bias_m ?? -0.5), g2[1] - 0.5, Math.min(sp, S.r1_carry_ms ?? 6.5)); }
       if (id === 'RL') { const tx = car.p[0] - (S.wrap_in_m ?? 2), ty = car.p[1] + (S.wrap_in_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; } // wraps to his inside
       if (id === 'LL') return to(me, me.lane ?? me.p[0], car.p[1] + (S.ll_depth_m ?? 3), PHY.vmax, 2); // holds his width on the left
       return to(me, me.lane ?? me.p[0], car.p[1] + 3, 6, 1);
@@ -192,10 +212,8 @@ export function taxi(W, me) {
         // Feed the wrap (Pete, 15 Dec 2026): once RM is round on his outside, give it to him to drag hard.
         const rm = P.RM, round = rm.p[0] < me.p[0] - 1 && rm.p[1] >= me.p[1] + 0.2 && len(rm.p[0] - me.p[0], rm.p[1] - me.p[1]) < 6;
         if (round && !me.mem.fedWrap) { me.mem.fedWrap = true; W.log('read', { who: id, why: 'feeds the wrap: RM drags it hard outside their left middle' }); return { vx: me.v[0], vy: me.v[1], pass: 'RM' }; }
-        const shoots = dLL.v[1] > (S.shoot_ms ?? 2) && len(dLL.p[0] - me.p[0], dLL.p[1] - me.p[1]) < (S.shoot_seen_m ?? 7);
-        const holds = !shoots && len(dLL.p[0] - me.p[0], dLL.p[1] - me.p[1]) < (S.loop_seen_m ?? 9) && P.LL.p[1] >= me.p[1] + 0.5;
-        if (holds && !me.mem.looped && (S.loop ?? false)) { me.mem.looped = true; W.log('read', { who: id, why: 'their link holds: the long ball over the top to LL' }); return { vx: me.v[0], vy: me.v[1], pass: 'LL' }; }
-        return readAndPlay(W, me, { options: ['RM', 'LL'], optionsBy: { [dLL.id]: ['RM'] }, prefer: () => [g[0], g[1] - 1], attackFirst: true, platform: true });
+        // No ball out to LL (Pete, 15 Dec 2026): it pulls the attack out of shape; the wrapper drags it to LL instead.
+        return readAndPlay(W, me, { options: ['RM'], prefer: () => [g[0], g[1] - 1], attackFirst: true, platform: true });
       }
       // The wrapper: round the outside of RL (wide, even slightly back if their link shoots), to take it and drag.
       if (id === 'RM') { const sh = P.dLL.v[1] > (S.shoot_ms ?? 2), tx = car.p[0] - (sh ? (S.wrap_wide_m ?? 4.5) : (S.wrap_side_m ?? 3)), ty = car.p[1] + (sh ? (S.wrap_back_m ?? 2.5) : 1.2); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(Math.min(0, car.v[1]) + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; }
@@ -203,7 +221,8 @@ export function taxi(W, me) {
     }
     if (car && car.id === 'RM' && P.RL.mem.fedWrap) {
       // RM drags it hard, beating their left middle on his outside, and takes the touch there: a strong 32 platform on the left.
-      if (id === 'RM') { const dLM = P.dLM; return readAndPlay(W, me, { options: ['LL', 'LW', 'RL'], prefer: () => [dLM.p[0] - (S.beat_out_m ?? 1.5), dLM.p[1] - 1], attackFirst: true, arc: (W2, m2) => m2.p[1] > dLM.p[1] - 0.5 ? runAt(m2, dLM.p[0] - (S.beat_out_m ?? 1.5), dLM.p[1] - 1, PHY.vmax) : null }); }
+      // The drag (C-ATT-DRAG-01): across the face of their left middle toward LL, taking him wide, then the touch on him.
+      if (id === 'RM') { const d = dragRun(W, me, P.dLM, -1, S); if (d) return d; return readAndPlay(W, me, { options: ['RL'], attackFirst: true }); }
       if (id === 'LL') return to(me, Math.min(me.lane ?? me.p[0], car.p[0] - 6), car.p[1] + 3, PHY.vmax, 2); // the link holds width: he is the half for the left 32
       return support(W, me, car);
     }
