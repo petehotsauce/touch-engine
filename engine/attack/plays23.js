@@ -62,7 +62,7 @@ export function make23(play) {
     if (ground && id === 'RM') return to(me, bx, by + 0.3, PHY.vmax, 4);
     // Before the play the rest set up 2 m plus 1.5 m per position out from the ruck behind the mark.
     const hold = () => { const k = Math.max(1, Math.round(Math.abs((me.lane ?? me.p[0]) - m[0]) / 8)); return to(me, me.lane ?? me.p[0], m[1] + 2 + (S.set_depth_step_m ?? 1.5) * k, 6, 1); };
-    const half = W.half === 'RM' && W.ball.who === 'RM' && !(rm.mem.caughtAt > (W.ruck.pickedAt ?? 0)); // the half only until he passes: caught back, he is a carrier
+    const half = id === 'RM' && W.half === 'RM' && W.ball.who === 'RM' && !(rm.mem.caughtAt > (W.ruck.pickedAt ?? 0)); // only RM himself // the half only until he passes: caught back, he is a carrier
     switch (play) {
       case 'punish': case 'ninja': {
         // RL dumps on their link and splits short; RM rolls him on, giving it back as soon as he steps in front.
@@ -74,11 +74,21 @@ export function make23(play) {
           if (play === 'punish' && !(W.ball.state === 'air' && W.ball.flight.to === 'RL')) { const QS = (R['C-ATT-QUICK-01'] && R['C-ATT-QUICK-01'].settings) || {}, lim = by + (QS.dumper_level_m ?? 0.3); return { vx: QS.split_side_ms ?? 4.5, vy: clamp((lim - me.p[1]) * 4, -2, QS.drop_ms ?? 5) }; } // C-ATT-QUICK-01: sideways, level with the ball
           return play === 'ninja' ? runAt(me, m[0] + (S.punish_out_m ?? 3), m[1] + 0.8, 5) : runAt(me, m[0] + (S.punish_out_m ?? 3), m[1] - 1, 6); // splits short
         }
+        if (play === 'ninja' && car && car.id === 'RM' && rm.mem.slideRead && id !== 'RM' && id !== 'RL') return support(W, me, car); // with RM taking it on, the rest support him (the overlap)
         if (half) {
           if (play === 'punish') return quickPop(W, me, 'RL'); // C-ATT-QUICK-01: pick-up and pop in one action
           // Ninja: RM takes off infield to drag their onside middle, then the inside ball to RL coming back.
           if (me.mem.stepT == null) me.mem.stepT = W.t;
-          const rl = P.RL; if (W.t - me.mem.stepT > (S.ninja_drag_s ?? 0.5) && rl.mem.back && len(rl.p[0] - me.p[0], rl.p[1] - me.p[1]) < 3 && rl.p[1] >= me.p[1] - 0.3) return { ...runAt(me, me.p[0] - 3, me.p[1] - 1, 5), pass: 'RL' };
+          const rl = P.RL; if (W.t - me.mem.stepT > (S.ninja_drag_s ?? 0.5) && rl.mem.back && len(rl.p[0] - me.p[0], rl.p[1] - me.p[1]) < 3 && rl.p[1] >= me.p[1] - 0.3 && !me.mem.attackLine) return { ...runAt(me, me.p[0] - 3, me.p[1] - 1, 5), pass: 'RL' };
+          // Against a line that has slid to protect their link (expecting the punish), the drag becomes a real attack: RM
+          // takes the line on himself, at the gap inside their middle, to score or to use the overlap (Pete, 15 Dec 2026).
+          const slid = W.D.map(id => W.P[id]).filter(d => d.onside && d.id !== W.ruck.toucher), sd = Math.sign(m[0] - 25) || 1;
+          const slide = slid.length ? slid.reduce((a, d) => a + sd * d.v[0], 0) / slid.length : 0;
+          if (me.mem.slideRead == null) me.mem.slideRead = slide > (S.ninja_slide_ms ?? 2.2); // read once, as he picks up
+          if (me.mem.slideRead) {
+            if (!me.mem.attackLine) { me.mem.attackLine = true; W.log('read', { who: 'RM', why: 'they have slid to protect their link: attacks the line himself', to: 'RM' }); }
+            return readAndPlay(W, me, { options: ['RL', 'LM', 'LL'], feed: ['RL'], attackFirst: true, platform: true, prefer: () => gapHeels(dRM, dLM), arc: (W2, m2) => { const g = gapHeels(dRM, dLM), dx = g[0] - m2.p[0], dy = g[1] - m2.p[1], d = len(dx, dy) || 1; return m2.p[1] < Math.min(dRM.p[1], dLM.p[1]) ? null : { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; } });
+          }
           return runAt(me, me.p[0] - 4, me.p[1] - 1, 5);
         }
         if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, play === 'punish' ? { options: ['RM'], punish: true, arc: (W2, m2) => punishRun(W2, m2, dRW) } : { options: ['RM', 'LM'], prefer: () => gapHeels(dRM, dRL) }); return outside(W, me, car, play === 'punish' ? 1 : -1); }

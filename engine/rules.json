@@ -975,7 +975,10 @@
   "tier": "block",
   "title": "23 platform and its plays",
   "status": "in-new-engine",
-  "settings": {}
+  "settings": {
+   "fp_lm_depth_m": 6,
+   "ninja_slide_ms": 2.2
+  }
  },
  "B-32-2ND-01": {
   "tier": "block",
