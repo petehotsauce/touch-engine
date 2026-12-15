@@ -719,7 +719,8 @@
   "status": "in-new-engine",
   "settings": {
    "gap": 0.2,
-   "cover": "link"
+   "cover": "link",
+   "shut_pace_ms": 3
   }
  },
  "D-SQUEEZE-01": {

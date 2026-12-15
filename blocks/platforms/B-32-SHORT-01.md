@@ -35,3 +35,6 @@ From a 32 (our middle dumps for our link): the middle (RM) accelerates into the 
 
 ## Dumper and wing depth (Pete, 15 Dec 2026)
 After his split, the dumper sits deep enough for a legal pass from the runner at pace: at least 3 m (dumper_depth_m), or the legal-pass depth plus 1 m. He gets there by easing off as the runner comes past. The winger sets up 7.5 m outside the dumper and 4 m deeper (wing_deeper_m), so the dumper's pass to him at full pace isn't forward.
+
+## The half after his pass (Pete, 15 Dec 2026)
+The half takes his step and passes, then holds his ground if he needs to until the runner has gone past him (0.5 m in front, wrap_past_m), and only then wraps round behind him. He never cuts across the runner's line.

@@ -28,6 +28,7 @@ export const SET = {
   cover: null,      // who covers the beaten toucher at the pick: 'mid' (chases hard), 'link' (shuts in), 'both' (Pete, 14 Dec 2026)
   toucherBeaten: null, // share of rucks where the toucher is out of the next phase (default C-DUMP-01 toucher_beaten)
   shut: false,      // corner-shut / squeeze: the open side each take the man inside their own once onside
+  shutPace: null,   // m/s: a shutting biter's cap (conservative shut: step up and in, don't shoot hard); null = blitz
   pre: null,        // a system's own move that overrides the shared reads: (W, me, ctx) => want or null
   slot: null,       // a system's own standing position: (W, me, ctx) => { x, y, cap?, face? } or null
 };
@@ -143,7 +144,10 @@ export function setDefence(opt = {}) {
           const tY = (c.p[1] - me.p[1]) / -c.v[1];
           const tx = clamp(c.p[0] + c.v[0] * tY, 0.5, 49.5), ty = me.p[1] + Math.min(1.5, (c.p[1] - me.p[1]) * 0.3);
           const dx = tx - me.p[0], dy = ty - me.p[1], dd = len(dx, dy) || 1e-6;
-          return { ...to(tx, ty, PHY.vmax * dirFactor(fc, dx / dd, dy / dd)), face: fc };
+          // Corner–shut, conservative (Pete, 15 Dec 2026): the shutting defender steps up and in but doesn't shoot
+          // hard across: his pace is capped at shutPace, so a quick release can still beat him.
+          const capS = C.shut && !C.shoot && C.shutPace && W.ruck && W.ruck.toucher !== me.id ? C.shutPace : Infinity;
+          return { ...to(tx, ty, Math.min(capS, PHY.vmax * dirFactor(fc, dx / dd, dy / dd))), face: fc };
         }
         let T = 0.25;
         for (let k = 1; k <= 25; k++) { const t = k * 0.1, px = c.p[0] + c.v[0] * t, py = c.p[1] + c.v[1] * t; T = t; if (len(px - me.p[0], py - me.p[1]) - PHY.reach <= PHY.vmax * 0.7 * Math.max(0, t - 0.2)) break; }
@@ -210,7 +214,9 @@ export function setDefence(opt = {}) {
     const role = roles(W)[me.id], off = C.off[role] ?? 1;
     const out = Math.sign(me.p[0] - bp[0]) || 1, bladed = Math.PI / 2 - out * (C.blade * Math.PI / 180) * (role === 'M' ? 0.5 : 1);
     if (W.ball.state === 'ground') return { ...to(x, W.onY), face };
-    if (C.hold) { const y = Math.min(W.onY + off, Math.max(W.onY, man.p[1] - C.meet)); return { ...to(x, y, PHY.vmax), face: bladed }; }
+    // Conservative shut (Pete, 15 Dec 2026): shutting in, he steps up and in at shutPace, not flat out.
+    const capH = C.shut && !C.shoot && C.shutPace && W.ruck && W.ruck.toucher !== me.id ? C.shutPace : PHY.vmax;
+    if (C.hold) { const y = Math.min(W.onY + off, Math.max(W.onY, man.p[1] - C.meet)); return { ...to(x, y, capH), face: bladed }; }
     return to(x, clamp(man.p[1] - C.meet, 0, Math.max(me.p[1], man.p[1] - C.meet)), C.lineSpeed);
   };
 }

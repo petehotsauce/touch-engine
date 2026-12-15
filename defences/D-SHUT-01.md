@@ -4,7 +4,7 @@ tier: defence
 title: "Corner–shut (core line policy)"
 fit_ref: null
 scope: { phases: [line], roles: [defence], defences: [D-SHUT-01] }
-settings: { gap: 0.2, cover: link }
+settings: { gap: 0.2, cover: link, shut_pace_ms: 3 }
 exceptions: []
 tests: []
 source: "Lions policy library (playbook); Pete, 14 Dec 2026: four core line policies with variants"
@@ -18,3 +18,5 @@ Toucher pulls a corner towards the short side. Short side hold their man. Open s
 **In the model:** the shared base (C-DEF-*) with `shut`: once a ruck is formed, every open-side defender (the side away from the toucher's corner) marks the attacker inside his own man and stands 20% of the way from him towards the next attacker in (gap 0.2). Beaten by the long pass to the free outside man, or a quick second phase before the shutters are back onside.
 
 **Cover (Pete, 14 Dec 2026; mapping Claude's first guess):** as the ball is lifted, the touching-side link shuts in on the space behind the (assumed beaten) toucher.
+
+**How hard the shut comes (Pete, 15 Dec 2026):** the shutting middle steps up and in but doesn't shoot hard; his pace across is capped at 3 m/s (shut_pace_ms). That leaves a window for a quick release, or for the runner to get outside him. England Touch's Corner/Shut policy is harder: the long side "leave the attacker they were defending and blitz their inside defender's man" (englandtouch.org.uk, Corner and Shut defence policy). Set shut_pace_ms to null for that version.

@@ -138,3 +138,8 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - passDepth: the receiver must cover his own run during the flight, so the faster of carrier and receiver sets the depth.
 - C-ATT-ENGAGE-01: a toucher still retreating offside is out of it. A defender with one of our men free beyond him doesn't count as square on the receiver (the overlap carries on: Pete, the dumper beats the link and scores or draws the winger).
 - Effect: 32 Short vs Man on 16/16 (was 6); vs Corner–shut 10. Old-grade matches 40/100 (was 37).
+
+## 2026-12-15 — Conservative corner–shut; the half's wrap
+- D-SHUT-01: the shutting defenders step up and in but don't shoot hard; their pace across is capped at 3 m/s (shut_pace_ms), both when marking in and when biting. Only after a touch, with a ruck, and never for the toucher. England Touch's Corner/Shut policy is harder ("blitz their inside defender's man"); that's still available by removing the cap.
+- B-32-SHORT-01: the half passes, holds until the runner has gone past, then wraps behind him (no cut across his line).
+- Effect: 32 Short vs Corner–shut 14/16 (was 10), Screen 16. Old-grade matches 39/100 (was 40). Losses: 2nd phase vs shut (11 → 3), Splitter-cut and ML-passive, where the harder shut had helped them.
