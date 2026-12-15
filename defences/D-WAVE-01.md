@@ -4,7 +4,7 @@ tier: defence
 title: "Wave (Lions)"
 fit_ref: null
 scope: { phases: [line, midfield], roles: [defence], defences: [D-WAVE-01] }
-settings: { meet_m: 4.5, curve: 0.3, line_speed_ms: 3.5, retreat_ms: 3.7, sweep_x_m: 0, sweep_back_m: 1.5, squeeze: 0.25, mid_x_m: 1.5, link_x_m: 6.5, winger_band_m: 10, mid_pref_m: 3, opp_meet_m: 1.0, opp_ahead_m: 3, opp_speed_ms: 5, tuck_back_m: 1.5, tuck_in: 0.15, tuck_engage_m: 1.2, overrun_min_m: 0, overrun_max_m: 0.5, snipe_after: null, snipe_speed_ms: 7 }
+settings: { meet_m: 4.5, curve: 0.3, line_speed_ms: 3.5, retreat_ms: 5, line_back_m: 1.5, point: true, drop_when_m: 1.6, sweep_x_m: 0, sweep_back_m: 1.5, squeeze: 0.25, mid_x_m: 1.5, link_x_m: 6.5, winger_band_m: 10, mid_pref_m: 3, opp_meet_m: 1.0, opp_ahead_m: 3, opp_speed_ms: 5, tuck_back_m: 1.5, tuck_in: 0.15, tuck_engage_m: 1.2, overrun_min_m: 0, overrun_max_m: 0.5, snipe_after: null, snipe_speed_ms: 7 }
 exceptions: []
 tests: []
 source: "Lions playbook (Pete, 13-14 Dec 2026): WAVE settings and the policy library"

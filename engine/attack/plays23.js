@@ -50,16 +50,17 @@ export function make23(play) {
       if (S.setup_feed ?? true) {
         if (id === 'RM' && W.ball.who === 'RM') {
           if (me.mem.attackT == null) me.mem.attackT = W.t;
-          if ((W.t - me.mem.attackT >= (S.rm_attack_s ?? 1.0) || rl.p[0] - me.p[0] < (S.rm_feed_m ?? 4.5)) && rl.p[1] >= me.p[1] + 0.3) return { vx: me.v[0], vy: me.v[1], pass: 'RL' };
+          if ((W.t - me.mem.attackT >= (play === 'cindy' || play === 'cindy-boy' ? (S.rm_attack_s ?? 1.0) : (S.rm_attack_quick_s ?? 0.0)) || rl.p[0] - me.p[0] < (S.rm_feed_m ?? 4.5)) && rl.p[1] >= me.p[1] + 0.3) return { vx: me.v[0], vy: me.v[1], pass: 'RL' };
           return { vx: S.rm_out_ms ?? 3.5, vy: -(S.rm_up_ms ?? 4) };
         }
         if (id === 'RL') {
           const toRL = W.ball.who === 'RL' || (W.ball.state === 'air' && W.ball.flight.to === 'RL');
           if (!toRL) { const rm = P.RM, w = to(me, Math.max(rm.p[0] + 4.5, (me.lane ?? me.p[0]) - 1), rm.p[1] + (S.rl_depth_m ?? 1.2), PHY.vmax, 3); return { ...w, vy: clamp(rm.v[1] + (rm.p[1] + (S.rl_depth_m ?? 1.2) - me.p[1]) * 2, -PHY.vmax, 3) }; } // up with RM, at his pace, for a short flat ball
-          const inS = Math.sign(25 - dRL.p[0]) || -1, k = (play === 'cindy' || play === 'cindy-boy') ? (S.cindy_rl_step_m ?? 1.2) : (S.rl_step_m ?? 0.5);
+          const inS = Math.sign(25 - dRL.p[0]) || -1, k = (play === 'cindy' || play === 'cindy-boy') ? (S.cindy_rl_step_m ?? 1.2) : (S.rl_step_m ?? -0.5);
           const sweep = play === 'cindy' || play === 'cindy-boy', tx = dRL.p[0] + inS * k, ty = dRL.p[1] + (sweep ? (S.cindy_rl_drag_depth_m ?? 1.5) : 0), dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1; // the 23 Backdoor: across his face, infield, so he chases in
           if (!me.mem.stepIn && W.ball.who === 'RL') { me.mem.stepIn = true; W.log('read', { who: 'RL', why: 'steps onto the inside shoulder of their link' }); }
-          return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+          const sp = sweep ? PHY.vmax : (S.rl_step_ms ?? 3); // the quick plays: under control into the touch, so he can split straight off it (as the 33 quickie)
+          return { vx: dx / d * sp, vy: dy / d * sp };
         }
       }
       if (id === 'RL') {
@@ -93,11 +94,11 @@ export function make23(play) {
       case 'punish': case 'ninja': {
         // RL dumps on their link and splits short; RM rolls him on, giving it back as soon as he steps in front.
         if (id === 'RL' && !(car && car.id === 'RL') && !(W.ball.state === 'air' && W.ball.flight.to === 'RL')) {
-          if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4);
+          if (ground && W.t < W.ruck.rollAt) return play === 'punish' ? to(me, m[0], m[1] + (S.punish_roll_back_m ?? 1.2), PHY.vmax, 8) : to(me, m[0], m[1] + 0.3, 3, 4); // the punish: as the 33 quickie, he rolls it and is behind the ball for the pop
           if (play === 'ninja' && (W.ball.who === 'RM' || ground) && me.p[0] > m[0] + (S.ninja_out_m ?? 2.5)) { me.mem.back = true; }
           // Ninja: changes angle back inside, coming across just behind the half's line for his inside ball.
           if (me.mem.back) return runAt(me, rm.p[0] + (S.ninja_cross_m ?? 1), rm.p[1] + (S.ninja_behind_m ?? 0.8), PHY.vmax);
-          if (play === 'punish' && !(W.ball.state === 'air' && W.ball.flight.to === 'RL')) { const QS = (R['C-ATT-QUICK-01'] && R['C-ATT-QUICK-01'].settings) || {}, lim = by + (QS.dumper_level_m ?? 0.3); return { vx: QS.split_side_ms ?? 4.5, vy: clamp((lim - me.p[1]) * 4, -2, QS.drop_ms ?? 5) }; } // C-ATT-QUICK-01: sideways, level with the ball
+          if (play === 'punish' && !(W.ball.state === 'air' && W.ball.flight.to === 'RL')) { const QS = (R['C-ATT-QUICK-01'] && R['C-ATT-QUICK-01'].settings) || {}, hp = W.P[W.ruck.half], lim = Math.max(by, hp ? hp.p[1] + hp.v[1] * 0.15 : by) + (QS.dumper_level_m ?? 0.3); return { vx: QS.split_side_ms ?? 4.5, vy: clamp((lim - me.p[1]) * 5, -2, PHY.vmax) }; } // level with the half's hands, not just the ball, so the pop is on at once // C-ATT-QUICK-01: sideways, level with the ball
           return play === 'ninja' ? runAt(me, m[0] + (S.punish_out_m ?? 3), m[1] + 0.8, 5) : runAt(me, m[0] + (S.punish_out_m ?? 3), m[1] - 1, 6); // splits short
         }
         if (play === 'ninja' && car && car.id === 'RM' && rm.mem.slideRead && id !== 'RM' && id !== 'RL') return support(W, me, car); // with RM taking it on, the rest support him (the overlap)

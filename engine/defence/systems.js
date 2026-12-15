@@ -3,7 +3,7 @@
 // The rule for each is in defences/<id>.md.
 import R from '../rules.json' with { type: 'json' };
 import { setDefence, ballPos, roles, marks } from './set.js';
-import { len, clamp } from '../physics.js';
+import { len, clamp, PHY, inFront } from '../physics.js';
 
 const S = id => (R[id] ? R[id].settings : {});
 /** Which half of the line a defender belongs to (-1 left, +1 right), fixed from where he starts. */
@@ -125,13 +125,48 @@ export const SYSTEMS = {
         const edge = sd < 0 ? 0 : 50, band = P.winger_band_m ?? 10, x = man ? man.p[0] + (bp[0] - man.p[0]) * 0.1 : me.p[0];
         return sd < 0 ? clamp(x, 3, band) : clamp(x, 50 - band, 47);
       };
-      return setDefence({
+      const wave = setDefence({
         hold: false, style: 'dominant', lateReach: false, retreat: P.retreat_ms ?? 3.4, toucherRetreat: P.toucher_retreat_ms ?? null, brake: P.brake_ms2 ?? null,
         overrun: ov,
         // Pete, 14 Dec 2026: the man opposite the ball is the furthest forward and makes the touch; the men
         // either side tuck in behind him in the curve and don't bite (a drive through the middle channel is
         // the middle's: he recovers and makes the next one). Only the man opposite goes to the ball.
-        pre: (W, me, { bp, face, to, roles, marks }) => {
+        pre: (W, me, o) => (P.point ?? true) ? pointPre(W, me, o) : linePre(W, me, o),
+        slot: (W, me, o) => wslot(W, me, o),
+      });
+      // Jon's point defence (Classroom, 'Midfield defence - Point Defence'; Pete, 15 Dec 2026: the wave should hold six
+      // phases of a weave). One man, opposite the ball, goes forward at a quick jog to make the touch: the point. The
+      // rest stay flat and tight a few metres behind him, on their toes, sliding with the ball, so they are ready to step
+      // up if it is passed away; they only drop when the touch is certain. On a pass the old point drops back into the line
+      // and the man opposite the receiver becomes the point.
+      function pointPre(W, me, { bp, face, to, roles, marks }) {
+        const c = W.carrier(); if (!c || W.D.includes(c.id) || !me.onside) return null;
+        const key = c.id + ':' + (W.ruck ? W.ruck.n : 0) + ':' + (W._bchg ?? 0);
+        const cand = W.D.filter(id => W.P[id].onside && W.P[id].down == null);
+        const pickPt = () => { const mids = cand.filter(id => roles[id] === 'M'), mx = mids.length ? Math.min(...mids.map(id => Math.abs(W.P[id].p[0] - c.p[0]))) : 99;
+          return cand.filter(id => roles[id] === 'M' || Math.abs(W.P[id].p[0] - c.p[0]) < mx - (P.mid_pref_m ?? 3)).sort((a, b) => Math.abs(W.P[a].p[0] - c.p[0]) - Math.abs(W.P[b].p[0] - c.p[0]))[0]; };
+        if (!W._wpt || W._wpt.k !== key || !cand.includes(W._wpt.d) || c.p[1] < W.P[W._wpt.d].p[1] - 0.5) W._wpt = { k: key, d: pickPt() };
+        const pt = W._wpt.d && W.P[W._wpt.d]; if (!pt) return null;
+        const dC = len(c.p[0] - me.p[0], c.p[1] - me.p[1]);
+        if (pt === me) {
+          W._bite = { k: (W._bite && W._bite.k) || key, d: me.id, at: W.t };
+          // Close: go and make it. Else a quick jog into his path, just ahead of the line.
+          if (dC < (P.point_close_m ?? 3.5)) return { ...to(c.p[0] + c.v[0] * 0.25, c.p[1] + c.v[1] * 0.25, PHY.vmax), face };
+          const ty = Math.max(W.onY, Math.min(c.p[1] - (P.opp_meet_m ?? 1.0), me.p[1] + (P.opp_ahead_m ?? 3)));
+          return { ...to(c.p[0] + c.v[0] * (P.opp_lead_s ?? 0.3), ty, P.opp_speed_ms ?? 5), face };
+        }
+        // He runs at me: defend normally.
+        if (Math.abs(me.p[0] - c.p[0]) < (P.tuck_engage_m ?? 1.2) && dC < 2.5) return null;
+        const man = W.P[marks[me.id]]; if (!man) return null;
+        const x = waveX(W, me, [c.p[0], c.p[1]], man);
+        // The touch is certain (the point is on him): drop now, towards where the next onside line will be.
+        const dP = len(c.p[0] - pt.p[0], c.p[1] - pt.p[1]);
+        if (dP < (P.drop_when_m ?? 1.6) && inFront(pt, c.p[0], c.p[1])) return { ...to(x, c.p[1] - 7 - 0.3, P.retreat_ms ?? 5), face };
+        // Flat and tight a few metres behind the point, never behind the onside line, never past his own man.
+        const y = Math.max(W.onY, Math.min(pt.p[1] - (P.line_back_m ?? 2.5) - (P.curve ?? 0.3) * Math.abs(x - pt.p[0]) * 0.3, man.p[1] - 1.5));
+        return { ...to(x, y, P.line_speed_ms ?? 3.5), face };
+      }
+      function linePre(W, me, { bp, face, to, roles, marks }) {
           const c = W.carrier(); if (!c || W.D.includes(c.id) || !me.onside) return null;
           // The man opposite: a middle while the ball is in the middle channel (the toucher once he is back
           // onside, else the other middle); a link only when the carrier is out in the link's channel.
@@ -159,8 +194,8 @@ export const SYSTEMS = {
           const x0 = waveX(W, me, bp, man), x = x0 + (o.p[0] - x0) * (P.tuck_in ?? 0);
           const y = Math.max(W.onY, Math.min(o.p[1] - (P.tuck_back_m ?? 1) - (P.curve ?? 0.3) * Math.abs(x - o.p[0]), man.p[1] - 1.5));
           return { ...to(x, y, P.line_speed_ms ?? 3.5), face };
-        },
-        slot: (W, me, { bp, roles, marks }) => {
+      }
+      function wslot(W, me, { bp, roles, marks }) {
           if (W.ball.state === 'ground') { const m = W.P[marks[me.id]]; return m ? { x: waveX(W, me, bp, m), y: Math.max(0, W.onY - ov(W, me)) } : null; } // set around the ball, where he got back to
           // The sweeper: the middle who did not make the touch sits behind the line, off the ruck on the side away from the toucher.
           if (otherMiddle(W, roles) === me.id && W.ruck) {
@@ -170,8 +205,8 @@ export const SYSTEMS = {
           const man = W.P[marks[me.id]]; if (!man) return null;
           const wx = waveX(W, me, bp, man), curve = (P.curve ?? 0.3) * Math.abs(wx - bp[0]);
           return { x: wx, y: clamp(bp[1] - (P.meet_m ?? 4.5) - curve, W.onY, Math.max(W.onY, man.p[1] - 1.5)), cap: P.line_speed_ms ?? 3.5 };
-        },
-      });
+      }
+      return wave;
     },
   },
 
