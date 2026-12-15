@@ -193,6 +193,12 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
         const tR = f.T + (f.p1[1] - d.p[1]) / (Math.max(4, recvPace) + Math.max(0, d.v[1])), tD = PHY.react + Math.max(0, Math.abs(d.p[0] - f.p1[0]) - PHY.reach) / (RD.recover_ms ?? 4);
         return tR < tD; });
       if (open) return true;
+      // Open too (Pete, 15 Dec 2026): he can beat his man on the outside. He lands outside the nearest unengaged
+      // defender in front of him (further from the passer), so he either scores or draws the next man in; a pass
+      // that unlocks the overlap.
+      const pdir = Math.sign(f.p1[0] - me.p[0]) || 1;
+      const hisMan = W.D.map(id => W.P[id]).filter(d => !engaged(d) && d.p[1] < f.p1[1] && Math.abs(d.p[0] - f.p1[0]) < (EG.mark_m ?? 4.5)).sort((x, y) => Math.abs(x.p[0] - f.p1[0]) - Math.abs(y.p[0] - f.p1[0]))[0];
+      if (hisMan && pdir * (f.p1[0] - hisMan.p[0]) > (EG.outside_m ?? 0.5)) return true;
       blockedList.push({ by: unfixed.sort((x, y) => Math.abs(x.p[0] - me.p[0]) - Math.abs(y.p[0] - me.p[0]))[0], room: curRoom });
       return false;
     };
@@ -268,9 +274,10 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     let best = null;
     for (const sd of [-1, 1]) {
       // Ours: men out that side, plus a support man close behind him (within loop_m across) who can come round.
-      const ours = (options || W.A).filter(id => id !== me.id && W.P[id] && W.P[id].p[1] >= me.p[1] - 0.5 && (sd * (W.P[id].p[0] - me.p[0]) > 1 || (Math.abs(W.P[id].p[0] - me.p[0]) < (EG.loop_m ?? 4) && W.P[id].p[1] > me.p[1] + 0.5)));
+      const ours = (options || W.A).filter(id => id !== me.id && W.P[id] && W.P[id].p[1] >= me.p[1] - 0.5 && (sd * (W.P[id].p[0] - me.p[0]) > 1 || (Math.abs(W.P[id].p[0] - me.p[0]) < (EG.loop_m ?? 4) && (W.P[id].p[1] > me.p[1] + 0.5 || (W.ruck && W.ruck.half === id)))));
       if (!ours.some(id => sd * (W.P[id].p[0] - me.p[0]) > 1)) continue;
-      const theirs = W.D.map(x => W.P[x]).filter(q => threat(W, q) && q.down == null && !q.ddive && sd * (q.p[0] - me.p[0]) > 1 && q.p[1] < me.p[1] + 1);
+      // Theirs: live defenders only. The man who has just made the touch is out of the game for this phase (Pete).
+      const theirs = W.D.map(x => W.P[x]).filter(q => threat(W, q) && q.down == null && !q.ddive && !(W.ruck && W.ruck.toucher === q.id) && sd * (q.p[0] - me.p[0]) > 1 && q.p[1] < me.p[1] + 1);
       const outer = theirs.length ? Math.max(...theirs.map(q => sd * q.p[0])) * sd : me.p[0];
       const tl = (sd < 0 ? outer : 50 - outer) < (EG.touchline_gap_m ?? 4) ? 1 : 0;
       const margin = ours.length + 1 - theirs.length - tl;

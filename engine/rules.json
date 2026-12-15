@@ -42,8 +42,9 @@
    "bounce_inside_m": 0.5,
    "space_m": 8,
    "look_across_m": 12,
-   "touchline_gap_m": 4,
-   "loop_m": 4
+   "touchline_gap_m": 0,
+   "loop_m": 4,
+   "outside_m": 0.5
   }
  },
  "C-ATT-FIX-01": {

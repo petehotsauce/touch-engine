@@ -97,7 +97,9 @@ export function make33(play) {
         if (W.half === id && W.ball.who === id) return halfPass(W, me, 'LL', 0.2);
         if (car && car.id === 'LL') {
           if (id === 'LL') return readAndPlay(W, me, play === 'ml' ? { options: [dumper, 'RL', half, 'LW'], prefer: () => gapHeels(tch, om) } : { options: ['RL', dumper], prefer: () => gapHeels(tch, om) });
-          if (id === half) return to(me, car.p[0] - 2.5, car.p[1] + 2, PHY.vmax, 3); // peels round to the short side
+          // The half wraps round the ball player to the short side, flat out, to be the second man there (Pete, 15 Dec
+          // 2026: the toucher is out of the game, so it is ball player, half and wing against their link and wing).
+          if (id === half) return to(me, car.p[0] - (S.ml_wrap_side_m ?? 3.5), car.p[1] + (S.ml_wrap_depth_m ?? 1.5), PHY.vmax, 4);
           if (play === 'ml-passive' && id === 'RL') { const dRL = P.dRL; return runAt(me, (om.p[0] + dRL.p[0]) / 2, Math.min(om.p[1], dRL.p[1]) - 1, 7); } // the block runner
           if (play === 'ml-passive' && id === dumper) return support(W, me, car, [-1, 4]); // the passive, out the back
           // ML: the dumper runs into the middle-link hole beside the ball player, 1.5 m behind him (a legal, short ball).
