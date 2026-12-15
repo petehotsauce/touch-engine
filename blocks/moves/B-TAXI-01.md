@@ -4,7 +4,7 @@ tier: block
 title: "Taxi (tap-off move)"
 fit_ref: null
 scope: { phases: [midfield], roles: [attack], defences: [all] }
-settings: { carry_ms: 6, wait_side_m: 3, wait_depth_m: 4, wait2_side_m: 1.5, wait2_depth_m: 3, pop_depth_m: 2.5, offload_after_s: 0.4, wrap_side_m: 3, wrap2_side_m: 2.5, wrap2_depth_m: 1.5, next_half_depth_m: 2 }
+settings: { r1_carry_ms: 7.5, carry_ms: 6, wait_side_m: 3, wait_depth_m: 4, wait2_side_m: 1.5, wait2_depth_m: 3, pop_depth_m: 2.5, offload_after_s: 0.4, wrap_side_m: 3, wrap2_side_m: 2.5, wrap2_depth_m: 1.5, next_half_depth_m: 2 }
 exceptions: []
 tests: []
 source: "Jon, Classroom ('Tap off move - Taxi'); Pete, 15 Dec 2026"

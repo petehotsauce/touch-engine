@@ -4,8 +4,8 @@ tier: coaching
 title: Don't get away from your support (multiphase)
 fit_ref: null
 scope: { phases: [midfield, line], roles: [attack], defences: [all] }
-settings: { on: true, half_m: 1.5, runner_m: 3.5, slow_per_m: 2, min_ms: 2, draw_min_ms: 5 }
-exceptions: ["A clean line break: then he goes.", "Drawing two defenders: he eases for his support but keeps attacking the gap (never below draw_min_ms)."]
+settings: { on: true, half_m: 1.5, runner_m: 3.5, slow_per_m: 2, min_ms: 2, draw_min_ms: 6.5 }
+exceptions: ["A clean line break: then he goes.", "Drawing two defenders: he eases for his support but keeps attacking the gap (never below draw_min_ms, 6.5 m/s)."]
 tests: []
 source: "Pete, 15 Dec 2026 (Taxi: LM carried too hard at the second ruck)"
 since: 2026-12-15

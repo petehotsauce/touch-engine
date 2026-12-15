@@ -40,7 +40,7 @@
    "runner_m": 3.5,
    "slow_per_m": 2,
    "min_ms": 2,
-   "draw_min_ms": 5
+   "draw_min_ms": 6.5
   }
  },
  "C-ATT-CORNER-01": {
@@ -1180,6 +1180,7 @@
   "title": "Taxi (tap-off move)",
   "status": "in-new-engine",
   "settings": {
+   "r1_carry_ms": 7.5,
    "carry_ms": 6,
    "wait_side_m": 3,
    "wait_depth_m": 4,

@@ -206,7 +206,7 @@ export function taxi(W, me) {
       // runner); he takes the touch on their left middle, so the quick release can stretch him for a strong 32 on the left.
       // But he keeps attacking the gap between their left middle and their RL (Pete, 15 Dec 2026): drawing two defenders
       // disrupts the defence more than anything, so he eases off for his support, he never stops.
-      if (id === 'LM') { const g2 = gap(P.dLM, P.dRL), sp = connectedPace(W, me, [['RM', CN().half_m ?? 2], ['RL', CN().runner_m ?? 3.5]], { drawing: true }); return runAt(me, g2[0] + (S.draw_bias_m ?? -0.5), g2[1] - 0.5, Math.min(sp, S.r1_carry_ms ?? 6.5)); }
+      if (id === 'LM') { const g2 = gap(P.dLM, P.dRL), sp = connectedPace(W, me, [['RM', CN().half_m ?? 2], ['RL', CN().runner_m ?? 3.5]], { drawing: true }); return runAt(me, g2[0] + (S.draw_bias_m ?? -0.5), g2[1] - 0.5, Math.min(sp, S.r1_carry_ms ?? 7.5)); }
       if (id === 'RL') { const tx = car.p[0] - (S.wrap_in_m ?? 2), ty = car.p[1] + (S.wrap_in_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; } // wraps to his inside
       if (id === 'LL') return to(me, me.lane ?? me.p[0], car.p[1] + (S.ll_depth_m ?? 3), PHY.vmax, 2); // holds his width on the left
       return to(me, me.lane ?? me.p[0], car.p[1] + 3, 6, 1);
