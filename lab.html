@@ -518,7 +518,7 @@ function tick(now) {
   if (!playing) return;
   if (now < holdUntil) { last = now; requestAnimationFrame(tick); return; }
   const before = W.frames[Math.floor(ft)].t;
-  ft += (now - last) / 1000 * 30 * SPEED; last = now; // frames are stored every 1/30 s of game time
+  ft += Math.max(0, now - last) / 1000 * 30 * SPEED; last = now; // frames are stored every 1/30 s of game time (a frame's timestamp can be a little before the press)
   if (ft >= W.frames.length - 1) { ft = W.frames.length - 1; draw(); setPlay(false); return; }
   const after = W.frames[Math.floor(ft)].t, hit = touches().find(e => e.t > before && e.t <= after);
   if (hit) {
