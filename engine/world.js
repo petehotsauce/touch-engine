@@ -8,6 +8,8 @@ import { leadPass, flightPos, INTERCEPT } from './ball.js';
 
 const RETIRE = R['L-ONSIDE-01'].settings.retire_m;   // L-ONSIDE-01
 const RUCK = R['C-DUMP-01'].settings;                 // C-DUMP-01
+const SUBPOS = (R['C-ATT-SUBPOS-01'] && R['C-ATT-SUBPOS-01'].settings) || {}; // C-ATT-SUBPOS-01
+const outOfPos = (W, id) => { const m = W.P[id] && W.P[id].mem; if (!m || SUBPOS.on === false || W.latch === id) return false; return !!(m.subOff || m.entering || (m.subOnAt != null && W.t - m.subOnAt < (SUBPOS.fresh_s ?? 2))); };
 const TEMPO = (R['C-RUCK-TEMPO-01'] && R['C-RUCK-TEMPO-01'].settings) || {}; // C-RUCK-TEMPO-01
 const TOUCHES = R['L-SIX-01'].settings.touches;       // L-SIX-01
 const RESET = (R['C-GEN-RESET-01'] && R['C-GEN-RESET-01'].settings) || {}; // C-GEN-RESET-01
@@ -180,7 +182,16 @@ export function step(W) {
       continue;
     } }
     if (pl.team === 'A' && W.ball.who !== id && !pl.mem.subOff && !pl.mem.entering) { const x = clamp(pl.p[0], 0.3, 49.7); if (x !== pl.p[0]) { pl.p[0] = x; pl.v[0] = 0; } } // a support player stays on the pitch
-    if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) W.pass(id, wants[id].pass, null, { catchPass: !!wants[id].catchPass, float: !!wants[id].float });
+    if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) {
+      // C-ATT-SUBPOS-01 (Pete, 15 Dec 2026): a man going off to the box, or just on from it, is out of position: no pass
+      // to him (the latch, coming on to take the ball, excepted). The pass goes to the nearest man in position behind
+      // the carrier within reach instead, or is not made.
+      let to = wants[id].pass;
+      if (outOfPos(W, to)) { const alt = W.A.filter(k => k !== id && !outOfPos(W, k) && W.P[k].p[1] >= pl.p[1] + 0.3 && len(W.P[k].p[0] - pl.p[0], W.P[k].p[1] - pl.p[1]) < (SUBPOS.reach_m ?? 10)).sort((a, b) => len(W.P[a].p[0] - pl.p[0], W.P[a].p[1] - pl.p[1]) - len(W.P[b].p[0] - pl.p[0], W.P[b].p[1] - pl.p[1]))[0];
+        if (!pl.mem.subPosLog || pl.mem.subPosLog !== to) { pl.mem.subPosLog = to; W.log('read', { who: id, why: `${to} is going on or off: ${alt ? 'to ' + alt + ' instead' : 'no pass'}` }); }
+        to = alt || null; }
+      if (to) W.pass(id, to, null, { catchPass: !!wants[id].catchPass, float: !!wants[id].float });
+    }
   }
   W.t += dt;
   // 2. Onside (L-ONSIDE-01): a defender is onside once he is back behind the line.

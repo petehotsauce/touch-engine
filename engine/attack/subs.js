@@ -272,6 +272,7 @@ export function subIn(step) {
       if (S.phase === 1 && !step) { S.open = true; return openPlay(W, me); } // the scoop: arrows from here
     }
     if (W.touches > S.base && S.phase === 0) S.phase = 1;
+    W.latch = S.phase === 0 ? 'RM' : null; // the latch: the one man coming on whom the half may pass to (C-ATT-SUBPOS-01)
     if (S.phase === 1) {
       if (step && c && c.id === 'LM' && W.half === 'LM' && P.RL.p[1] >= me.p[1] - 0.3) return { vx: 0, vy: 0, pass: 'RL' };
       if (step && c && c.id === 'RL') { if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true }; const w = P.dRW; if (P.RW && w && len(w.p[0] - me.p[0], w.p[1] - me.p[1]) < 2.5 && P.RW.p[1] >= me.p[1] + 0.3) return { vx: me.v[0], vy: me.v[1], pass: 'RW' }; return runAt(me, Math.min(46, me.p[0] + 2), me.p[1] - 8); } // 2 on 1 with our winger

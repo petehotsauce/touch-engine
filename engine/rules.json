@@ -314,6 +314,15 @@
    "box_lean": 0.35
   }
  },
+ "C-ATT-SUBPOS-01": {
+  "tier": "coaching",
+  "title": "Subs going on and off are out of position",
+  "status": "in-new-engine",
+  "settings": {
+   "fresh_s": 2,
+   "reach_m": 10
+  }
+ },
  "C-ATT-SUPPORT-01": {
   "tier": "coaching",
   "title": "Support players match the carrier's running angle",
