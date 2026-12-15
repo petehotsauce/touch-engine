@@ -186,7 +186,7 @@ export function tram(W, me) {
     // The tram lines themselves (Pete, 15 Dec 2026): the links keep their width and run straight up their own lines; the
     // lines are set at the first ruck (and again when a 33 brings it back to the middle), not moved with every ruck.
     if (!W._trLane || plan.mode === '33') { const cx = plan.mode === '33' ? 25 : m[0], tw = S.tram_m ?? 8; W._trLane = { LL: Math.max(4, cx - tw), RL: Math.min(46, cx + tw) }; }
-    W._tr = { n: W.ruck.n, ...plan }; W.ruck.half = half;
+    W._tr = { n: W.ruck.n, ...plan }; W.ruck.half = half; for (const k of DRIVERS) W.P[k].mem.pushOut = 0;
     W.log('read', { who: half, why: plan.mode === '33' ? 'touched out wide: a short ball to the other middle, a 33 back to the middle' : plan.mode === 'arrows' ? 'piston broken: arrows, pop to the runner at the hole' : `tram lines: out to ${plan.link}, wrap`, to: plan.mode === 'tram' ? plan.link : plan.through });
   }
   const T = W._tr;
@@ -238,7 +238,12 @@ export function tram(W, me) {
       const prefer = () => len(theirLink.p[0] - me.p[0], theirLink.p[1] - me.p[1]) > (S.angle_in_m ?? 4) && !me.mem.angled
         ? [theirLink.p[0] + inS * (S.shoulder_m ?? 0.5), theirLink.p[1]]
         : (me.mem.angled = true, [pocket.p[0] + sd * 0.5, pocket.p[1] - 1]);
-      const wr = W.P[T.half], wrapped = sd * (wr.p[0] - me.p[0]) > (S.wrapped_m ?? 1.5); // the wrapper is only an option once he is round, on the outside
+      const wr = W.P[T.half];
+      // Pete (15 Dec 2026): the link is running out to in, so he doesn't turn to find the wrapper: he pops it into the
+      // space where the wrapper should be and the wrapper runs onto it. So the wrapper is an option once he is on his
+      // way round (moving out, behind the link, close enough), not only once he is outside him; the pop leads him out.
+      const onWay = sd * wr.v[0] > (S.wrap_onway_ms ?? 2) && wr.p[1] > me.p[1] + 0.5 && len(wr.p[0] - me.p[0], wr.p[1] - me.p[1]) < (S.wrap_pop_m ?? 6);
+      const wrapped = sd * (wr.p[0] - me.p[0]) > (S.wrapped_m ?? 1.5) || onWay;
       const opts = wrapped ? [T.half, T.through] : [T.through];
       // His line is the play's, not a bounce or stretch: straight at the shoulder, then in at the pocket, flat out.
       // Pete (15 Dec 2026): he gives the wrapper time to get round: until the wrapper is outside him he runs at the
@@ -253,7 +258,8 @@ export function tram(W, me) {
     if (T.mode === 'tram' && (id === T.through || id === T.half)) {
       const tch = W.P[W.ruck && W.ruck.toucher], pocket = () => tch ? [tch.p[0] + (me.p[0] < tch.p[0] ? -0.5 : 0.5), tch.p[1] - 1] : [25, me.p[1] - 10];
       const arc = (W2, m2) => { const [tx, ty] = pocket(), dx = tx - m2.p[0], dy = Math.min(-2, ty - m2.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
-      return readAndPlay(W, me, { options: [T.link, id === T.through ? T.half : T.through], prefer: pocket, arc });
+      // He takes it into the pocket himself: the touch on their retreating middle is what breaks the piston.
+      return readAndPlay(W, me, { options: [], prefer: pocket, arc });
     }
     return readAndPlay(W, me, { options: DRIVERS.filter(x => x !== id) });
   }
@@ -264,6 +270,7 @@ export function tram(W, me) {
   if (W.ball.state === 'air' && W.ball.flight.to === id && T.mode === 'tram') return { vx: clamp(((W._trLane && W._trLane[id]) ?? me.p[0]) - me.p[0], -2, 2), vy: -PHY.vmax };
   const lk = W.P[T.link], toLink = T.mode === 'tram' && ((c && c.id === T.link) || (W.ball.state === 'air' && W.ball.flight.to === T.link));
   if (toLink && id === T.half) {
+    me.mem.pushOut = T.side; // a pop to him goes into the space outside the link, onto an outward line in front of him
     const ref = c ? lk.p : W.ball.flight.p1, ox = ref[0] + T.side * (S.wrap_side_m ?? 3), oy = ref[1] + (S.wrap_depth_m ?? 1.5);
     const outside = T.side * (me.p[0] - ref[0]) > 1;
     const [tx, ty] = outside ? [ox, oy] : [ref[0] + T.side * 0.5, Math.max(oy, ref[1] + (S.wrap_round_m ?? 1.5))]; // round the back first (a tight loop: he has to get there)
