@@ -208,6 +208,16 @@
    "level_m": 4
   }
  },
+ "C-ATT-ZONE-01": {
+  "title": "Zones and spacing in attack",
+  "settings": {
+   "wing_m": 10,
+   "wing_touch_m": 3,
+   "min_gap_m": 4,
+   "trail_side_m": 3,
+   "trail_depth_m": 1.5
+  }
+ },
  "C-DEF-BLADE-01": {
   "tier": "coaching",
   "title": "Open side: tight, hips turned out",

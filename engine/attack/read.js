@@ -11,6 +11,7 @@ import { stressed } from '../defence/stress.js';
 
 const STR = (R['C-DEF-STRESS-01'] && R['C-DEF-STRESS-01'].settings) || {};
 const EG = (R['C-ATT-ENGAGE-01'] && R['C-ATT-ENGAGE-01'].settings) || {};
+const ZNs = (R['C-ATT-ZONE-01'] && R['C-ATT-ZONE-01'].settings) || {};
 const CP = (R['C-ATT-CATCHPASS-01'] && R['C-ATT-CATCHPASS-01'].settings) || {}, RD = (R['C-ATT-READ-01'] && R['C-ATT-READ-01'].settings) || {}, RF = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings) || {};
 
 /**
@@ -329,6 +330,11 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       usingCP = cpass; if (ok(a)) { pick = a; break; }
       if (cpass) { usingCP = false; if (ok(a)) { pick = a; break; } }
     }
+    // Pass to the space (C-ATT-ZONE-01): a ball landing in the winger's strip is his to gather, not the link's; the link is skipped and trails inside.
+    if (pick && ZNs.on !== false) {
+      const f0 = plan(pick), sd = f0 ? Math.sign(f0.p1[0] - me.p[0]) || 1 : 0, wing = sd < 0 ? 'LW' : 'RW', w = W.P[wing], wm = ZNs.wing_m ?? 10;
+      if (f0 && pick.id !== wing && w && w !== me && (sd < 0 ? f0.p1[0] < wm : f0.p1[0] > 50 - wm) && sd * (w.p[0] - me.p[0]) > 0 && ok(w)) { if (me.mem.zoneSkip !== pick.id) { me.mem.zoneSkip = pick.id; W.log('zone', { who: me.id, to: wing, skip: pick.id }); } pick = w; }
+    }
     // The man to square up: on the side with the most space (the wide option with most room that he held back).
     const blockedBy = blockedList.length ? blockedList.sort((x, y) => y.room - x.room)[0].by : null;
     // Sticky (15 Dec 2026): once he has picked a man to square up he keeps him while the bounce is live.
@@ -457,6 +463,25 @@ export function passDepth(c, dx, r = null) {
   return Math.max(0, v * flight * (SP.flight_depth_k ?? 1) - tol);
 }
 
+/**
+ * C-ATT-ZONE-01 (Pete, 15 Dec 2026): zones and spacing. The winger owns the outer strip (wing_m from the touchline on
+ * the side he supports) and keeps at least wing_touch_m off the line. A support man in the winger's strip, or closing
+ * within min_gap_m of the man outside him, gives way: he trails trail_side_m inside and trail_depth_m behind the man
+ * outside, as the inside option. The inside man always yields, never the winger. The half is exempt (coming to the
+ * dumper when a touch is coming is right), as is a cut.
+ */
+function zoneAdjust(W, me, c, tx, ty) {
+  const ZN = (R['C-ATT-ZONE-01'] && R['C-ATT-ZONE-01'].settings) || {};
+  if (ZN.on === false || me.id === c.id || W.half === me.id || (W.ruck && W.ruck.half === me.id) || me.mem.cutting) return [tx, ty];
+  const side = Math.sign(tx - c.p[0]) || Math.sign(me.p[0] - c.p[0]) || 1, wing = side < 0 ? 'LW' : 'RW', wm = ZN.wing_m ?? 10, wt = ZN.wing_touch_m ?? 3;
+  if (me.id === wing) return [Math.max(wt, Math.min(50 - wt, tx)), ty];
+  // The man outside him on his side (team-mates further out than his spot), nearest first.
+  const outs = W.A.map(id => W.P[id]).filter(a => a !== me && a !== c && side * (a.p[0] - tx) > -0.5 && side * (a.p[0] - c.p[0]) > 0).sort((a, b) => Math.abs(a.p[0] - tx) - Math.abs(b.p[0] - tx));
+  const o = outs[0], inStrip = side < 0 ? tx < wm : tx > 50 - wm, w = W.P[wing];
+  if (w && w !== c && side * (w.p[0] - me.p[0]) > 0 && inStrip) { if (!me.mem.zoneLog) { me.mem.zoneLog = true; W.log('zone', { who: me.id, to: wing }); } return [w.p[0] - side * (ZN.trail_side_m ?? 3), Math.max(ty, w.p[1] + (ZN.trail_depth_m ?? 1.5))]; }
+  if (o && Math.abs(o.p[0] - tx) < (ZN.min_gap_m ?? 4)) { const nx = o.p[0] - side * (ZN.min_gap_m ?? 4); if (side * (nx - c.p[0]) > 1) return [nx, ty]; }
+  return [tx, ty];
+}
 export function support(W, me, c, slot) {
   const SP = (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
   // Pass and follow (14 Dec 2026, overnight): the man who has just passed loops round behind the receiver, on the
@@ -473,7 +498,8 @@ export function support(W, me, c, slot) {
   const needDepth = passDepth(c, off[0], me);
   // The carrier's angle; the slot turns with him across, but always stays behind him (never offside for a pass).
   // Never past the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
-  const tx = Math.max(SP.touch_m ?? 1.5, Math.min(50 - (SP.touch_m ?? 1.5), c.p[0] + off[0])), ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1], c.p[1] + needDepth);
+  let tx = Math.max(SP.touch_m ?? 1.5, Math.min(50 - (SP.touch_m ?? 1.5), c.p[0] + off[0])), ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1], c.p[1] + needDepth);
+  [tx, ty] = zoneAdjust(W, me, c, tx, ty); // C-ATT-ZONE-01
   const k = SP.hold_k ?? 1.5; let vy = uy * Math.max(s, SP.min_speed_ms ?? 4) + (ty - me.p[1]) * k;
   let vx = ux * Math.max(s, SP.min_speed_ms ?? 4) + (tx - me.p[0]) * k;
   // Matching the carrier's angle never takes him over the touchline: at the line he runs up it.
