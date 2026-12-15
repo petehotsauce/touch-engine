@@ -66,6 +66,15 @@ export function tti(d, c) {
   return Math.max(0, L - PHY.reach) / Math.max(2, v) + (inFront(d, c.p[0], c.p[1]) ? 0 : 0.5);
 }
 
+/**
+ * C-DEF-CORNER-01 (Pete, 15 Dec 2026): the corner's angle depends on the space. The less room between the ruck and the
+ * touchline on the side they corner to, the shallower the corner: full angle from space_m of room, down to min_share.
+ */
+export function cornerAngle(W, C, sd, x) {
+  const K = (R['C-DEF-CORNER-01'] && R['C-DEF-CORNER-01'].settings) || {};
+  const room = sd > 0 ? 50 - x : x, share = clamp(room / (K.space_m ?? 20), K.min_share ?? 0.3, 1);
+  return (C.corner ?? 0) * share;
+}
 export function setDefence(opt = {}) {
   const C = { ...SET, ...opt, off: { ...SET.off, ...(opt.off || {}) } };
   return (W, me) => {
@@ -95,7 +104,7 @@ export function setDefence(opt = {}) {
         const left = W.D.filter(id => id !== me.id && W.P[id].p[0] < me.p[0]).length, right = W.D.length - 1 - left;
         const sd = left < right ? -1 : left > right ? 1 : Math.sign(25 - me.p[0]) || 1;
         const away = W.ball.state === 'hold' && Math.sign(bp[0] - me.p[0]) === -sd && Math.abs(bp[0] - me.p[0]) > 2;
-        const a = (away ? 0 : (C.corner ?? 0)) * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3)); // no corner in the policy (Press): straight back, never NaN
+        const a = (away ? 0 : cornerAngle(W, C, sd, W.ruck.mark[0])) * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3)); // no corner in the policy (Press): straight back, never NaN
         const w = to(me.p[0] + sd * Math.tan(a) * dy, W.onY - 0.3, C.toucherRetreat ?? C.retreat ?? undefined);
         return { ...w, face: away ? face : Math.atan2(-1, sd * Math.tan(a)) + Math.PI };
       }
@@ -105,7 +114,7 @@ export function setDefence(opt = {}) {
         const t0 = W.P[W.ruck.toucher], m0 = W.ruck.mark;
         const left = W.D.filter(id => id !== t0.id && W.P[id].p[0] < m0[0]).length, right = W.D.length - 1 - left;
         const sd = left < right ? -1 : left > right ? 1 : Math.sign(25 - t0.p[0]) || 1;
-        const a = C.corner * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3));
+        const a = cornerAngle(W, C, sd, m0[0]) * Math.PI / 180, dy = Math.max(0.5, me.p[1] - (W.onY - 0.3));
         const w = to(clamp(me.p[0] + sd * Math.tan(a) * dy, 1, 49), W.onY - 0.3, C.retreat ?? undefined);
         return { ...w, face: Math.atan2(-1, sd * Math.tan(a)) + Math.PI };
       }
@@ -207,7 +216,7 @@ export function setDefence(opt = {}) {
           // short side (fewer defenders beside the carrier), not straight back.
           if (C.corner > 0) {
             const left = W.D.filter(id => id !== first.d.id && W.P[id].p[0] < c.p[0]).length, right = W.D.length - 1 - left;
-            const sd = left < right ? -1 : left > right ? 1 : Math.sign(25 - c.p[0]) || 1, tn = Math.tan(C.corner * Math.PI / 180);
+            const sd = left < right ? -1 : left > right ? 1 : Math.sign(25 - c.p[0]) || 1, tn = Math.tan(cornerAngle(W, C, sd, c.p[0]) * Math.PI / 180);
             return { ...to(clamp(me.p[0] + sd * tn * (me.p[1] - ty), 1, 49), ty, C.retreat ?? undefined), face: Math.atan2(-1, sd * tn) + Math.PI };
           }
           return to(me.p[0], ty, C.retreat ?? undefined);

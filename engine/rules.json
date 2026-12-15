@@ -300,7 +300,9 @@
   "status": "in-new-engine",
   "settings": {
    "corner_deg": 30,
-   "release_m": 1.5
+   "release_m": 1.5,
+   "space_m": 20,
+   "min_share": 0.3
   }
  },
  "C-DEF-GAP-01": {
