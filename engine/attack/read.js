@@ -675,7 +675,11 @@ export function support(W, me, c, slot) {
   if (SP.temper !== false && vy > backCap) vy = backCap;
   // Support lines are run under control (Pete, 15 Dec 2026): not flat out, so a support runner can change direction
   // when the ball comes or the play changes. He runs no faster than support_ms, unless he must to keep up with the carrier.
-  const v = len(vx, vy) || 1, cap = Math.min(PHY.vmax, Math.max(SP.support_ms ?? PHY.vmax, len(c.v[0], c.v[1]) + (SP.keep_up_ms ?? 0.5)));
+  // ...until he is the target (layer 2): the ball is in the air to him, or the carrier is about to be touched and he is
+  // one of the two nearest support men, so the pass is coming his way. Then he comes onto it at full pace.
+  const dC = q => len(q.p[0] - c.p[0], q.p[1] - c.p[1]);
+  const target = (W.ball.state === 'air' && W.ball.flight.to === me.id) || (W.D.some(d => dC(W.P[d]) < (SP.target_close_m ?? 3)) && W.A.map(a => W.P[a]).filter(a => a !== c && !a.off).sort((a, b) => dC(a) - dC(b)).slice(0, 2).includes(me) && dC(me) < (SP.target_m ?? 8));
+  const v = len(vx, vy) || 1, cap = target ? PHY.vmax : Math.min(PHY.vmax, Math.max(SP.support_ms ?? PHY.vmax, len(c.v[0], c.v[1]) + (SP.keep_up_ms ?? 0.5)));
   return v > cap ? { vx: vx / v * cap, vy: vy / v * cap } : { vx, vy };
 }
 

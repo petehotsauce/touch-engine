@@ -4,7 +4,7 @@ tier: coaching
 title: "Support players match the carrier's running angle"
 fit_ref: null
 scope: { phases: [all], roles: [attack], defences: [all] }
-settings: { chase_k: 3, track_m: 4, track_depth_m: 0.5, follow: true, follow_s: 2.5, follow_side_m: 2.5, follow_depth_m: 2, touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4, temper: true, ahead_m: 0.3, ahead_back_ms: 2, angle_fwd_ms: 3, angle_min_ms: 1, angle_share_min: 0.5, support_ms: 6, keep_up_ms: 0.5 }
+settings: { chase_k: 3, track_m: 4, track_depth_m: 0.5, follow: true, follow_s: 2.5, follow_side_m: 2.5, follow_depth_m: 2, touch_m: 1.5, depth_m: 1.5, depth_min_m: 1, hold_k: 1.5, min_speed_ms: 4, temper: true, ahead_m: 0.3, ahead_back_ms: 2, angle_fwd_ms: 3, angle_min_ms: 1, angle_share_min: 0.5, support_ms: 6, keep_up_ms: 0.5, target_close_m: 3, target_m: 8 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: a core tenet of the model"
@@ -29,4 +29,4 @@ When the ball carrier is attacking the line (running forward at over 3 m/s, and 
 
 **Track at once (Pete, 15 Dec 2026).** The moment a pass is thrown (not when it is caught), the other men take up support on the receiver: their width closes to `track_m` per man between them and him, and their depth to what a legal ball needs (plus `track_depth_m` per man), never wider or deeper than they already are. The man skipped by a long ball tracks inside the receiver immediately.
 
-**Support lines under control (Pete, 15 Dec 2026).** Support lines are not run flat out, so a support runner can change direction when the ball comes or the play changes (a wrap that bounces out, a pop the other way). He runs no faster than `support_ms` (6 m/s), unless he has to go faster to keep up with the carrier (then carrier speed plus `keep_up_ms`).
+**Support lines under control (Pete, 15 Dec 2026).** Support lines are not run flat out, so a support runner can change direction when the ball comes or the play changes (a wrap that bounces out, a pop the other way). He runs no faster than `support_ms` (6 m/s), unless he has to go faster to keep up with the carrier (then carrier speed plus `keep_up_ms`). The limit comes off once he is the target: the ball is in the air to him, or a defender is within `target_close_m` of the carrier and he is one of the two nearest support men (within `target_m`), so the pass is coming his way and he comes onto it at full pace. Runners on a timed strike are not support runners and always strike at full pace.
