@@ -174,7 +174,7 @@ export function tram(W, me) {
     // Jon: once the piston is broken (the touch was taken on the last line, so nobody will be onside to shoot at the
     // next pass) we stop tram lines and run arrows: a pop to a runner hitting the hole by the ruck.
     const broken = (S.switch_arrows ?? true) && pistonBroken(W, m);
-    if (broken && !wide) {
+    if (broken) { // Pete (15 Dec 2026): piston compromised, arrows, wherever the touch was
       W._trArrows = true; W.ruck.half = half;
       const runners = DRIVERS.filter(x => x !== half && x !== W.ruck.dumper).sort((a, b) => Math.abs(W.P[a].p[0] - m[0]) - Math.abs(W.P[b].p[0] - m[0])).slice(0, 2).sort((a, b) => W.P[a].p[0] - W.P[b].p[0]);
       W._d4 = { key: 'tram-switch', half, runners, hole: null };
@@ -227,30 +227,27 @@ export function tram(W, me) {
   }
   if (c && c.id === id) {
     if (T.mode === 'tram' && id === T.link) {
-      // Jon's tram line, as Pete reads it (15 Dec 2026): the link holds his width and runs straight at his opposite man's
-      // inside shoulder. Their link comes in on him: pop to the wrapper. Their link swims off to the wrapper: attack the
-      // hole himself. Their shooting middle (the one up in the piston, not the toucher) comes across hard: slip the inside
-      // ball to the dumper, who held a little wide on the inside. Either way he angles back infield at the middle in
-      // the pocket (their retreating toucher), so the next touch is in the middle and the drive can go to arrows.
+      // The link's read (Pete, 15 Dec 2026; Jon's tram lines). He stays square and runs straight up his tram line (not
+      // out to in), so the pistons have to commit, and he never turns to find a man:
+      // - their link bites in on him: pop into the space where the wrapper should be, the wrapper runs onto it;
+      // - their shooting middle bites in on him: slip it inside to our middle holding his width;
+      // - their link bites on the wrapper: dummy and attack the space himself, at their middle in the pocket;
+      // - nobody commits: straight on and take the touch.
+      if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
       const sd = T.side, theirLink = W.P[sd > 0 ? 'dRL' : 'dLL'], tch = W.P[W.ruck && W.ruck.toucher];
       const mids = ['dLM', 'dRM'].map(q => W.P[q]), shooter = mids.filter(q => q !== tch).sort((a, b) => Math.abs(a.p[0] - me.p[0]) - Math.abs(b.p[0] - me.p[0]))[0] || W.P[sd > 0 ? 'dRM' : 'dLM'];
-      const inS = -sd, pocket = tch || shooter;
-      const prefer = () => len(theirLink.p[0] - me.p[0], theirLink.p[1] - me.p[1]) > (S.angle_in_m ?? 4) && !me.mem.angled
-        ? [theirLink.p[0] + inS * (S.shoulder_m ?? 0.5), theirLink.p[1]]
-        : (me.mem.angled = true, [pocket.p[0] + sd * 0.5, pocket.p[1] - 1]);
-      const wr = W.P[T.half];
-      // Pete (15 Dec 2026): the link is running out to in, so he doesn't turn to find the wrapper: he pops it into the
-      // space where the wrapper should be and the wrapper runs onto it. So the wrapper is an option once he is on his
-      // way round (moving out, behind the link, close enough), not only once he is outside him; the pop leads him out.
-      const onWay = sd * wr.v[0] > (S.wrap_onway_ms ?? 2) && wr.p[1] > me.p[1] + 0.5 && len(wr.p[0] - me.p[0], wr.p[1] - me.p[1]) < (S.wrap_pop_m ?? 6);
-      const wrapped = sd * (wr.p[0] - me.p[0]) > (S.wrapped_m ?? 1.5) || onWay;
-      const opts = wrapped ? [T.half, T.through] : [T.through];
-      // His line is the play's, not a bounce or stretch: straight at the shoulder, then in at the pocket, flat out.
-      // Pete (15 Dec 2026): he gives the wrapper time to get round: until the wrapper is outside him he runs at the
-      // shoulder at link_pace_ms, not flat out.
-      const pace = PHY.vmax;
-      const arc = (W2, m2) => { const [tx, ty] = prefer(), dx = tx - m2.p[0], dy = Math.min(-2, ty - m2.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * pace, vy: dy / d * pace }; };
-      return readAndPlay(W, me, { options: opts, optionsBy: { [theirLink.id]: wrapped ? [T.half] : [], [shooter.id]: [T.through] }, prefer, arc });
+      const wr = W.P[T.half], inn = W.P[T.through], on = d => d && d.onside && d.down == null;
+      // a defender biting in on him: close and closing, or about to touch
+      const bites = d => { if (!on(d)) return false; const dx = me.p[0] - d.p[0], dy = me.p[1] - d.p[1], L = len(dx, dy) || 1, cl = ((d.v[0] - me.v[0]) * dx + (d.v[1] - me.v[1]) * dy) / L; return L < (S.bite_m ?? 2.2) || (L < (S.bite_far_m ?? 4.5) && cl > (S.bite_ms ?? 2.5)); };
+      const behind = q => q.p[1] > me.p[1] + 0.3;
+      const wrapOn = behind(wr) && (sd * (wr.p[0] - me.p[0]) > -(S.wrap_pop_in_m ?? 1) || sd * wr.v[0] > (S.wrap_onway_ms ?? 2)) && len(wr.p[0] - me.p[0], wr.p[1] - me.p[1]) < (S.wrap_pop_m ?? 7);
+      if (bites(theirLink) && wrapOn) { W.log('read', { who: id, why: `their ${theirLink.id.slice(1)} bites in: pop to the wrapper`, to: wr.id }); return { vx: me.v[0], vy: me.v[1], pass: wr.id }; }
+      if (bites(shooter) && behind(inn)) { W.log('read', { who: id, why: `their ${shooter.id.slice(1)} bites in: inside to ${inn.id}`, to: inn.id }); return { vx: me.v[0], vy: me.v[1], pass: inn.id }; }
+      // their link goes with the wrapper (wider than our link and moving out): the dummy, then the space, in at the pocket
+      if (!me.mem.dummied && on(theirLink) && sd * (theirLink.p[0] - me.p[0]) > (S.link_gone_m ?? 1.5) && sd * theirLink.v[0] > 0.5) { me.mem.dummied = true; W.log('dummy', { who: id, on: theirLink.id }); }
+      const lane = W._trLane ? W._trLane[id] : me.p[0];
+      if (me.mem.dummied && tch) { const tx = tch.p[0] + sd * 0.5, ty = tch.p[1] - 1, dx = tx - me.p[0], dy = Math.min(-2, ty - me.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
+      return { vx: clamp((lane - me.p[0]) * 1.5, -2, 2), vy: -PHY.vmax }; // square, straight up his line
     }
     if (T.mode === '33' && id === T.through) return readAndPlay(W, me, { options: [T.half], prefer: () => [25, me.p[1] - 10] });
     // Off the link's slip (Pete, 15 Dec 2026): the inside middle or the wrapper takes it and angles infield at their
@@ -258,8 +255,9 @@ export function tram(W, me) {
     if (T.mode === 'tram' && (id === T.through || id === T.half)) {
       const tch = W.P[W.ruck && W.ruck.toucher], pocket = () => tch ? [tch.p[0] + (me.p[0] < tch.p[0] ? -0.5 : 0.5), tch.p[1] - 1] : [25, me.p[1] - 10];
       const arc = (W2, m2) => { const [tx, ty] = pocket(), dx = tx - m2.p[0], dy = Math.min(-2, ty - m2.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
-      // He takes it into the pocket himself: the touch on their retreating middle is what breaks the piston.
-      return readAndPlay(W, me, { options: [], prefer: pocket, arc });
+      // He takes it into the pocket himself, flat out: the touch on their retreating middle is what breaks the piston.
+      if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
+      return arc(W, me);
     }
     return readAndPlay(W, me, { options: DRIVERS.filter(x => x !== id) });
   }
