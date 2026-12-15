@@ -46,6 +46,8 @@ h1{margin:0;font:900 italic clamp(28px,4.5vw,40px)/1.05 "Barlow Condensed",sans-
 .ennotes .rid{font-size:13px;color:var(--mute)}.ennotes textarea{width:100%;min-height:110px;font:16px Barlow,sans-serif;padding:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);box-sizing:border-box}
 .ennotes .nrow{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}.ennotes .nrow button{min-height:40px;padding:0 14px;font:700 15px Barlow,sans-serif;border:0;background:var(--ink);color:var(--bg);cursor:pointer}.ennotes .nst{font-size:14px;color:var(--mute)}
 .lockn{margin:0 0 6px;color:var(--mute);font-size:13px}
+/* The key on the grass below our dead-ball line (Pete, 15 Dec 2026). */
+.enkey{position:absolute;left:0;right:0;bottom:0;z-index:2;margin:0;padding:6px 10px 8px;justify-content:center;gap:4px 14px;color:#fff;font-size:12.5px;pointer-events:none}.enkey b{color:#fff}.enkey .koff{border-color:#fff}.enpb .tvcap{bottom:calc(var(--keyh,40px) + 4px)}
 .gear{display:block;border:1.5px solid var(--line);padding:10px 14px;margin:8px 0 12px;background:var(--bg);color:var(--ink)}.gear[hidden]{display:none}.gear .viewopts{padding-top:0}
 .viewopts[hidden]{display:none}.bsw[hidden]{display:none}.cnplay[hidden],.bigplay[hidden]{display:none}
 button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
@@ -66,6 +68,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
           <div class="bsw" id="bugmm" role="group" aria-label="Strong or weak against"><button type="button" data-mm="s" aria-pressed="false">Strong against</button><button type="button" data-mm="w" aria-pressed="false">Weak against</button></div></div>
         <div class="tcw" id="tring" role="img" aria-label="Touch 0 of 6"></div>
         <div class="tvcap" id="tvcap" hidden><div class="tvtop"><span class="tvt" id="tvt"></span><span class="tvn" id="tvn"></span><button type="button" class="tvhide" id="tvhide" title="Hide the coaching notes">Hide</button></div><p class="tvx" id="tvx"></p><div class="cnnav"><button type="button" class="tvback" id="tvback" aria-label="Back to the previous note"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H3M7 3.5L2.5 8L7 12.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>Back</span></button><button type="button" class="tvnext" id="tvnext" aria-label="Next note"><span>Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5L13.5 8L9 12.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg></span></button></div></div>
+        <div class="key enkey" id="enkey"><span><i class="kus"></i><b id="kUs">Dutch Lions</b></span><span><i class="kthem"></i><b id="kThem">Opposition</b></span><span><i class="koff"></i>Offside, getting back</span><span><i class="ktch"></i>Toucher</span><span><i class="kball"></i>Ball</span><span><i class="ktele"></i>Key runs</span></div>
         <button type="button" class="bigplay" id="bigplay" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></button>
         <button type="button" class="cnplay" id="cnplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg>Play with coaching notes</button>
       </div>
@@ -86,14 +89,12 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
         <label class="seedl">Run <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
       <div class="gear" id="gpBox" role="region" aria-label="Game model settings" hidden><p class="lockn">The engine's physics and rules are fixed for everyone, so every result is comparable.</p><div class="viewopts" id="antRow"><label><input type="checkbox" id="antC"> Their defence expects the punish (conditioned)</label></div></div>
       <div class="opts"><div class="oppbox" id="moreBox"><div class="ohead"><h3 id="oppTitle">Their defence</h3></div><div id="moreSlot"></div><p class="mmtxt" id="mmTxt" hidden></p></div></div>
-      <div class="key"><span><i class="kus"></i><b id="kUs">Dutch Lions</b></span><span><i class="kthem"></i><b id="kThem">Opposition</b></span><span><i class="koff"></i>Offside, getting back</span><span><i class="ktch"></i>Toucher</span><span><i class="kball"></i>Ball</span><span><i class="ktele"></i>Key runs</span></div>
     </div>
     <aside class="side">
       <div class="phead"><h2 id="dname"></h2><button type="button" class="info" id="infoB" aria-expanded="false" aria-controls="dwhat" aria-label="More about this play">i</button></div><p class="what" id="dwhat" hidden></p>
       <div class="now"><div class="n" id="snum"></div><h3 id="stitle"></h3><p id="stext"></p></div>
       <div class="result" id="res" hidden></div>
       <details class="stepsd" id="stepsD" open><summary id="stepsS">Steps</summary><ol class="steps" id="log"></ol></details>
-      <p class="foot">Yellow line: the onside line. Hollow: offside, getting back. The tick on each player shows which way his hips face; the wedge is what he can see. Yellow arrows: the runs that matter in this phase. A player stretched out is diving; a faded, dashed one is on the ground.</p>
     </aside>
   </div>
   <section class="coach ennotes" id="notes"></section>
@@ -394,7 +395,9 @@ function frame() {
   // Grass beyond the dead-ball line (Pete, 15 Dec 2026): room above the pitch for the score bug and the touch counter, so
   // they only just reach the in-goal: the overlays' height in metres at this width, less a little.
   { const w = cv.parentElement.getBoundingClientRect().width || 600, mpp = (X1 - X0) / w, top = Math.max($('bug').offsetHeight, $('tring').offsetHeight);
-    if (Y0 <= -7) Y0 = -7 - Math.max(2, (top - 14) * mpp); Y1 += 2; }
+    if (Y0 <= -7) Y0 = -7 - Math.max(2, (top - 14) * mpp);
+    // and below our dead-ball line, room for the key
+    const kh = $('enkey').offsetHeight || 40; cv.parentElement.style.setProperty('--keyh', kh + 'px'); Y1 += Math.max(2, (kh + 8) * mpp); }
   cv.parentElement.style.aspectRatio = `${X1 - X0}/${Y1 - Y0}`; size();
 }
 function load() {

@@ -241,10 +241,20 @@ export function tram(W, me) {
       const wr = W.P[T.half], wrapped = sd * (wr.p[0] - me.p[0]) > (S.wrapped_m ?? 1.5); // the wrapper is only an option once he is round, on the outside
       const opts = wrapped ? [T.half, T.through] : [T.through];
       // His line is the play's, not a bounce or stretch: straight at the shoulder, then in at the pocket, flat out.
-      const arc = (W2, m2) => { const [tx, ty] = prefer(), dx = tx - m2.p[0], dy = Math.min(-2, ty - m2.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
+      // Pete (15 Dec 2026): he gives the wrapper time to get round: until the wrapper is outside him he runs at the
+      // shoulder at link_pace_ms, not flat out.
+      const pace = PHY.vmax;
+      const arc = (W2, m2) => { const [tx, ty] = prefer(), dx = tx - m2.p[0], dy = Math.min(-2, ty - m2.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * pace, vy: dy / d * pace }; };
       return readAndPlay(W, me, { options: opts, optionsBy: { [theirLink.id]: wrapped ? [T.half] : [], [shooter.id]: [T.through] }, prefer, arc });
     }
     if (T.mode === '33' && id === T.through) return readAndPlay(W, me, { options: [T.half], prefer: () => [25, me.p[1] - 10] });
+    // Off the link's slip (Pete, 15 Dec 2026): the inside middle or the wrapper takes it and angles infield at their
+    // middle in the pocket (the retreating toucher), to compromise the piston; then arrows, or a 33 and tram lines again.
+    if (T.mode === 'tram' && (id === T.through || id === T.half)) {
+      const tch = W.P[W.ruck && W.ruck.toucher], pocket = () => tch ? [tch.p[0] + (me.p[0] < tch.p[0] ? -0.5 : 0.5), tch.p[1] - 1] : [25, me.p[1] - 10];
+      const arc = (W2, m2) => { const [tx, ty] = pocket(), dx = tx - m2.p[0], dy = Math.min(-2, ty - m2.p[1]), d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
+      return readAndPlay(W, me, { options: [T.link, id === T.through ? T.half : T.through], prefer: pocket, arc });
+    }
     return readAndPlay(W, me, { options: DRIVERS.filter(x => x !== id) });
   }
   // The wrapper: round behind the link to his outside.
@@ -256,7 +266,7 @@ export function tram(W, me) {
   if (toLink && id === T.half) {
     const ref = c ? lk.p : W.ball.flight.p1, ox = ref[0] + T.side * (S.wrap_side_m ?? 3), oy = ref[1] + (S.wrap_depth_m ?? 1.5);
     const outside = T.side * (me.p[0] - ref[0]) > 1;
-    const [tx, ty] = outside ? [ox, oy] : [ref[0] + T.side * 0.5, Math.max(oy, ref[1] + 2.5)]; // round the back first
+    const [tx, ty] = outside ? [ox, oy] : [ref[0] + T.side * 0.5, Math.max(oy, ref[1] + (S.wrap_round_m ?? 1.5))]; // round the back first (a tight loop: he has to get there)
     const dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d * 3 + 3);
     return { vx: dx / d * sp + (c ? c.v[0] * 0.5 : 0), vy: dy / d * sp + (c ? Math.min(0, c.v[1]) * 0.8 : 0) };
   }
@@ -264,7 +274,10 @@ export function tram(W, me) {
     // Jon (Pete, 15 Dec 2026): the inside middle stays a little wider on the inside as a real option, instead of coming in
     // early to anticipate being half (C-HALF-01); he comes in only once the touch is made. Up with the link, flat out.
     // He keeps up with where the link is going (not back to the catch point), and never drops back to get there.
-    const lead = S.inside_lead_s ?? 0.4, ref = c ? [lk.p[0] + lk.v[0] * lead, lk.p[1] + lk.v[1] * lead] : W.ball.flight.p1, tx = ref[0] - T.side * (S.inside_side_m ?? 3.5), ty = ref[1] + (S.through_depth_m ?? 1.5);
+    // Pete (15 Dec 2026): he splits infield and holds his width there (he was following the link out); he never goes
+    // further out than inside_side_m inside the link, nor further out than the ruck he dumped at.
+    const lead = S.inside_lead_s ?? 0.4, ref = c ? [lk.p[0] + lk.v[0] * lead, lk.p[1] + lk.v[1] * lead] : W.ball.flight.p1, mk = W.ruck ? W.ruck.mark[0] : ref[0];
+    const tx = T.side > 0 ? Math.min(ref[0] - (S.inside_side_m ?? 6), mk + (S.inside_split_m ?? 0.5)) : Math.max(ref[0] + (S.inside_side_m ?? 6), mk - (S.inside_split_m ?? 0.5)), ty = ref[1] + (S.through_depth_m ?? 1.5);
     const dx = tx - me.p[0], dy = Math.min(0, ty - me.p[1]), d = len(dx, dy) || 1, sp = len(dx, ty - me.p[1]) > 1.5 ? PHY.vmax : Math.min(PHY.vmax, d * 3 + 3);
     return { vx: dx / d * sp + (c ? c.v[0] * 0.5 : 0), vy: Math.min(0, dy / d * sp + (c ? Math.min(0, c.v[1]) * 0.8 : 0)) };
   }

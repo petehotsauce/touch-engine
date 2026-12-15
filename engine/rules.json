@@ -1183,7 +1183,8 @@
    "wide_m": 12,
    "short_m": 2.5,
    "wing_depth_m": 6,
-   "inside_side_m": 3.5,
+   "inside_side_m": 6,
+   "inside_split_m": 0.5,
    "inside_lead_s": 0.4,
    "inside_is_half": true
   }
