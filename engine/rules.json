@@ -638,7 +638,8 @@
    "beat_ms": 5,
    "beat_front": 0.5,
    "pick_s": 0.5,
-   "wait_s": 1
+   "wait_s": 1,
+   "sweep_room_m": 12
   }
  },
  "E-CATCH-01": {
