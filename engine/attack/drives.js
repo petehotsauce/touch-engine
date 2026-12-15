@@ -48,6 +48,12 @@ function opener(W, me) {
   }
   return null; // links and wingers: the drive's own set-up
 }
+/** Jon: the piston is broken when nobody near the ruck will be back onside in time to shoot at the next pass. */
+function pistonBroken(W, m) {
+  const S = TR(), roll = Math.max(0, (W.ruck ? W.ruck.rollAt : W.t) - W.t) + (S.broken_pass_s ?? 0.4);
+  const near = W.D.map(id => W.P[id]).filter(d => Math.abs(d.p[0] - m[0]) < (S.broken_window_m ?? 12) && !/W$/.test(d.id));
+  return near.length > 0 && !near.some(d => Math.max(0, d.p[1] - W.onY) / (S.broken_retreat_ms ?? 3.5) <= roll);
+}
 /** Which side of the ruck the defender furthest up the pitch is on (typically the toucher; the other middle has turned to get onside). */
 function upSide(W, m, fallback = 1) {
   // The toucher, read once just after the touch while he is still beside the ball (Pete: in the wave their RM touches
@@ -153,6 +159,7 @@ function strike(W, me, bx, holdDepth, catchBehind = -0.5) {
 export function tram(W, me) {
   const S = TR(), c = W.carrier(), id = me.id;
   const o = opener(W, me); if (o) return o;
+  if (W._trArrows) return drive4(W, me); // piston broken: arrows from here on (Jon)
   if (id === 'LW' || id === 'RW') return to(me, me.lane ?? me.p[0], (c ? c.p[1] : W.ruck ? W.ruck.mark[1] : me.p[1]) + (S.wing_depth_m ?? 6), 6, 1.5);
   // The plan for each ruck, made once the touch is made.
   if (W.ruck && (!W._tr || W._tr.n !== W.ruck.n)) {
@@ -161,9 +168,20 @@ export function tram(W, me) {
     const dist = x => len(W.P[x].p[0] - m[0], W.P[x].p[1] - m[1]);
     let half = ['LM', 'RM'].filter(x => x !== W.ruck.dumper).sort((a, b) => dist(a) - dist(b))[0] || 'LM';
     const feedSide = prev ? -prev.side : 1;
-    const plan = wide ? { mode: '33', half, through: other[half], side: Math.sign(25 - m[0]) || 1 } : { mode: 'tram', half, link: feedSide > 0 ? 'RL' : 'LL', through: other[half], side: feedSide };
+    // Jon: once the piston is broken (the touch was taken on the last line, so nobody will be onside to shoot at the
+    // next pass) we stop tram lines and run arrows: a pop to a runner hitting the hole by the ruck.
+    const broken = (S.switch_arrows ?? true) && pistonBroken(W, m);
+    if (broken && !wide) {
+      W._trArrows = true; W.ruck.half = half;
+      const runners = DRIVERS.filter(x => x !== half && x !== W.ruck.dumper).sort((a, b) => Math.abs(W.P[a].p[0] - m[0]) - Math.abs(W.P[b].p[0] - m[0])).slice(0, 2).sort((a, b) => W.P[a].p[0] - W.P[b].p[0]);
+      W._d4 = { key: 'tram-switch', half, runners, hole: null };
+      W.log('read', { who: half, why: 'piston broken: switching to arrows' }); return drive4(W, me);
+    }
+    const plan = wide ? { mode: '33', half, through: other[half], side: Math.sign(25 - m[0]) || 1 }
+      : broken ? { mode: 'arrows', half, through: other[half], side: feedSide }
+      : { mode: 'tram', half, link: feedSide > 0 ? 'RL' : 'LL', through: other[half], side: feedSide };
     W._tr = { n: W.ruck.n, ...plan }; W.ruck.half = half;
-    W.log('read', { who: half, why: plan.mode === '33' ? 'touched out wide: a short ball to the other middle, a 33 back to the middle' : `tram lines: out to ${plan.link}, wrap`, to: plan.mode === '33' ? plan.through : plan.link });
+    W.log('read', { who: half, why: plan.mode === '33' ? 'touched out wide: a short ball to the other middle, a 33 back to the middle' : plan.mode === 'arrows' ? 'piston broken: arrows, pop to the runner at the hole' : `tram lines: out to ${plan.link}, wrap`, to: plan.mode === 'tram' ? plan.link : plan.through });
   }
   const T = W._tr;
   // Before the first touch: RM drives the first touch; LM comes to dummy half; links keep their width.
@@ -179,6 +197,9 @@ export function tram(W, me) {
     if (id === W.ruck.dumper) return { vx: clamp((m[0] - me.p[0]) * 4, -4, 4), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -4, 4) };
     if (id === T.half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
     if (T.mode === '33' && id === T.through) return strike(W, me, m[0] + T.side * (S.short_m ?? 2.5), 2.5);
+    if (T.mode === 'arrows' && id === T.through) return strike(W, me, m[0] + T.side * (S.arrows_side_m ?? 1.5), S.arrows_depth_m ?? 3);
+    // The far link holds his tram line too: he is the mispass option against a 3-player piston.
+    if (T.mode === 'tram' && id === other[T.link]) return strike(W, me, m[0] - T.side * (S.tram_m ?? 8), (S.link_depth_m ?? 2.5) + 0.5);
     if (T.mode === 'tram' && id === T.link) return strike(W, me, m[0] + T.side * (S.tram_m ?? 8), S.link_depth_m ?? 2.5);
     if (T.mode === 'tram' && id === T.through) return strike(W, me, m[0] - T.side * (S.through_side_m ?? 1), S.through_depth_m ?? 3.5);
     if (id === 'LL' || id === 'RL') return to(me, m[0] + (id === 'RL' ? 1 : -1) * (S.tram_m ?? 8), m[1] + (S.link_depth_m ?? 2.5) + 1, 6, 1.5);
@@ -186,7 +207,15 @@ export function tram(W, me) {
   }
   // The half: out to the link (or short to the other middle), at once.
   if (W.half === id && W.ball.who === id && !(me.mem.caughtAt > (W.ruck.pickedAt ?? 0))) {
-    const to2 = T.mode === '33' ? T.through : T.link, r = W.P[to2];
+    let to2 = T.mode === 'tram' ? T.link : T.through;
+    // Jon's fourth option: against a 3-player piston (three shooters covering the runner, the wrapper and the inside
+    // ball) the half mispasses to the runner on the other side, who beats the first line.
+    if (T.mode === 'tram' && (S.mispass ?? true) && !T.mis) {
+      const up = W.D.map(q => W.P[q]).filter(d => d.onside && d.v[1] > (S.shoot_vy_ms ?? 2) && Math.abs(d.p[0] - me.p[0]) < (S.mis_window_m ?? 9)).length;
+      const far = W.P[other[T.link]];
+      if (up >= 3 && far && far.p[1] >= me.p[1] - 0.5) { T.mis = true; to2 = far.id; W.log('read', { who: id, why: 'three shooters up: mispass to the far runner', to: far.id }); }
+    } else if (T.mis) to2 = other[T.link];
+    const r = W.P[to2];
     if (r && r.p[1] >= me.p[1] - 0.5) { me.mem.wrapSide = T.side; return { vx: 0, vy: -2, pass: to2 }; }
     return { vx: 0, vy: -1 };
   }

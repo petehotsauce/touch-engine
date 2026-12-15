@@ -16,6 +16,74 @@ const otherMiddle = (W, roles) => {
   return W.D.find(id => id !== t && roles[id] === 'M') || null;
 };
 
+
+/** The toucher's corner side (the side with fewer defenders), as the shared set works it out. */
+const cornerSide = (W) => {
+  const t0 = W.ruck && W.P[W.ruck.toucher]; if (!t0) return 0;
+  const m0 = W.ruck.mark, left = W.D.filter(id => id !== t0.id && W.P[id].p[0] < m0[0]).length, right = W.D.length - 1 - left;
+  return left < right ? -1 : left > right ? 1 : Math.sign(25 - t0.p[0]) || 1;
+};
+const sideOfMark = (W, d) => Math.sign(d.p[0] - W.ruck.mark[0]) || 1;
+/** Shut policy settings, shared by the variants built on it. */
+const shutOpts = () => ({ shut: true, gap: S('D-SHUT-01').gap ?? 0.2, cover: S('D-SHUT-01').cover ?? null, shutPace: S('D-SHUT-01').shut_pace_ms ?? 3, paces: S('D-SHUT-01').intensity_ms ?? [2.5, 3.5, 8] });
+
+/**
+ * D-HILINK-01, high link (Jon MacDonald, Classroom): corner and shut, but once onside the shutting-side link gets 2 to 3 m
+ * off the line in the passing lane between the ball and his own man, close enough to touch the inside runner; the
+ * shutting-side wing sits in the lane between their link and wing. Once a runner other than the half has it, normal shut.
+ */
+const hilinkPre = (W, me, { bp, face, to, roles: R, marks: M }) => {
+  const P = S('D-HILINK-01'); if (!W.ruck || !me.onside || W.touches !== W.ruck.n) return null;
+  const c = W.carrier(); if (c && !W.D.includes(c.id) && c.id !== W.half) return null;
+  const sd = cornerSide(W); if (!sd || sideOfMark(W, me) !== -sd) return null; // the shutting side only
+  const man = W.P[M[me.id]]; if (!man) return null;
+  if (R[me.id] === 'L') { const x = bp[0] + (man.p[0] - bp[0]) * (P.lane_share ?? 0.45); return { ...to(x, W.onY + (P.link_up_m ?? 2.5), P.link_ms ?? 5), face }; }
+  if (R[me.id] === 'W') { const lk = W.A.map(a => W.P[a]).filter(a => a !== man && Math.sign(a.p[0] - bp[0]) === -sd).sort((a, b) => Math.abs(b.p[0] - bp[0]) - Math.abs(a.p[0] - bp[0]))[1];
+    const x = lk ? lk.p[0] + (man.p[0] - lk.p[0]) * (P.wing_share ?? 0.6) : man.p[0]; return { ...to(x, W.onY + (P.wing_up_m ?? 1), P.link_ms ?? 5), face }; }
+  return null;
+};
+
+/**
+ * D-BRAVE-01, brave mid–brave link (Jon MacDonald): before the touch the middle opposite the carrier shoots (brave mid)
+ * and the link beyond the other middle shoots on their other middle to stop the pass between them (brave link, not as
+ * far up); the middle between them (pocket mid) stays near the line, 2 m off it. After the touch the pocket mid gets back
+ * and holds 2 m off the line on the inside hole, ready to shut or chase; the brave link drops straight back.
+ */
+const bravePre = (W, me, { bp, face, to, roles: R }) => {
+  const P = S('D-BRAVE-01'), c = W.carrier(); if (!c || W.D.includes(c.id)) return null;
+  const mids = W.D.filter(id => R[id] === 'M').map(id => W.P[id]);
+  if (W.touches === 0) {
+    const brave = mids.slice().sort((a, b) => Math.abs(a.p[0] - c.p[0]) - Math.abs(b.p[0] - c.p[0]))[0], pocket = mids.find(m => m !== brave);
+    if (!brave || !pocket) return null;
+    const sd = Math.sign(pocket.p[0] - brave.p[0]) || 1, link = W.D.map(id => W.P[id]).find(d => R[d.id] === 'L' && Math.sign(d.p[0] - pocket.p[0]) === sd);
+    if (me === pocket) return { ...to(clamp((c.p[0] + pocket.p[0]) / 2, 2, 48), Math.min(me.p[1] + 0.5, W.onY + (P.pocket_up_m ?? 2)), 4), face };
+    if (me === link) { const other = W.A.map(a => W.P[a]).filter(a => a !== c).sort((a, b) => Math.abs(a.p[0] - pocket.p[0]) - Math.abs(b.p[0] - pocket.p[0]))[0];
+      if (other) return { ...to(other.p[0] - sd * 0.5, Math.min(other.p[1] - (P.link_short_m ?? 2), c.p[1] - (P.link_behind_m ?? 1.5)), P.link_ms ?? 6), face }; }
+    return null;
+  }
+  if (!W.ruck || W.touches !== W.ruck.n || !me.onside) return null;
+  const t0 = W.P[W.ruck.toucher]; if (!t0 || R[me.id] !== 'M' || me === t0 || R[t0.id] !== 'M') return null;
+  if (c.id !== W.half && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < (P.engage_m ?? 4)) return null; // ball on him: defend
+  const sd = cornerSide(W), x = W.ruck.mark[0] - sd * (P.inside_m ?? 2.5);
+  return { ...to(x, W.onY + (P.pocket_up_m ?? 2), 4), face };
+};
+
+/**
+ * D-SCOOPD-01, scoop defence (Jon MacDonald): the far middle is back onside when the half scoops. He does not shut
+ * straight onto the scooper (that gives the offload 3 v 2): he steps into the lane between the scooper and his
+ * nearest support to cut the pass, then shuts.
+ */
+const scoopPre = (W, me, { face, to, roles: R }) => {
+  const P = S('D-SCOOPD-01'); if (!W.ruck || !me.onside || R[me.id] !== 'M' || me.id === W.ruck.toucher) return null;
+  const c = W.carrier(); if (!c || W.D.includes(c.id) || c.id !== W.half || W.ball.state !== 'hold') return null;
+  if (me.mem.scoopCut) return null;
+  const sup = W.A.map(a => W.P[a]).filter(a => a !== c && a.p[1] >= c.p[1] - 1.5).sort((a, b) => len(a.p[0] - c.p[0], a.p[1] - c.p[1]) - len(b.p[0] - c.p[0], b.p[1] - c.p[1]))[0];
+  if (!sup) return null;
+  const lx = c.p[0] + (sup.p[0] - c.p[0]) * 0.5, ly = Math.min(c.p[1], sup.p[1]) - 1;
+  if (len(lx - me.p[0], ly - me.p[1]) < (P.cut_m ?? 1.2)) { me.mem.scoopCut = true; return null; }
+  return { ...to(lx, ly, P.cut_ms ?? 6), face };
+};
+
 export const SYSTEMS = {
   // Line defence: four core policies (D-LINE-*, Pete 14 Dec 2026), each a setting or two on the shared base.
   // Corner-hold (D-HOLD-01): toucher pulls his corner; the open side hold in the gaps.
@@ -24,6 +92,11 @@ export const SYSTEMS = {
   shut: { name: 'Corner–shut', make: () => setDefence({ shut: true, gap: S('D-SHUT-01').gap ?? 0.2, cover: S('D-SHUT-01').cover ?? null, shutPace: S('D-SHUT-01').shut_pace_ms ?? 3, paces: S('D-SHUT-01').intensity_ms ?? [2.5, 3.5, 8] }) },
   // Squeeze (D-SQUEEZE-01): nobody pulls a corner; the long side each take the man inside their own; the far winger is free.
   squeeze: { name: 'Squeeze', make: () => setDefence({ shut: true, corner: 0, gap: S('D-SQUEEZE-01').gap ?? 0.2, cover: S('D-SQUEEZE-01').cover ?? null, paces: S('D-SQUEEZE-01').intensity_ms ?? [2.5, 3.5, 6] }) },
+
+  // Jon MacDonald's line defences (Classroom), as variants of corner–shut.
+  hilink: { name: 'High link', make: () => setDefence({ ...shutOpts(), pre: hilinkPre }) },
+  brave: { name: 'Brave mid–brave link', make: () => setDefence({ ...shutOpts(), pre: bravePre }) },
+  scoopd: { name: 'Scoop defence', make: () => setDefence({ ...shutOpts(), pre: scoopPre }) },
 
   // D-CHANNEL-01: the link stands high in the channel between our link and middle.
   channel: { name: 'Channel (corner–hold)', make: () => setDefence({ off: { L: S('D-CHANNEL-01').link_off_m ?? 4 }, paces: S('D-HOLD-01').intensity_ms ?? [2, 3, 4.5] }) },
@@ -111,13 +184,15 @@ export const SYSTEMS = {
     name: '4-2 piston',
     // A drive starts like a ruck (Pete, 15 Dec 2026): the first shooters are already set on the line, the middle nearer
     // the ball 1 m off it and the far link 3.5 m off it on the other side, squeezed in on the slip ball.
-    startAt: (pos, bx) => {
-      const P = S('D-PISTON-01'); if (P.first_set === false) return pos;
+    startAt: (pos, bx, over = {}) => {
+      const P = { ...S('D-PISTON-01'), ...over }; if (P.first_set === false) return pos;
       const near = Math.abs(pos.dLM[0] - bx) <= Math.abs(pos.dRM[0] - bx) ? -1 : 1, mid = near < 0 ? 'dLM' : 'dRM', link = near < 0 ? 'dRL' : 'dLL';
-      return { ...pos, [mid]: [bx + near * (P.mid_x_m ?? 1), pos[mid][1]], [link]: [bx - near * (P.link_x_m ?? 3.5), pos[link][1]] };
+      const out = { ...pos, [mid]: [bx + near * (P.mid_x_m ?? 1), pos[mid][1]] };
+      if ((P.players ?? 3) >= 2) out[link] = [bx - near * (P.link_x_m ?? 3.5), pos[link][1]];
+      return out;
     },
-    make: () => {
-      const P = S('D-PISTON-01');
+    make: (over = {}) => {
+      const P = { ...S('D-PISTON-01'), ...over };
       const side = sideOf;
       const plan = (W, bp) => {
         const key = W.ruck ? W.ruck.n : 0;
@@ -129,8 +204,11 @@ export const SYSTEMS = {
         if (!W._pis) { const l = of('M', -1), r = of('M', 1); sd = Math.abs(W.P[l].p[0] - mark[0]) <= Math.abs(W.P[r].p[0] - mark[0]) ? -1 : 1; }
         else sd = -W._pis.sd;
         const phase = key + 1, extra = (P.extra_link_touches ?? [1, 3]).includes(phase);
-        const shooters = [of('M', sd), of('L', -sd), extra ? of('L', sd) : null].filter(Boolean); // every other man: e.g. LW LM RL
-        return (W._pis = { key, sd, mark, shooters: new Set(shooters), stepper: of('W', sd), phase });
+        // Piston size (Jon): 1 = the middles take turns; 2 = a middle and the far link (runner and wrapper); 3 = plus the
+        // winger on the middle's side (runner, wrapper and inside ball).
+        const n = P.players ?? 3;
+        const shooters = [of('M', sd), n >= 2 ? of('L', -sd) : null, extra && n >= 3 ? of('L', sd) : null].filter(Boolean);
+        return (W._pis = { key, sd, mark, shooters: new Set(shooters), stepper: n >= 3 ? of('W', sd) : null, phase });
       };
       // Wingers keep their width (Pete): they hold within winger_band_m of their touchline unless the ball
       // carrier is close to them, so they never get drawn into the ruck.
@@ -255,6 +333,10 @@ export const SYSTEMS = {
       return (W, me) => (W.touches >= (P.flat_after_touch ?? 3) ? flat : piston)(W, me);
     },
   },
+  // Jon's piston sizes (Classroom, 'Midfield defence - Pistons'): 2-player against arrows (runner and wrapper, no inside ball),
+  // 1-player against a drive with one option. The 3-player piston above is for tram lines.
+  piston2: { name: '2-player piston', startAt: (pos, bx) => SYSTEMS.piston.startAt(pos, bx, { players: 2 }), make: () => SYSTEMS.piston.make({ players: 2 }) },
+  piston1: { name: '1-player piston', startAt: (pos, bx) => SYSTEMS.piston.startAt(pos, bx, { players: 1 }), make: () => SYSTEMS.piston.make({ players: 1 }) },
 };
 
 export const makeDefence = (id, extra) => (extra ? setDefence(extra) : SYSTEMS[id].make());

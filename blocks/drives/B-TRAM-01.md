@@ -4,7 +4,7 @@ tier: block
 title: "4-man tram lines (read the defence)"
 fit_ref: null
 scope: { phases: [midfield], roles: [attack], defences: [piston, wave] }
-settings: { tram_m: 8, link_depth_m: 2.5, through_side_m: 1, through_depth_m: 3.5, wrap_side_m: 3, wrap_depth_m: 1.5, wide_m: 12, short_m: 2.5, wing_depth_m: 6 }
+settings: { switch_arrows: true, mispass: true, shoot_vy_ms: 2, mis_window_m: 9, broken_window_m: 12, broken_pass_s: 0.4, broken_retreat_ms: 3.5, arrows_side_m: 1.5, arrows_depth_m: 3, tram_m: 8, link_depth_m: 2.5, through_side_m: 1, through_depth_m: 3.5, wrap_side_m: 3, wrap_depth_m: 1.5, wide_m: 12, short_m: 2.5, wing_depth_m: 6 }
 exceptions: []
 tests: []
 source: "Legacy playbook, 4-man tram lines (Lions); Pete, 15 Dec 2026"

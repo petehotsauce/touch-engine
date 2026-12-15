@@ -822,12 +822,37 @@
    "slide_s": 0.6
   }
  },
+ "D-BRAVE-01": {
+  "tier": "defence",
+  "title": "Brave mid–brave link (Jon MacDonald)",
+  "status": "in-new-engine (first version, 15 Dec 2026)",
+  "settings": {
+   "pocket_up_m": 2,
+   "link_short_m": 2,
+   "link_behind_m": 1.5,
+   "link_ms": 6,
+   "inside_m": 2.5,
+   "engage_m": 4
+  }
+ },
  "D-CHANNEL-01": {
   "tier": "defence",
   "title": "Channel (variant of corner–hold)",
   "status": "in-new-engine",
   "settings": {
    "link_off_m": 4
+  }
+ },
+ "D-HILINK-01": {
+  "tier": "defence",
+  "title": "High link (Jon MacDonald)",
+  "status": "in-new-engine (first version, 15 Dec 2026)",
+  "settings": {
+   "lane_share": 0.45,
+   "link_up_m": 2.5,
+   "link_ms": 5,
+   "wing_share": 0.6,
+   "wing_up_m": 1
   }
  },
  "D-HOLD-01": {
@@ -861,6 +886,7 @@
   "title": "4-2 piston (Lions)",
   "status": "in-new-engine (closed off 14 Dec 2026)",
   "settings": {
+   "players": 3,
    "shoot_speed_ms": 8,
    "extra_link_touches": [],
    "first_set": true,
@@ -874,7 +900,7 @@
    "mid_x_m": 1,
    "link_x_m": 3.5,
    "link_aim_m": 1.5,
-   "winger_band_m": 10,
+   "winger_band_m": 15,
    "winger_in_m": 1.5,
    "winger_up_m": 2,
    "winger_speed_ms": 4,
@@ -902,6 +928,15 @@
     8
    ],
    "line_speed_ms": 4
+  }
+ },
+ "D-SCOOPD-01": {
+  "tier": "defence",
+  "title": "Scoop defence (Jon MacDonald)",
+  "status": "in-new-engine (first version, 15 Dec 2026)",
+  "settings": {
+   "cut_m": 1.2,
+   "cut_ms": 6
   }
  },
  "D-SHUT-01": {
@@ -1018,6 +1053,15 @@
   "title": "4-man tram lines (read the defence)",
   "status": "in-new-engine",
   "settings": {
+   "switch_arrows": true,
+   "mispass": true,
+   "shoot_vy_ms": 2,
+   "mis_window_m": 9,
+   "broken_window_m": 12,
+   "broken_pass_s": 0.4,
+   "broken_retreat_ms": 3.5,
+   "arrows_side_m": 1.5,
+   "arrows_depth_m": 3,
    "tram_m": 8,
    "link_depth_m": 2.5,
    "through_side_m": 1,

@@ -16,7 +16,7 @@ const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me
 const gapHeels = (a, b, behind = 2.5) => [(a.p[0] + b.p[0]) / 2, Math.min(a.p[1], b.p[1]) - behind];
 const halfPass = (W, me, to2, stepS = 0.3) => { if (me.mem.stepT == null) me.mem.stepT = W.t; if (W.t - me.mem.stepT < stepS) return { vx: 0, vy: -4 }; return { vx: 0, vy: -4, pass: to2 }; };
 
-export const FAMILY = { backdoor: 'b', 'backdoor-qb': 'b', 'backdoor-step': 'b', ml: 'b', 'ml-passive': 'b', quickie: 'q', 'quickie-open': 'q', splitter: 'q', 'splitter-cut': 'q' };
+export const FAMILY = { backdoor: 'b', 'backdoor-fake': 'b', 'backdoor-x': 'b', scoop: 'b', 'quickie-bounce': 'q', 'quickie-phase': 'q', 'backdoor-qb': 'b', 'backdoor-step': 'b', ml: 'b', 'ml-passive': 'b', quickie: 'q', 'quickie-open': 'q', splitter: 'q', 'splitter-cut': 'q' };
 const roles = fam => fam === 'b' ? { dumper: 'LM', half: 'RM' } : { dumper: 'RM', half: 'LM' };
 
 /** Men outside a carrier on the side he attacks: wide and deep for the overlap; everyone else matches his angle. */
@@ -43,7 +43,8 @@ const otherMid = (W) => { const t = W.ruck && W.ruck.toucher; return W.P[t === '
  * comes round to be half. The slip is LL's trigger: he sweeps behind the ruck, left to right, and the half feeds him on
  * an outside arc round their toucher.
  */
-function backdoor(W, me) {
+function backdoor(W, me, play = 'backdoor') {
+  const fake = play === 'backdoor-fake' || play === 'backdoor-x', xline = play === 'backdoor-x', scoop = play === 'scoop';
   const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM, side = 1, c = W.carrier() || (W.ball.state === 'air' && W.P[W.ball.flight.to]) || null, car = c && !W.D.includes(c.id) ? c : null; // support reacts the moment the ball is thrown (Pete: the man skipped tracks at once)
   const inAir = to2 => W.ball.state === 'air' && W.ball.flight.to === to2;
   if (W.touches === 0) {
@@ -61,6 +62,7 @@ function backdoor(W, me) {
     if (id === 'RM' && W.ball.who === 'RM') return runAt(me, Math.max(dRM.p[0] - (S.bd_inside_m ?? 0.5), dLM.p[0] + (S.bd_outside_dlm_m ?? 2.5)), Math.min(me.p[1] - 1, dRM.p[1])); // outside their LM, at their RM's inside: he has to make the touch // the touch on the inside of their RM
     if (id === 'RM' && !inAir('RM')) { const lm = P.LM; me.mem.pushOut = S.bd_push ?? 0.3; return to(me, Math.max(lm.p[0] + (S.bd_rm_out_m ?? 2.5), (me.lane ?? me.p[0]) - (S.bd_rm_hold_m ?? 1), dRM.p[0] - (S.bd_rm_inside_m ?? 0.5)), lm.p[1] + (S.bd_rm_depth_m ?? 1.2), PHY.vmax, 3); } // set on their RM's inside shoulder
     if (id === 'LL') {
+      if (scoop) return to(me, me.lane ?? me.p[0], P.LM.p[1] + 2.5, 6, 1); // the scoop: no backdoor runner, he holds his lane
       // Waits deep on the left; LM's slip sends him: across the back towards the coming ruck, still deep.
       if (W._bdSlip == null) return to(me, P.LM.p[0] - (S.bd_ll_side_m ?? 6), P.LM.p[1] + (S.bd_ll_depth_m ?? 3.5), PHY.vmax, 2); // tucked in behind LM's inside, ready to go
       me.mem.tookOff = true; return runAt(me, P.RM.p[0] - (S.bd_ll_round_m ?? 2), P.RM.p[1] + (S.bd_ll_deep_m ?? 3.5), PHY.vmax); // the slip is his trigger: away on the sweep
@@ -73,6 +75,23 @@ function backdoor(W, me) {
   const m = W.ruck.mark, tch = P[W.ruck.toucher] || dRM, ground = W.ball.state === 'ground', bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
   if (ground && id === 'LM') return to(me, bx, by + 0.3, PHY.vmax, 4);
   if (ground && id === 'RM') return dumperClear(W, me); // C-DUMP-03
+  // Jon's variants off the same set-up. The scoop (B-SCOOP-01): the half picks it up and runs, outside the toucher first,
+  // then back inside if the toucher pulls his corner. The backdoor fake: the half shows the pass to the backdoor runner,
+  // then turns and attacks the open side (their link) with the dumper and LW. The backdoor X: the same, but the runner
+  // knows: he sweeps more slowly and curves in behind the half as his inside option.
+  if ((scoop || fake) && W.half === id && W.ball.who === id) {
+    if (scoop) return readAndPlay(W, me, { options: ['RL', 'RW', 'RM', 'LL'], prefer: () => [tch.p[0] + 1.5, tch.p[1] - 1], attackFirst: true });
+    if (me.mem.fakeT == null) me.mem.fakeT = W.t;
+    if (W.t - me.mem.fakeT < (S.fake_show_s ?? 0.35)) return { vx: 1, vy: -1.5, face: 0 }; // shows the pass to the runner
+    return readAndPlay(W, me, { options: xline ? ['LL', 'RM', 'LW'] : ['RM', 'LW', 'LL'], prefer: () => [P.dLL.p[0] + 1, P.dLL.p[1] - 1] });
+  }
+  if (fake && car && car.id === 'LM' && !ground) {
+    if (xline && id === 'LL') return support(W, me, car, [-(S.x_inside_m ?? 2), S.x_depth_m ?? 1.5]); // curves in behind the scooper
+    if (id !== 'LL') return outside(W, me, car, -1);
+  }
+  if (scoop && car && car.id === 'LM' && !ground && id !== 'LM') return outside(W, me, car, 1);
+  if (id === 'LL' && xline && ground) { me.mem.tookOff = true; return runAt(me, bx - 1, by + 2.5, S.x_sweep_ms ?? 5); }
+  if (id === 'LL' && scoop) return car ? support(W, me, car) : to(me, me.lane ?? me.p[0], m[1] + 3, 6, 1);
   if (id === 'LL' && W.ball.who !== 'LL' && !inAir('LL') && !(car && car.id !== 'LM')) {
     // Round the back of the ruck flat out (C-ATT-SWEEP-01): deep behind it first, then through the catch point just
     // outside the ball, onto the outside arc.
@@ -93,7 +112,7 @@ function backdoor(W, me) {
 export function make33(play) {
   const fam = FAMILY[play] || 'b', { dumper, half } = roles(fam);
   return function play33(W, me) {
-    if (play === 'backdoor') return backdoor(W, me);
+    if (play === 'backdoor' || play === 'backdoor-fake' || play === 'backdoor-x' || play === 'scoop') return backdoor(W, me, play);
     const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM;
     // Phase 0: the carrier walks up square at their middle, then kicks out into the 33 channel (between their middles)
     // and takes the touch there (C-ATT-KICK-01, C-ATT-FIX-01). The half follows on his heels; the rest hold their lanes.
