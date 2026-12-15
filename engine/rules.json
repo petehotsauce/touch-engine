@@ -418,6 +418,16 @@
    "min_share": 0.3
   }
  },
+ "C-DEF-ENGAGE-01": {
+  "tier": "coaching",
+  "title": "Engage the man running in your channel",
+  "status": "in-new-engine",
+  "settings": {
+   "channel_m": 3.5,
+   "range_m": 12,
+   "square_m": 1.5
+  }
+ },
  "C-DEF-GAP-01": {
   "tier": "coaching",
   "title": "Post-touch: stand in the gap, a step off the line",

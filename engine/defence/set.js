@@ -12,6 +12,7 @@ const LB = (R['C-DEF-LINKBITE-01'] && R['C-DEF-LINKBITE-01'].settings) || {};
 const OS = (R['C-DEF-OUTSIDE-01'] && R['C-DEF-OUTSIDE-01'].settings) || {};
 const CT = (R['C-DEF-CATCH-01'] && R['C-DEF-CATCH-01'].settings) || {};
 const WD = (R['C-DEF-WIDTH-01'] && R['C-DEF-WIDTH-01'].settings) || {};
+const EN = (R['C-DEF-ENGAGE-01'] && R['C-DEF-ENGAGE-01'].settings) || {};
 const ZN = (R['C-DEF-ZONE-01'] && R['C-DEF-ZONE-01'].settings) || {};
 
 export const SET = {
@@ -137,6 +138,12 @@ export function linkBiter(W, c) {
   return link.id;
 }
 
+export function channelMan(W, c) {
+  if (EN.on === false) return null;
+  return W.D.map(id => W.P[id]).filter(d => d.onside && d.down == null && d.p[1] < c.p[1] && Math.abs(d.p[0] - c.p[0]) < (EN.channel_m ?? 3.5) && c.p[1] - d.p[1] < (EN.range_m ?? 12))
+    .sort((a, b) => len(a.p[0] - c.p[0], a.p[1] - c.p[1]) - len(b.p[0] - c.p[0], b.p[1] - c.p[1]))[0] || null;
+}
+
 /** Rough time for defender d to reach carrier c (s). */
 export function tti(d, c) {
   const dx = c.p[0] + c.v[0] * 0.3 - d.p[0], dy = c.p[1] + c.v[1] * 0.3 - d.p[1], L = len(dx, dy) || 1e-6;
@@ -246,6 +253,10 @@ export function setDefence(opt = {}) {
       if (!W._bite || W._bite.k !== bk) {
         let d0 = on[0] ? on[0].d.id : null;
         const lb = linkBiter(W, c); if (lb) d0 = lb;
+        // C-DEF-ENGAGE-01 (Pete, 15 Dec 2026, the Standard v piston: their link tracked back the length of the pitch
+        // in front of our near link): a carrier running in your channel, in front of you, is yours. The man he is
+        // running at engages, unless the first man is already square in front of him.
+        else { const own = channelMan(W, c), f0 = d0 && W.P[d0]; if (own && own.id !== d0 && !(f0 && f0.p[1] < c.p[1] && Math.abs(f0.p[0] - c.p[0]) < (EN.square_m ?? 1.5))) { d0 = own.id; W.log('read', { who: own.id, why: `${c.id} is running in his channel at him: he engages` }); } }
         W._bite = { k: bk, d: d0 };
       }
       let b = W._bite.d && W.P[W._bite.d];
