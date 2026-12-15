@@ -239,6 +239,19 @@
    "keep_m": 0.75
   }
  },
+ "C-ATT-SHOOTER-01": {
+  "tier": "coaching",
+  "title": "Read the shooters, not the retreaters",
+  "status": "in-new-engine",
+  "settings": {
+   "retreat_ms": 1,
+   "draw_m": 4,
+   "shoot_ms": 2,
+   "shoot_seen_m": 6,
+   "threat_m": 2.5,
+   "hold_s": 2
+  }
+ },
  "C-ATT-SPLIT-01": {
   "tier": "coaching",
   "title": "The splitting dumper takes it flat",

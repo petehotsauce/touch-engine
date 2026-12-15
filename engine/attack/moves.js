@@ -21,6 +21,21 @@ export function connectedPace(W, me, support, { drawing = false } = {}) {
   const floor = drawing ? (C.draw_min_ms ?? 5) : (C.min_ms ?? 3);
   return worst <= 0 ? PHY.vmax : Math.max(floor, PHY.vmax - (C.slow_per_m ?? 1.5) * worst);
 }
+const SH = () => (R['C-ATT-SHOOTER-01'] && R['C-ATT-SHOOTER-01'].settings) || {};
+/**
+ * C-ATT-SHOOTER-01 (Pete, 15 Dec 2026): read the shooters, not the retreaters. After a ruck the defenders who were up
+ * for the touch are going back and are no threat; the threat is the man who is set, onside, ready to shoot. The
+ * carrier holds the ball and runs at that man to draw him in, and gives it only once he has committed (shot at him
+ * or come within draw_m), so the man he passes to is free. Returns { shooter, committed, threat }.
+ */
+export function readShooter(W, me, cand) {
+  const C = SH(), d = q => len(q.p[0] - me.p[0], q.p[1] - me.p[1]);
+  const set = q => q.v[1] > -(C.retreat_ms ?? 1); // not going back
+  const shooter = cand.map(k => W.P[k]).filter(set).sort((a, b) => d(a) - d(b))[0] || null;
+  const committed = !!shooter && (d(shooter) < (C.draw_m ?? 4) || (shooter.v[1] > (C.shoot_ms ?? 2) && d(shooter) < (C.shoot_seen_m ?? 6)));
+  const threat = W.D.some(k => { const q = W.P[k]; return set(q) && d(q) < (C.threat_m ?? 2.5) && (!shooter || q !== shooter); }); // someone else set and on him
+  return { shooter, committed, threat };
+}
 const DG = () => (R['C-ATT-DRAG-01'] && R['C-ATT-DRAG-01'].settings) || {};
 /**
  * C-ATT-DRAG-01 (Pete, 15 Dec 2026): dragging. A carrier deliberately takes his opposite man with him to make space for
@@ -211,7 +226,12 @@ export function taxi(W, me) {
       if (id === 'RL') {
         // Feed the wrap (Pete, 15 Dec 2026): once RM is round on his outside, give it to him to drag hard.
         const rm = P.RM, round = rm.p[0] < me.p[0] - 1 && rm.p[1] >= me.p[1] + 0.2 && len(rm.p[0] - me.p[0], rm.p[1] - me.p[1]) < 6;
-        if (round && !me.mem.fedWrap) { me.mem.fedWrap = true; W.log('read', { who: id, why: 'feeds the wrap: RM drags it hard outside their left middle' }); return { vx: me.v[0], vy: me.v[1], pass: 'RM' }; }
+        // Shooters (C-ATT-SHOOTER-01): their middle and RL are going back after the ruck; their link is the one set to
+        // shoot. RL holds it and runs at him to draw him in, and gives the wrap only once he has come (or someone set is on him).
+        if (me.mem.caught2 == null) me.mem.caught2 = W.t;
+        const sr = readShooter(W, me, ['dLL', 'dLW']), late = W.t - me.mem.caught2 > (SH().hold_s ?? 2);
+        if (round && !me.mem.fedWrap && (sr.committed || sr.threat || late || !sr.shooter)) { me.mem.fedWrap = true; W.log('read', { who: id, why: sr.committed ? `their ${sr.shooter.id.slice(1)} comes at him: feeds the wrap` : 'feeds the wrap: RM drags it hard outside their left middle' }); return { vx: me.v[0], vy: me.v[1], pass: 'RM' }; }
+        if (!me.mem.fedWrap && sr.shooter) { const q = sr.shooter; if (!me.mem.drawLog) { me.mem.drawLog = true; W.log('read', { who: id, why: `holds it: draws their ${q.id.slice(1)} (the shooter) in` }); } return runAt(me, q.p[0] + (S.draw_inside_m ?? 1.5), q.p[1] + (S.draw_short_m ?? 1), S.draw_ms ?? 5.5); }
         // No ball out to LL (Pete, 15 Dec 2026): it pulls the attack out of shape; the wrapper drags it to LL instead.
         return readAndPlay(W, me, { options: ['RM'], prefer: () => [g[0], g[1] - 1], attackFirst: true, platform: true });
       }

@@ -20,3 +20,5 @@ The carrier runs straight up from where he took the ball. The next half runs on 
 **Timed strike (Pete, 14 Dec 2026):** the runner was going past the half before the catch (about 1.4 m past the ball). He now starts his run from the time he needs to reach the catch point (worked out from E-PHYS-01) as the half lifts the ball. Target (Pete): a good drive reaches halfway by the third touch, about 6.7 m a touch from 55 m out. Third touch, 8 runs (halfway is 35): hold 34.1, channel 34.3, press 35.1, man on 33.9, piston 37.3 (no early tries), wave mostly broken (5 tries in 8 before the third touch).
 
 **Same hole (Pete, 14 Dec 2026):** the drive keeps attacking the same hole: the runner strikes at the space the toucher left (where the toucher was at the touch, within 3 m of the ball). **Three-man rotation (Pete):** each player dumps, then is half, then runs; the half wraps round the runner to be an option outside him.
+
+**Shooters (Pete, 15 Dec 2026):** the runner reads the shooters, not the retreaters (C-ATT-SHOOTER-01): the men who made the last touch are going back; he holds the ball and draws the man set to shoot, then gives the wrap once he has come.
