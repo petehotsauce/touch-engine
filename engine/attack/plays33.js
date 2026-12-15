@@ -256,7 +256,7 @@ export function make33(play) {
           if (W.ball.who === half && len(h.p[0] - me.p[0], h.p[1] - me.p[1]) < 6) return runAt(me, h.p[0] - 3, h.p[1] - 2); // cuts back behind him, against the grain
           return to(me, m[0] + 5, m[1] + 2.5, PHY.vmax, 2);
         }
-        if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, { options: ['LL', 'LW', dumper], prefer: () => gapHeels(om, P.dLL) }); return outside(W, me, car, -1); }
+        if (car && car.id === 'RL') { if (id === 'RL') return readAndPlay(W, me, { options: ['LL', 'LW', dumper], prefer: () => gapHeels(om, P.dLL), grain: true }); return outside(W, me, car, -1); }
         return generic(['LL', 'LW', 'RL', half], -1);
       }
     }

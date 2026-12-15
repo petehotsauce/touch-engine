@@ -75,6 +75,19 @@
   "status": "in-new-engine",
   "settings": {}
  },
+ "C-ATT-GRAIN-01": {
+  "tier": "coaching",
+  "title": "Against the grain",
+  "settings": {
+   "min_speed_ms": 3.5,
+   "min_across_ms": 1.5,
+   "look_m": 8,
+   "past_m": 1.5,
+   "grain_ms": 1,
+   "round_m": 1.8,
+   "fwd_m": 1.2
+  }
+ },
  "C-ATT-KICK-01": {
   "tier": "coaching",
   "title": "The kick out: burst outward to take a defender on the outside",

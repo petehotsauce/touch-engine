@@ -33,6 +33,8 @@ export const closing = (d, a) => { const dx = a.p[0] - d.p[0], dy = a.p[1] - d.p
 
 /** Has defender d committed, and to what? Returns a short reason or null. */
 export function committed(W, d, me) {
+  // Defenders he is rounding against the grain are not triggers: they are going the other way (C-ATT-GRAIN-01).
+  if (me.mem.grainIds && W.t - (me.mem.grainT ?? -9) < 0.2 && me.mem.grainIds.includes(d.id) && len(d.p[0] - me.p[0], d.p[1] - me.p[1]) > PHY.reach) return null;
   const seen = threat(W, d) || (me.mem.cornerCall === 'beat' && W.ruck && W.ruck.toucher === d.id); // the toucher he has decided to step (C-ATT-CORNER-01)
   if (!seen || d.p[1] > me.p[1] - (RD.in_front_m ?? 0.3)) return null; // only defenders in front of him: one chasing from behind is beaten while he keeps running
   const dist = len(d.p[0] - me.p[0], d.p[1] - me.p[1]);
@@ -126,6 +128,29 @@ const laneClear = (W, me, a, gone) => W.D.every(id => {
  * The carrier's decision. line: (W, me) => want, his play's first port of call. options: attacker ids in the
  * play's order of preference (default: everyone). Returns a want; a pass carries `pass`.
  */
+/**
+ * C-ATT-GRAIN-01 (Pete, 15 Dec 2026, the Splitter cut v corner-hold): against the grain. A carrier at speed running the
+ * opposite way to the defenders in front of him (cornering the other way) rounds them: he goes hard round the far side
+ * of the last of them in his direction, where they can't turn back in time. Past them, the usual reads take over
+ * (engage the next defenders: if they don't bite he scores; if they do, the overlap).
+ */
+export function againstGrain(W, me) {
+  const GR = (R['C-ATT-GRAIN-01'] && R['C-ATT-GRAIN-01'].settings) || {};
+  if (GR.on === false || W.ball.who !== me.id || W.half === me.id) return null;
+  const sp = len(me.v[0], me.v[1]), side = me.mem.grainSide || Math.sign(me.v[0]);
+  if (!side || (!me.mem.grain && (sp < (GR.min_speed_ms ?? 4.5) || Math.abs(me.v[0]) < (GR.min_across_ms ?? 1.5)))) return null; // once he has started rounding them he keeps going
+  const against = W.D.map(id => W.P[id]).filter(d => d.down == null && d.p[1] < me.p[1] + 0.5 && len(d.p[0] - me.p[0], d.p[1] - me.p[1]) < (GR.look_m ?? 8)
+    && side * (d.p[0] - me.p[0]) > -(GR.past_m ?? 1.5) && side * d.v[0] < -(GR.grain_ms ?? 1));
+  if (!against.length) return null;
+  const last = against.sort((a, b) => side * (b.p[0] - a.p[0]))[0]; // the furthest of them in his direction
+  me.mem.grainIds = against.map(d => d.id); me.mem.grainT = W.t; me.mem.grainSide = side;
+  if (!me.mem.grain) { me.mem.grain = true; W.log('grain', { who: me.id, on: against.map(d => d.id).join(',') }); }
+  // Across first, hard, until he is outside the last of them; forward only a little meanwhile (they are retreating anyway).
+  const tx = last.p[0] + side * (GR.round_m ?? 1.8), ty = me.p[1] - (GR.fwd_m ?? 1.2);
+  const dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1;
+  return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+}
+
 /**
  * C-ATT-QUICK-01 (Pete, 15 Dec 2026): the quickie half. More than in any other play, the half anticipates the touch and
  * is there as the ball comes, giving up being a threat himself: tight behind the carrier, low, timed to arrive as the
@@ -258,11 +283,11 @@ export function squareUp(W, me) {
   return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
 }
 
-export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null, attackFirst = false, punish = false } = {}) {
+export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null, attackFirst = false, punish = false, grain = false } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   if (!punish) { const cc = cornerCall(W, me, options); if (cc) return cc; } // the punisher attacks the offside men, no corner call (C-ATT-PUNISH-01)
   if (Math.abs(me.v[0]) > 1.5 && -me.v[1] > 2) me.mem.runSide = Math.sign(me.v[0]); // the way he is running with it (C-ATT-SQUARE-01)
-  if (!arc) arc = (W2, m2) => stretchOut(W2, m2) || squareUp(W2, m2);
+  if (!arc) arc = (W2, m2) => (grain ? againstGrain(W2, m2) : null) || stretchOut(W2, m2) || squareUp(W2, m2); // the grain read is for a cut (C-ATT-GRAIN-01)
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
   // as gone when he looks for the free man.
   const gone = new Map();
