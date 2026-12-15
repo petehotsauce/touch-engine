@@ -8,6 +8,17 @@ import { PHY, len, clamp } from '../physics.js';
 import { readAndPlay, support, sweepArc, takeOff, dumperClear, quickHalf, quickPick, quickPop } from './read.js';
 import { play32Long, play32Short } from './plays.js';
 
+const CN = () => (R['C-ATT-CONNECT-01'] && R['C-ATT-CONNECT-01'].settings) || {};
+/**
+ * C-ATT-CONNECT-01 (Pete, 15 Dec 2026): don't get away from your support in multiphase. The ground one phase makes matters
+ * less than the shape of the attack: a carrier whose next half or wrapper is dropping off slows to let them stay
+ * connected. Returns the pace he may run at.
+ */
+export function connectedPace(W, me, support) {
+  const C = CN(); if (C.on === false) return PHY.vmax;
+  let worst = 0; for (const [id, want] of support) { const a = W.P[id]; if (!a) continue; worst = Math.max(worst, len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - want); }
+  return worst <= 0 ? PHY.vmax : Math.max(C.min_ms ?? 3, PHY.vmax - (C.slow_per_m ?? 1.5) * worst);
+}
 const SF = () => (R['B-FUBAR-01'] && R['B-FUBAR-01'].settings) || {};
 const ST = () => (R['B-TAXI-01'] && R['B-TAXI-01'].settings) || {};
 const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
@@ -49,8 +60,10 @@ export function ruckHalf(W, me, runner, S = ST(), range = null) {
   }
   return { vx: me.v[0] * 0.5, vy: Math.min(me.v[1], -1) };
 }
-export function strikeAt(W, me, wait, catchPt, aimPast, S = ST()) {
-  if (W.ball.state === 'ground') me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + (S.pick_after_roll_s ?? 0.05);
+export function strikeAt(W, me, wait, catchPt, aimPast, S = ST(), half = null) {
+  // When the half will lift it: the roll, or when he gets there if he is still coming (the runner mustn't arrive early).
+  const h = half && W.P[half], hT = h && W.ball.pos ? len(h.p[0] - W.ball.pos[0], h.p[1] - W.ball.pos[1]) / 6 : 0;
+  if (W.ball.state === 'ground') me.mem.tPick = Math.max(W.ruck.rollAt, W.t + hT) + (S.pick_after_roll_s ?? 0.05);
   return takeOff(W, me, wait, catchPt, (me.mem.tPick ?? W.t) + (S.catch_after_pick_s ?? 0.05), aimPast);
 }
 
@@ -156,7 +169,9 @@ export function taxi(W, me) {
     }
     if (car && car.id === 'LM') {
       // LM straight on at the heels of their link and takes the touch in the gap himself.
-      if (id === 'LM') { const dRL = P.dRL; return runAt(me, dRL.p[0] - 0.8, dRL.p[1] - 2.5, PHY.vmax); }
+      // LM carries under control (C-ATT-CONNECT-01): he doesn't run away from RM (next half) and RL (wrapping to be the
+      // runner); he takes the touch on their left middle, so the quick release can stretch him for a strong 32 on the left.
+      if (id === 'LM') { const dLM = P.dLM, sp = connectedPace(W, me, [['RM', CN().half_m ?? 2], ['RL', CN().runner_m ?? 3.5]]); return runAt(me, dLM.p[0] + (S.touch_on_mid_m ?? 0.3), dLM.p[1] - 0.5, Math.min(sp, S.r1_carry_ms ?? 6)); }
       if (id === 'RL') { const tx = car.p[0] - (S.wrap_in_m ?? 2), ty = car.p[1] + (S.wrap_in_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; } // wraps to his inside
       if (id === 'LL') return to(me, me.lane ?? me.p[0], car.p[1] + (S.ll_depth_m ?? 3), PHY.vmax, 2); // holds his width on the left
       return to(me, me.lane ?? me.p[0], car.p[1] + 3, 6, 1);
@@ -169,7 +184,7 @@ export function taxi(W, me) {
     const g = gap(P.dLM, P.dLL); // the left 32 channel
     if (id === 'RM' && (ground || (W.half === 'RM' && W.ball.who === 'RM' && me.mem.popped !== W.ruck.n))) { const w = ruckHalf(W, me, 'RL'); if (w.pass) me.mem.popped = W.ruck.n; return w; }
     if (id === 'LM' && W.ball.who !== 'LM') { const sx = Math.max(P.dRL.p[0] + (S.split_outside_m ?? 3), m[0] + (S.split_mark_m ?? 5)); if (ground && W.t < W.ruck.rollAt) return dumperClear(W, me, [sx, m[1] + 1.5]); return to(me, sx, (car ? car.p[1] : m[1]) + 1.5, PHY.vmax, 3); }
-    if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'RM')) return strikeAt(W, me, [bx - (S.arc_side_m ?? 2.5), by + (S.arc_depth_m ?? 2.5)], [bx - 0.5, by + 0.5], [g[0] + 2, g[1] - 1]);
+    if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'RM')) return strikeAt(W, me, [bx - (S.arc_side_m ?? 2.5), by + (S.arc_depth_m ?? 2.5)], [bx - 0.5, by + 0.5], [g[0] + 2, g[1] - 1], S, 'RM');
     if (id === 'LL' && !(car && car.id === 'LL') && !inAir(W, 'LL')) return to(me, Math.min(me.lane ?? me.p[0], (car ? car.p[0] : bx) - (S.ll_side_m ?? 7)), (car ? car.p[1] : by) + (S.ll_depth_m ?? 3), PHY.vmax, 3);
     if (car && car.id === 'RL') {
       const dLL = P.dLL;
