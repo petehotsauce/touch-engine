@@ -252,11 +252,17 @@ export function support(W, me, c, slot) {
   // The carrier's angle; the slot turns with him across, but always stays behind him (never offside for a pass).
   // Never past the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
   const tx = Math.max(SP.touch_m ?? 1.5, Math.min(50 - (SP.touch_m ?? 1.5), c.p[0] + off[0])), ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1], c.p[1] + needDepth);
-  const k = SP.hold_k ?? 1.5, vy = uy * Math.max(s, SP.min_speed_ms ?? 4) + (ty - me.p[1]) * k;
+  const k = SP.hold_k ?? 1.5; let vy = uy * Math.max(s, SP.min_speed_ms ?? 4) + (ty - me.p[1]) * k;
   let vx = ux * Math.max(s, SP.min_speed_ms ?? 4) + (tx - me.p[0]) * k;
   // Matching the carrier's angle never takes him over the touchline: at the line he runs up it.
   const tm = SP.touch_m ?? 1.5;
   if (vx > 0) vx = Math.min(vx, Math.max(0, (50 - tm - me.p[0]) * 3)); else vx = Math.max(vx, -Math.max(0, (me.p[0] - tm) * 3));
+  // Depth by tempering, not by running back (Pete, 15 Dec 2026): a support runner gets deeper than the man ahead of
+  // him by easing his forward run, never by turning and running back. Only if he is ahead of the ball (or the
+  // carrier himself is going back) may he drift back, at a jog.
+  const ahead = me.p[1] < c.p[1] - (SP.ahead_m ?? 0.3);
+  const backCap = Math.max(0, c.v[1]) + (ahead ? (SP.ahead_back_ms ?? 2) : 0);
+  if (SP.temper !== false && vy > backCap) vy = backCap;
   const v = len(vx, vy) || 1, cap = PHY.vmax;
   return v > cap ? { vx: vx / v * cap, vy: vy / v * cap } : { vx, vy };
 }

@@ -78,3 +78,8 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - A catch-pass receiver still behind the ball checks his run onto it so it isn't forward.
 - World records `mem.caughtAt` and `mem.catchFromX` on every catch.
 - Effect: 32 Short vs Corner–shut, the dumper now catch-passes to the winger, but at about 11 m it's the slow long kind and their wing often recovers. Old-grade matches over the full set: 35/100 (37 overnight).
+
+## 2026-12-15 — Depth by tempering (C-ATT-SUPPORT-01)
+- Support runners gain depth relative to the man ahead by easing their forward run, never by running back. Backward speed is capped at the carrier's own backward speed, plus 2 m/s only for a man ahead of the ball.
+- New settings: temper, ahead_m, ahead_back_ms.
+- Old-grade matches: 32/100 (35 before). 32 Short vs Corner–shut: 5 scores in 16 (was 3).

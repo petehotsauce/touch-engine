@@ -120,7 +120,10 @@
    "depth_m": 1.5,
    "depth_min_m": 1,
    "hold_k": 1.5,
-   "min_speed_ms": 4
+   "min_speed_ms": 4,
+   "temper": true,
+   "ahead_m": 0.3,
+   "ahead_back_ms": 2
   }
  },
  "C-ATT-SWEEP-01": {
