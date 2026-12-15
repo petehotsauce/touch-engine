@@ -7,6 +7,10 @@ import { setDefence } from './defence/set.js';
 import { basicAttack, shouldDive, driveAttack } from './attack/basic.js';
 import { SYSTEMS as BASE_SYSTEMS } from './defence/systems.js';
 import { anticipate } from './defence/anticipate.js';
+// For the Playbook viewer: coaching notes, the play-by-defence results and the rule titles (Pete, 15 Dec 2026).
+export { PLAY_NOTES, DEF_NOTES } from './notes.js';
+export { default as MATRIX } from './matrix.js';
+export { RULES };
 // A line policy may be conditioned (D-ANTICIPATE-01): "<policy>+punish" is the policy expecting the punish.
 // A midfield policy hands over to a chosen line policy inside 12 m: "<midfield>><line>" (Pete, 15 Dec 2026).
 const SYSTEMS = new Proxy(BASE_SYSTEMS, { get: (t, k) => { if (typeof k === 'string' && k.includes('>')) { const [m, l] = k.split('>'); return t[m] && { ...t[m], make: () => t[m].make({ line_system: l }) }; } if (typeof k !== 'string' || !k.includes('+')) return t[k]; const [b, a] = k.split('+'); return t[b] && { ...t[b], make: () => anticipate(a, t[b].make()) }; } });
