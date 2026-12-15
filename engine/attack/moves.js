@@ -208,7 +208,10 @@ export function taxi(W, me) {
       // disrupts the defence more than anything, so he eases off for his support, he never stops.
       if (id === 'LM') { const g2 = gap(P.dLM, P.dRL), sp = connectedPace(W, me, [['RM', CN().half_m ?? 2], ['RL', CN().runner_m ?? 3.5]], { drawing: true }); return runAt(me, g2[0] + (S.draw_bias_m ?? -0.5), g2[1] - 0.5, Math.min(sp, S.r1_carry_ms ?? 7.5)); }
       if (id === 'RL') { const tx = car.p[0] - (S.wrap_in_m ?? 2), ty = car.p[1] + (S.wrap_in_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; } // wraps to his inside
-      if (id === 'LL') return to(me, me.lane ?? me.p[0], car.p[1] + (S.ll_depth_m ?? 3), PHY.vmax, 2); // holds his width on the left
+      // The left side drifts in with the ball (Pete, 15 Dec 2026: LL was stuck in his zone): LL keeps his width off the
+      // ball, not off the touchline, so he can get to half for the left 32; LW stays outside him.
+      if (id === 'LL') return to(me, Math.max(me.lane ?? 0, car.p[0] - (S.ll_drift_m ?? 9)), car.p[1] + (S.ll_depth_m ?? 3), PHY.vmax, 2);
+      if (id === 'LW') return to(me, Math.max(me.lane ?? 0, car.p[0] - (S.ll_drift_m ?? 9) - (S.lw_out_m ?? 7)), car.p[1] + 4, PHY.vmax, 2);
       return to(me, me.lane ?? me.p[0], car.p[1] + 3, 6, 1);
     }
     return play32Short(W, me);
@@ -219,8 +222,8 @@ export function taxi(W, me) {
     const g = gap(P.dLM, P.dLL); // the left 32 channel
     if (id === 'RM' && (ground || (W.half === 'RM' && W.ball.who === 'RM' && me.mem.popped !== W.ruck.n))) { const w = ruckHalf(W, me, 'RL'); if (w.pass) me.mem.popped = W.ruck.n; return w; }
     if (id === 'LM' && W.ball.who !== 'LM') { const sx = Math.max(P.dRL.p[0] + (S.split_outside_m ?? 3), m[0] + (S.split_mark_m ?? 5)); if (ground && W.t < W.ruck.rollAt) return dumperClear(W, me, [sx, m[1] + 1.5]); return to(me, sx, (car ? car.p[1] : m[1]) + 1.5, PHY.vmax, 3); }
-    if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'RM')) return strikeAt(W, me, [bx - (S.arc_side_m ?? 2.5), by + (S.arc_depth_m ?? 2.5)], [bx - 0.5, by + 0.5], [g[0] + 2, g[1] - 1], S, 'RM');
-    if (id === 'LL' && !(car && car.id === 'LL') && !inAir(W, 'LL')) return to(me, Math.min(me.lane ?? me.p[0], (car ? car.p[0] : bx) - (S.ll_side_m ?? 7)), (car ? car.p[1] : by) + (S.ll_depth_m ?? 3), PHY.vmax, 3);
+    if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'RM') && !me.mem.fedWrap) return strikeAt(W, me, [bx - (S.arc_side_m ?? 2.5), by + (S.arc_depth_m ?? 2.5)], [bx - 0.5, by + 0.5], [g[0] + 2, g[1] - 1], S, 'RM');
+    if (id === 'LL' && !(car && car.id === 'LL') && !inAir(W, 'LL') && !(car && car.id === 'RM' && P.RL.mem.fedWrap)) return to(me, (car ? car.p[0] : bx) - (S.ll_side_m ?? 6), (car ? car.p[1] : by) + (S.ll_depth_m ?? 3), PHY.vmax, 3);
     if (car && car.id === 'RL') {
       const dLL = P.dLL;
       if (id === 'RL') {
@@ -243,7 +246,14 @@ export function taxi(W, me) {
       // RM drags it hard, beating their left middle on his outside, and takes the touch there: a strong 32 platform on the left.
       // The drag (C-ATT-DRAG-01): across the face of their left middle toward LL, taking him wide, then the touch on him.
       if (id === 'RM') { const d = dragRun(W, me, P.dLM, -1, S); if (d) return d; return readAndPlay(W, me, { options: ['RL'], attackFirst: true }); }
-      if (id === 'LL') return to(me, Math.min(me.lane ?? me.p[0], car.p[0] - 6), car.p[1] + 3, PHY.vmax, 2); // the link holds width: he is the half for the left 32
+      // A set play (Pete, 15 Dec 2026): everyone knows the drag ends in a touch and a 32 Short on the left. LL reads the
+      // trigger (the touch is imminent) and gets to half on RM's heels; until then he holds his width. RL doesn't
+      // overrun: he sits infield and deep, ready to strike on the short line.
+      const near = Math.min(...W.D.map(k => len(W.P[k].p[0] - car.p[0], W.P[k].p[1] - car.p[1])));
+      const soon = near < (S.imminent_m ?? 6) || (car.mem.dragT != null && W.t - car.mem.dragT > (S.imminent_s ?? 0.3));
+      const inf = Math.sign(25 - car.p[0]) || 1;
+      if (id === 'LL') { if (soon && !me.mem.toHalf) { me.mem.toHalf = true; W.log('read', { who: id, why: 'the touch is coming: gets to half' }); } return me.mem.toHalf ? to(me, car.p[0] + inf * (S.half_side_m ?? 0.5), car.p[1] + (S.half_heels_m ?? 1.5), PHY.vmax, 3) : to(me, car.p[0] - (S.ll_side_m ?? 6), car.p[1] + 3, PHY.vmax, 2); }
+      if (id === 'RL') return to(me, car.p[0] + inf * (S.r3_side_m ?? 2.5), car.p[1] + (S.r3_wait_m ?? 4), PHY.vmax, 3);
       return support(W, me, car);
     }
     if (car && car.id === 'LL') {
@@ -256,6 +266,20 @@ export function taxi(W, me) {
         return { vx: -0.5, vy: -(S.ll_jog_ms ?? 2.5) };
       }
       if (id === 'RL' || id === 'RM') return to(me, g[0] + (id === 'RL' ? 0 : 3), car.p[1] + 1.5, PHY.vmax, 3); // into the channel, behind LL's ball
+      return support(W, me, car);
+    }
+  }
+  if (W.touches === 3 && P.RL.mem.fedWrap && W.ruck.dumper === 'RM') {
+    // The left 32 Short (part of the set play): RM dumps and splits out, LL is half and pops to RL on the short line
+    // into the left 32 channel, then wraps round behind him to his inside.
+    if (!W.ruck.half) W.ruck.half = 'LL';
+    const inf = Math.sign(25 - m[0]) || 1, g = gap(P.dLM, P.dLL);
+    if (id === 'LL' && (ground || (W.half === 'LL' && W.ball.who === 'LL' && me.mem.popped !== W.ruck.n))) { const w = ruckHalf(W, me, 'RL'); if (w.pass) me.mem.popped = W.ruck.n; return w; }
+    if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'LL')) return strikeAt(W, me, [bx + inf * (S.r3_side_m ?? 2.5), by + (S.r3_depth_m ?? 2.5)], [bx + inf * 0.3, by + 0.3], [g[0], g[1] - 2.5], S, 'LL');
+    if (id === 'RM' && W.ball.who !== 'RM') { const sx = m[0] - inf * (S.r3_split_m ?? 5); if (ground && W.t < W.ruck.rollAt) return dumperClear(W, me, [sx, m[1] + 1.5]); return to(me, sx, (car ? car.p[1] : m[1]) + 1.5, PHY.vmax, 3); }
+    if (car && car.id === 'RL') {
+      if (id === 'LL') { const tx = car.p[0] + inf * (S.wrap_in_m ?? 2), ty = car.p[1] + (S.wrap_in_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; }
+      if (id === 'RL') return readAndPlay(W, me, { options: ['RM', 'LW', 'LL', 'LM'], attackFirst: true, platform: true });
       return support(W, me, car);
     }
   }
