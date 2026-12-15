@@ -382,6 +382,10 @@ function frame() {
   const dr = drill.view === 'drive', line = drill.view === 'line';
   // Close-up: the near end for line plays (and the drills); off: the whole pitch, both in-goals.
   if (!OPT.zoom || dr) { Y0 = -8; Y1 = 78; } else if (line) { Y0 = -8; Y1 = 30; } else { Y0 = -2; Y1 = 34; }
+  // Grass beyond the dead-ball line (Pete, 15 Dec 2026): room above the pitch for the score bug and the touch counter, so
+  // they only just reach the in-goal: the overlays' height in metres at this width, less a little.
+  { const w = cv.parentElement.getBoundingClientRect().width || 600, mpp = (X1 - X0) / w, top = Math.max($('bug').offsetHeight, $('tring').offsetHeight);
+    if (Y0 <= -7) Y0 = -7 - Math.max(2, (top - 14) * mpp); Y1 += 2; }
   cv.parentElement.style.aspectRatio = `${X1 - X0}/${Y1 - Y0}`; size();
 }
 function load() {
