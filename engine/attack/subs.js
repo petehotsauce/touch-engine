@@ -31,6 +31,16 @@ function chooseHalf(W, named, skip = []) {
   if (free(named) && dd(named) <= Math.max(4, (W.ruck.rollAt - W.t + (TP.pick_s ?? 0.5)) * PHY.vmax * 0.8)) return named;
   return W.A.filter(q => free(q) && !skip.includes(q)).sort((a, c) => dd(a) - dd(c))[0] || W.A.filter(free).sort((a, c) => dd(a) - dd(c))[0] || named;
 }
+// a pass he can see is through a defender's hands isn't thrown (Pete, 15 Dec 2026: their link, biting in on the
+// sweeper, was intercepting his pass to the near link): every onside defender, carrying on his course for a reaction
+// time, must stay more than lane_m from the ball's path
+function laneClear(W, me, to) {
+  const f = W.planPass ? W.planPass(me.id, to) : null; if (!f) return true;
+  for (const id of W.D) { const d = W.P[id]; if (!d.onside || d.down != null) continue;
+    for (let t = 0.1; t <= f.T; t += 0.05) { const k = t / f.T, bx = f.p0[0] + (f.p1[0] - f.p0[0]) * k, by = f.p0[1] + (f.p1[1] - f.p0[1]) * k, r = Math.min(t, TP.lane_look_s ?? 0.6);
+      if (len(d.p[0] + d.v[0] * r - bx, d.p[1] + d.v[1] * r - by) < (TP.lane_m ?? 1.3)) return false; } }
+  return true;
+}
 const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * sp, vy: dy / d * sp }; };
 
 /*
@@ -47,7 +57,10 @@ const gap = (a, b, lean = 0.5) => W => { const A = D(W, a), B = D(W, b); return 
 const atDef = (a, side = 0) => W => { const A = D(W, a); return [A.p[0] + side, A.p[1] - 1]; };
 const boxLane = (x = 6) => (W, me) => [x, me.p[1] - 10];        // up the touchline lane towards our box
 const toMiddle = (W, me) => [25, me.p[1] - 10];
-const toBox = (W, me) => [1.5, me.p[1] - 7];                     // a punching line straight at our box (about 45 degrees)
+// a punching line straight at our box: the box is beside the pitch from 25 to 45 m out (Pete, 15 Dec 2026: running at it
+// from our end is mostly forward); level with it or past it, up the touchline
+const BOXC = [1.5, 35];
+const toBox = (W, me) => me.p[1] > BOXC[1] + 3 ? [BOXC[0], BOXC[1]] : [BOXC[0], me.p[1] - 8];
 // straightening at a defender to fix him: square up the pitch, drifting only a little towards his inside shoulder
 const straight = (a, side = 1) => (W, me) => [Math.max(D(W, a).p[0] + side, me.p[0] - 4.5), me.p[1] - 8]; // at his inside shoulder, no flatter than about 30 degrees
 const MOVES = {
@@ -134,7 +147,7 @@ function subSchedule(W, M, S) {
   if (prev && W.ruck && W.ruck.dumper) { const d = W.ruck.dumper; S.pend = (prev.subIfDumper && prev.subIfDumper[d]) || (prev.subOnTouch ? [d] : []); }
 }
 function carry(W, me, PH, S) {
-  const id = me.id, rule = PH.passes && PH.passes[id], P = W.P, pass = to => (P[to] && P[to].p[1] >= me.p[1] + 0.3 && !P[to].mem.subOff && !P[to].mem.entering && (W.half === id || upPitch(me, P[to]))) ? to : null;
+  const id = me.id, rule = PH.passes && PH.passes[id], P = W.P, pass = to => (P[to] && P[to].p[1] >= me.p[1] + 0.3 && !P[to].mem.subOff && !P[to].mem.entering && (W.half === id || upPitch(me, P[to])) && laneClear(W, me, to)) ? to : null;
   const close = W.D.map(q => P[q]).filter(d => d.onside && d.down == null).map(d => ({ d, L: len(d.p[0] - me.p[0], d.p[1] - me.p[1]) })).sort((a, b) => a.L - b.L)[0];
   const held = W.t - (W.heldSince ?? W.t);
   const go = to => { if (PH.subOnPass && PH.subOnPass.includes(id)) (S.afterPass = S.afterPass || []).push(id); S.passed = id; return { vx: me.v[0], vy: me.v[1], pass: to }; };
@@ -158,7 +171,9 @@ function carry(W, me, PH, S) {
   // C-ATT-SUBOFF-01 (Pete, 15 Dec 2026): a runner who subs after his touch gets off efficiently: he drives towards our
   // box (the left touchline), never infield, so his run off after the touch is short.
   const subbing = PH.subOnTouch || (PH.subIfDumper && PH.subIfDumper[id] && PH.subIfDumper[id].includes(id));
-  if (subbing && SO.on !== false) { const ahead = Math.max(1, me.p[1] - tg[1]); tg[0] = Math.min(tg[0], me.p[0] - (SO.box_lean ?? 0.35) * ahead); }
+  if (subbing && SO.on !== false) { // his line runs at our box: never further infield than the straight line from him to it
+    const ahead = Math.max(1, me.p[1] - tg[1]), k = me.p[1] > BOXC[1] + 3 ? Math.min(1, ahead / (me.p[1] - BOXC[1])) : 1;
+    tg[0] = Math.min(tg[0], me.p[1] > BOXC[1] + 3 ? me.p[0] + (BOXC[0] - me.p[0]) * k : me.p[0] - (SO.box_lean ?? 0.35) * ahead); }
   return runAt(me, clamp(tg[0], 1.5, 48.5), Math.min(tg[1], me.p[1] - 2));
 }
 function place(W, me, PH, NX, c) {
@@ -185,7 +200,9 @@ function place(W, me, PH, NX, c) {
     const down = W.ball.state === 'ground' && W.ruck && !W.ruck.pickedAt;
     // no room to go round towards our box (the ruck by our touchline): he sits on the half's inside, deep, and takes a pop
     // straight up the pitch (C-RUCK-TEMPO-01)
-    if (bx < (TP.sweep_room_m ?? 12)) return W.ball.state === 'ground' ? toward(me, bx + 1.6, by + 2, 4) : runAt(me, bx + 0.5, by - 6, PHY.vmax);
+    if (bx < (TP.sweep_room_m ?? 12)) { // ...and times his run so he takes it at pace (Pete, 15 Dec 2026: the third touch should be near halfway)
+      if (W.ball.state === 'ground') return toward(me, bx + 1.6, by + 3, 4);
+      return runAt(me, bx + 0.8, by - 8, PHY.vmax); }
     // round already with the ball still down: he hovers, moving, just outside the half on our box side and goes on the pick
     if (down && me.p[0] <= bx - 1) return toward(me, bx - 3, by + 1.5, 3);
     const tx = me.p[0] > bx - 1 ? cx + r * Math.cos(ah) : bx - 4, ty = me.p[0] > bx - 1 ? clamp(cy + r * Math.sin(ah), by + 1.2, by + 3) : by + 1.2;
@@ -210,7 +227,7 @@ function place(W, me, PH, NX, c) {
   // checks his run (Pete, 15 Dec 2026, the Long): holds his width outside their link, a little deeper, until the pass
   // comes, instead of drifting infield onto the man passing to him; then on at pace (the catch is the world's)
   if (prep === 'checkWide' && W.ball.who !== id) { const ln = Math.min(me.lane ?? 13, P.dLL.p[0] - 3), hold = holder && holder.id === 'LM' ? 2 : 3;
-    return toward(me, clamp(Math.min(ln, (holder ? holder.p[0] : bx) - 5), 3, 48), Math.max(by, holder ? holder.p[1] : by) + hold, 3); }
+    return toward(me, clamp(Math.min(ln, (holder ? holder.p[0] : bx) - 5), 3, 48), Math.max(by, holder ? holder.p[1] : by) + hold - 1, 3); }
   // C-ATT-WINGHALF-01 (Pete, 15 Dec 2026): a team-mate running in the wing's channel: the wing is on his heels, just
   // behind and outside him, ready to be half the moment he is touched; otherwise he holds his width level with the play
   if (prep === 'heels') { const r = c && c.id !== id && W.A.includes(c.id) ? c : (W.ball.state === 'air' && P[W.ball.flight.to]) || null;
