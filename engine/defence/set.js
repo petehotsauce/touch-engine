@@ -259,7 +259,9 @@ export function setDefence(opt = {}) {
         const coming = c.v[1] < -1 && c.p[1] > me.p[1] + 0.3 && inFront(me, c.p[0], c.p[1]);
         if (coming && C.shoot) {
           // Shoot: go forward to meet him as early as possible, square, so he has no time to adjust (C-DUMP-01).
-          let T = 0.2; for (let k = 1; k <= 20; k++) { const t = k * 0.1, py = c.p[1] + c.v[1] * t; T = t; if (py - me.p[1] - PHY.reach <= PHY.vmax * 0.8 * Math.max(0, t - 0.15)) break; }
+          // (Pete, 15 Dec 2026, the Standard v piston: their link missed the near link running across him towards our box)
+          // the meeting point counts the carrier's run across as well as at him: the first point he can reach in time.
+          let T = 0.2; for (let k = 1; k <= 25; k++) { const t = k * 0.1, px = c.p[0] + c.v[0] * t, py = c.p[1] + c.v[1] * t; T = t; if (len(px - me.p[0], py - me.p[1]) - PHY.reach <= PHY.vmax * 0.8 * Math.max(0, t - 0.15)) break; }
           return { ...to(c.p[0] + c.v[0] * T, c.p[1] + c.v[1] * T, PHY.vmax), face: fc };
         }
         if (coming) {

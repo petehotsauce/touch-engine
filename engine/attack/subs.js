@@ -71,8 +71,8 @@ const MOVES = {
     // far middle, the first runner, bounces out round their toucher after the touch to check their defence, and subs
     // once the near link has his touch.
     { passes: { RL: { to: 'RM', when: 'now' } }, carry: { RM: gap('dRM', 'dRL', 0.35) }, half: 'RL', prep: { LM: 'shortBounce', RW: 'wide' } },
-    { passes: { RL: { to: 'LM', when: 'hold', hold: 0.6 }, LM: { to: 'LL', when: 'draw' } }, carry: { LM: gap('dLM', 'dLL', 0.6), LL: gap('dLW', 'dLL', 0.65) }, half: 'LM', prep: { LM: 'shortBounce', RM: 'bounceOut', RL: 'sweep', RW: 'wide', LW: 'wide', LL: 'checkWide' }, subOnTouch: true },
-    { subNow: ['RM'], passes: { LM: { to: 'RL', when: 'sweep' }, RL: { to: 'LW', when: 'shooter' } }, carry: { RL: gap('dLW', 'dLL', 0.5), LW: boxLane(4) }, half: 'LW', halfIf: { LW: 'RL' }, subOnPass: ['LM'], prep: { RW: 'wide', RL: 'sweep' }, subOnTouch: true },
+    { passes: { RL: { to: 'LM', when: 'hold', hold: 0.6 }, LM: { to: 'LL', when: 'draw' } }, carry: { LM: gap('dLM', 'dLL', 0.6), LL: gap('dLW', 'dLL', 0.65) }, half: 'LW', prep: { LM: 'shortBounce', RM: 'bounceOut', RL: 'sweepAnt', RW: 'wide', LW: 'heels', LL: 'checkWide' }, subOnTouch: true },
+    { subNow: ['RM'], passes: { LW: { to: 'RL', when: 'sweep' }, RL: { to: 'LM', when: 'shooter' } }, carry: { RL: gap('dLW', 'dLL', 0.5), LM: boxLane(6) }, half: 'LW', halfIf: { LM: 'RL' }, prep: { RW: 'wide', RL: 'sweep', LM: 'nextHalf' }, subOnTouch: true },
     { subOnTouch: true }] },
   'out-cascade-hands': { ball: 'RL', set: 'far', phases: [
     { passes: { RL: { to: 'RM', when: 'now' }, RM: { to: 'LM', when: 'hold', hold: 0.8 }, LM: { to: 'LL', when: 'now', skip: { to: 'LW', if: 'dLL', on: 'LL' } } }, carry: { LL: boxLane(7), LW: boxLane(4) }, half: 'LL', halfIf: { LL: 'LW' }, subOnPass: ['RL'], prep: { RW: 'middle' } },
@@ -171,7 +171,11 @@ function place(W, me, PH, NX, c) {
   if (feedTo === id && holder && !prep) { const tg = PH.carry && PH.carry[id] ? PH.carry[id](W, me) : [me.p[0], by - 10]; const ty = Math.max(by + 1.5, Math.min(me.p[1], by + 3)); return toward(me, clamp(tg[0] + (bx - tg[0]) * 0.3, 2, 48), W.ball.state === 'ground' ? by + 3 : ty, 4); }
   if (prep === 'backdoor' || prep === 'backdoor-mid') { // round the back of the ruck, towards our box (or the middle), deep
     const tx = prep === 'backdoor' ? Math.min(me.p[0], bx - 4) : 25; return toward(me, tx, by + 3.5, 4); }
-  if (prep === 'sweep' && W.ball.who !== id) {
+  // the sweeper who knows the next ruck is coming (the Long's 21): once the ball goes to the near link he goes to the
+  // half's inside, deep, beside where that touch will be, to take the pop straight away (C-RUCK-TEMPO-01)
+  if (prep === 'sweepAnt' && W.ball.who !== id) { const tgt = W.ball.state === 'air' ? W.ball.flight.to : holder && holder.id;
+    if (tgt === 'LL' && P.LL) { const q = ahead(P.LL); return toward(me, clamp(q[0] + 2, 3, 48), q[1] + 2.5, 6); } }
+  if ((prep === 'sweep' || prep === 'sweepAnt') && W.ball.who !== id) {
     // Round the back of the ruck in one fluid arc (C-ATT-SWEEP-01; Pete, 15 Dec 2026): he curves round a point about
     // 1.5 m behind the ball (never more than 3 m deep), never into the ruck, and keeps moving; while the ball is still down he eases so he comes
     // past the half as it is picked, then goes flat out through the catch point on our box side.
@@ -205,6 +209,11 @@ function place(W, me, PH, NX, c) {
   // comes, instead of drifting infield onto the man passing to him; then on at pace (the catch is the world's)
   if (prep === 'checkWide' && W.ball.who !== id) { const ln = Math.min(me.lane ?? 13, P.dLL.p[0] - 3), hold = holder && holder.id === 'LM' ? 2 : 3;
     return toward(me, clamp(Math.min(ln, (holder ? holder.p[0] : bx) - 5), 3, 48), Math.max(by, holder ? holder.p[1] : by) + hold, 3); }
+  // C-ATT-WINGHALF-01 (Pete, 15 Dec 2026): a team-mate running in the wing's channel: the wing is on his heels, just
+  // behind and outside him, ready to be half the moment he is touched; otherwise he holds his width level with the play
+  if (prep === 'heels') { const r = c && c.id !== id && W.A.includes(c.id) ? c : (W.ball.state === 'air' && P[W.ball.flight.to]) || null;
+    if (r && r.id !== id && Math.abs(r.p[0] - (me.lane ?? 5)) < (SO.channel_m ?? 9)) { const q = ahead(r, 0.3); return toward(me, clamp(q[0] - 1, 1.5, 48.5), q[1] + 1.5, 6); }
+    return toward(me, id[0] === 'L' ? 3 : 47, by + 1.5, 3); }
   if (prep === 'inside' && holder) return toward(me, holder.p[0] + 3, holder.p[1] + 2, 4);   // trailing on the carrier's inside (towards the middle)
   if (prep === 'wrap' && holder) return toward(me, holder.p[0] - 2.5, holder.p[1] + 1.5, 4);  // round the outside, towards our box
   if (prep === 'middle') return toward(me, 25, by + 3, 3);                                     // the offload option in the middle
