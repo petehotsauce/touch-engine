@@ -23,6 +23,21 @@ export function connectedPace(W, me, support, { drawing = false } = {}) {
 }
 const SPP = () => (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
 const LKW = () => (R['C-ATT-LINKWIDTH-01'] && R['C-ATT-LINKWIDTH-01'].settings) || {};
+/**
+ * The finish off the left 32 (Taxi 'auto'): at the third touch the attack reads both 32 channels. The short side: the
+ * hole behind the toucher to the next man out. The long side: the 32 channel between their right middle and right
+ * link, back across. It calls the side with more room (and men to use it), with a margin to the short side (it is
+ * nearer and quicker).
+ */
+function callFinish(W, m, inf, outMan, tch) {
+  const P = W.P, S = ST(), room = (a, b) => Math.abs(a.p[0] - b.p[0]) + Math.max(0, Math.min(a.p[1], b.p[1]) - m[1] + 5) * 0.3;
+  const shortRoom = tch ? room(tch, outMan) : 0, longRoom = room(P.dRM, P.dRL);
+  const far = q => (q.p[0] - m[0]) * inf > 3;
+  const nA = W.A.filter(a => far(P[a])).length, nD = W.D.filter(d => far(P[d])).length;
+  const call = longRoom + (nA - nD) * (S.finish_man_m ?? 2) > shortRoom + (S.finish_short_bias_m ?? 1.5) ? 'long' : 'short';
+  W.log('read', { who: 'LL', why: `calls the 32 ${call === 'long' ? 'Long back across' : 'Short'}: room short ${shortRoom.toFixed(1)} m, long ${longRoom.toFixed(1)} m, ${nA} v ${nD} on the far side` });
+  return call;
+}
 const SH = () => (R['C-ATT-SHOOTER-01'] && R['C-ATT-SHOOTER-01'].settings) || {};
 /**
  * C-ATT-SHOOTER-01 (Pete, 15 Dec 2026): read the shooters, not the retreaters. After a ruck the defenders who were up
@@ -300,7 +315,9 @@ export function taxi(W, me) {
     // The finish (Pete, 15 Dec 2026): ending on a 32 lets us go into any 32 move; picked beforehand. 'long': the 32 Long
     // back across: RL runs a hard short line at the ruck, then bounces out into the 32 channel on the other side (their
     // right middle and right link) as LL lifts it, and LL throws the long ball; LM and RW wide outside him for a 3 on 2.
-    if ((W.finish ?? 'short') === 'long') {
+    // 'auto' (Pete, 15 Dec 2026): the attack picks the finish from what it sees at the touch, and says which.
+    if ((W.finish ?? 'short') === 'auto' && !W._finishCall) W._finishCall = callFinish(W, m, inf, outMan, tch);
+    if ((W._finishCall || W.finish || 'short') === 'long') {
       const ch = () => [(P.dRM.p[0] + P.dRL.p[0]) / 2, Math.max(P.dRM.p[1], P.dRL.p[1]) + (S.long_front_m ?? 1)];
       const rl = P.RL, rlGo = rl.mem.longGo;
       if (id === 'LL' && (ground || (W.half === 'LL' && W.ball.who === 'LL' && me.mem.popped !== W.ruck.n))) {
