@@ -132,3 +132,9 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - New general dummy: a carrier facing a stressed defender within 6 m, with no read on, dummies half the time (once a possession). Over 160 drill runs: 8 dummies and 8 stress step-ins.
 - C-ATT-ENGAGE-01: the bounce target is sticky (kept while live, up to 1.5 s); the play's own line (arc) beats a bounce; the bounce is only logged when it's used. "Beats his man outside" now measures against the outermost unfixed defender in between, by 2 m (outside_m), with nobody else square on him.
 - Old-grade matches 37/100. Known: in the 32 Short vs Man on, the dumper is too flat for a legal pass when their link steps in (positioning since the running-line changes).
+
+## 2026-12-15 — 32 Short: dumper and wing depth; engage refinements
+- B-32-SHORT-01: after his split the dumper sits at least 3 m deeper than the runner (or the legal-pass depth plus 1 m), by easing off. The winger sets up 4 m deeper than the dumper (was 2 m).
+- passDepth: the receiver must cover his own run during the flight, so the faster of carrier and receiver sets the depth.
+- C-ATT-ENGAGE-01: a toucher still retreating offside is out of it. A defender with one of our men free beyond him doesn't count as square on the receiver (the overlap carries on: Pete, the dumper beats the link and scores or draws the winger).
+- Effect: 32 Short vs Man on 16/16 (was 6); vs Corner–shut 10. Old-grade matches 40/100 (was 37).

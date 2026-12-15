@@ -4,7 +4,7 @@ tier: block
 title: "32 Short"
 fit_ref: null
 scope: { phases: [midfield], roles: [attack], defences: [all] }
-settings: { fix_outside_m: 1.5, half_heels_m: 1.5, runner_side_m: 5, strike_depth_m: 5, catch_behind_m: -0.5, catch_inside_m: 0.5, flight_s: 0.25, heels_inside_m: 0.8, heels_behind_m: 2.5, wrap_side_m: 2.5, wrap_depth_m: 2.5, split_m: 6, split_outside_m: 2.5, hard_corner_ms: 3, hard_corner_m: 4, step_in_m: 5, step_in_speed_ms: 1.5, bit_in_m: 4, wrap_space_m: 3, hand_coded: false, dummy_m: 4, dummy_hesitate_s: 0.3, beat_mid_m: 1.8, away_ms: 3.5, outside_gap_m: 4, outside_depth_m: 1.5, far_link_depth_m: 4.5, far_wing_depth_m: 6, fix_gap_share: 0.5, fix_lateral_ms: 6 }
+settings: { wing_deeper_m: 4, dumper_depth_m: 3, fix_outside_m: 1.5, half_heels_m: 1.5, runner_side_m: 5, strike_depth_m: 5, catch_behind_m: -0.5, catch_inside_m: 0.5, flight_s: 0.25, heels_inside_m: 0.8, heels_behind_m: 2.5, wrap_side_m: 2.5, wrap_depth_m: 2.5, split_m: 6, split_outside_m: 2.5, hard_corner_ms: 3, hard_corner_m: 4, step_in_m: 5, step_in_speed_ms: 1.5, bit_in_m: 4, wrap_space_m: 3, hand_coded: false, dummy_m: 4, dummy_hesitate_s: 0.3, beat_mid_m: 1.8, away_ms: 3.5, outside_gap_m: 4, outside_depth_m: 1.5, far_link_depth_m: 4.5, far_wing_depth_m: 6, fix_gap_share: 0.5, fix_lateral_ms: 6 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026; Lions playbook 32 Short"
@@ -32,3 +32,6 @@ From a 32 (our middle dumps for our link): the middle (RM) accelerates into the 
 **The half's step and the dumper's split (Pete, 14 Dec 2026, man on):** the dumper splits on his forward diagonal, 1.5 m behind the runner (not deeper). The half takes one step forward (0.3 s at 4 m/s) before passing to the runner, so the runner takes it nearer the dumper's line; with quicker short passes (E-PASS-02) the runner's pass to the dumper reaches him at pace without going forward.
 
 **A diagonal running line (Pete, 15 Dec 2026):** the runner waits 5 m inside the ball and 5 m deep, then runs flat out on a straight diagonal through a catch point 0.5 m inside the ball, holding that line through the half's pick and after the catch, on towards the heels of their link, until he is level with their link; then he scans (C-ATT-SCAN-01). (Was 2.5 m inside, 3 m deep, catching 1.5 m inside the ball and running nearly straight.)
+
+## Dumper and wing depth (Pete, 15 Dec 2026)
+After his split, the dumper sits deep enough for a legal pass from the runner at pace: at least 3 m (dumper_depth_m), or the legal-pass depth plus 1 m. He gets there by easing off as the runner comes past. The winger sets up 7.5 m outside the dumper and 4 m deeper (wing_deeper_m), so the dumper's pass to him at full pace isn't forward.

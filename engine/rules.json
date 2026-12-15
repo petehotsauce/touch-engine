@@ -828,6 +828,8 @@
   "title": "32 Short",
   "status": "in-new-engine",
   "settings": {
+   "wing_deeper_m": 4,
+   "dumper_depth_m": 3,
    "fix_outside_m": 1.5,
    "half_heels_m": 1.5,
    "runner_side_m": 5,

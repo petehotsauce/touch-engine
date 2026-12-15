@@ -189,7 +189,8 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // C-ATT-ENGAGE-01 (Pete, 15 Dec 2026): every defender the ball would pass across must be engaged first:
     // committed to an attacker within engage_m, beaten, on the ground or offside. A skip pass over an unengaged
     // defender goes only to an open man (no unengaged defender square on him).
-    const outOfIt = d => !threat(W, d) || d.down != null || d.ddive || beatenSet.has(d.id);
+    // Out of it: no threat, on the ground, diving, beaten, or the toucher still retreating (back in once onside, Pete).
+    const outOfIt = d => !threat(W, d) || d.down != null || d.ddive || beatenSet.has(d.id) || (W.ruck && W.ruck.toucher === d.id && !d.onside);
     const engaged = d => outOfIt(d) || (gone.has(d.id) && trig(gone.get(d.id)) && len(d.p[0] - me.p[0], d.p[1] - me.p[1]) <= (EG.engage_m ?? 5));
     const blockedList = []; let recvPace = 6, curRoom = 0;
     const engagedPast = f => {
@@ -212,7 +213,10 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       // outside him, and no other unengaged defender outside is square on him (within mark_m across).
       const pdir = Math.sign(f.p1[0] - me.p[0]) || 1;
       const hisMan = unfixed.sort((x, y) => pdir * (y.p[0] - x.p[0]))[0];
-      const squareOut = W.D.map(id => W.P[id]).some(d => d !== hisMan && !engaged(d) && d.p[1] < f.p1[1] && pdir * (d.p[0] - hisMan.p[0]) > 0 && Math.abs(d.p[0] - f.p1[0]) < (EG.mark_m ?? 4.5));
+      // A defender outside who has one of our men free beyond him is drawn by the receiver: the overlap carries on
+      // (Pete: the dumper beats the link, then scores or draws the winger), so he doesn't count as square on him.
+      const freeBeyond = d => W.A.some(id => { const a = W.P[id]; return a !== me && pdir * (a.p[0] - d.p[0]) > 1 && pdir * (a.p[0] - f.p1[0]) > 2 && Math.abs(a.p[0] - f.p1[0]) < 14; });
+      const squareOut = W.D.map(id => W.P[id]).some(d => d !== hisMan && !engaged(d) && d.p[1] < f.p1[1] && pdir * (d.p[0] - hisMan.p[0]) > 0 && Math.abs(d.p[0] - f.p1[0]) < (EG.mark_m ?? 4.5) && !freeBeyond(d));
       if (pdir * (f.p1[0] - hisMan.p[0]) > (EG.outside_m ?? 2) && !squareOut) return true;
       blockedList.push({ by: unfixed.sort((x, y) => Math.abs(x.p[0] - me.p[0]) - Math.abs(y.p[0] - me.p[0]))[0], room: curRoom });
       return false;
@@ -329,11 +333,14 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
  * when the ball arrives ([dx, dy]); default his own relative position then, at least `depth` behind.
  */
 /** How deep a man dx across from carrier c must be to take a pass that isn't forward (L-FORWARD-01). */
-export function passDepth(c, dx) {
+export function passDepth(c, dx, r = null) {
   const SP = (R['C-ATT-SUPPORT-01'] && R['C-ATT-SUPPORT-01'].settings) || {};
   const pd = Math.abs(dx), pt = passType(pd), flight = pt.rel + pd / pt.v;
   const tol = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings && R['L-FORWARD-01'].settings.fwd_tol_m) ?? 0.5;
-  return Math.max(0, Math.max(0, -c.v[1]) * flight * (SP.flight_depth_k ?? 1) - tol);
+  // The ball lands where the receiver will be: he must be deep enough to cover his own run during the flight. A
+  // receiver running faster than the carrier (the carrier slowing to square someone up) needs more depth.
+  const v = Math.max(0, -c.v[1], r ? -r.v[1] : 0);
+  return Math.max(0, v * flight * (SP.flight_depth_k ?? 1) - tol);
 }
 
 export function support(W, me, c, slot) {
@@ -349,7 +356,7 @@ export function support(W, me, c, slot) {
   // Deep enough to take a pass that isn't forward (L-FORWARD-01, 14 Dec 2026): while the ball is in the air the
   // carrier and he both keep running, so he sits at least as deep as the carrier runs during the pass's flight
   // to him; the wider he is, the longer the flight, the deeper he sits.
-  const needDepth = passDepth(c, off[0]);
+  const needDepth = passDepth(c, off[0], me);
   // The carrier's angle; the slot turns with him across, but always stays behind him (never offside for a pass).
   // Never past the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
   const tx = Math.max(SP.touch_m ?? 1.5, Math.min(50 - (SP.touch_m ?? 1.5), c.p[0] + off[0])), ty = Math.max(c.p[1] + (SP.depth_min_m ?? 1), c.p[1] + off[1], c.p[1] + needDepth);
