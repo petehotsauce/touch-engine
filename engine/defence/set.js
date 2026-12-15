@@ -10,6 +10,7 @@ const RT = (R['C-DEF-RETIRE-01'] && R['C-DEF-RETIRE-01'].settings) || {};
 const MA = (R['C-DEF-MIDALERT-01'] && R['C-DEF-MIDALERT-01'].settings) || {};
 const LB = (R['C-DEF-LINKBITE-01'] && R['C-DEF-LINKBITE-01'].settings) || {};
 const OS = (R['C-DEF-OUTSIDE-01'] && R['C-DEF-OUTSIDE-01'].settings) || {};
+const CT = (R['C-DEF-CATCH-01'] && R['C-DEF-CATCH-01'].settings) || {};
 const ZN = (R['C-DEF-ZONE-01'] && R['C-DEF-ZONE-01'].settings) || {};
 
 export const SET = {
@@ -204,6 +205,17 @@ export function setDefence(opt = {}) {
       if (mine && len(f.p1[0] - me.p[0], f.p1[1] - me.p[1]) < (MA.range_m ?? 8) && f.p1[1] > me.p[1] && Math.abs(f.p1[0] - 25) < (MA.middle_m ?? 12)) {
         if (!me.mem.alert) { me.mem.alert = true; W.log('alert', { who: me.id, on: r.id }); }
         return to(f.p1[0], Math.min(f.p1[1] - PHY.reach, me.p[1] + 3));
+      }
+    }
+    // C-DEF-CATCH-01 (Pete, 15 Dec 2026, the Standard v hold: their link tracked back while our link ran straight at him):
+    // the pass is going to the man running at me and I'm the nearest defender in front of the catch: I step up to meet
+    // it and make the touch as he catches, rather than backing off.
+    if (CT.on !== false && W.ball.state === 'air' && W.A.includes(W.ball.flight.to) && W.t - W.ball.flight.t0 >= PHY.react) {
+      const f = W.ball.flight, q = f.p1, dq = len(q[0] - me.p[0], q[1] - me.p[1]);
+      const nearest = W.D.map(id => W.P[id]).filter(d => d.onside && d.down == null).sort((a, b) => len(q[0] - a.p[0], q[1] - a.p[1]) - len(q[0] - b.p[0], q[1] - b.p[1]))[0];
+      if (nearest === me && q[1] > me.p[1] && dq < (CT.range_m ?? 7) && Math.abs(q[0] - me.p[0]) < (CT.channel_m ?? 3.5)) {
+        if (!me.mem.catchStep) { me.mem.catchStep = true; W.log('read', { who: me.id, why: `the pass is to ${f.to}, running at him: he steps up to meet the catch` }); }
+        return to(q[0], Math.min(q[1] - PHY.reach * 0.8, me.p[1] + (CT.up_m ?? 3)));
       }
     }
     const c = W.carrier();

@@ -29,7 +29,7 @@ const boxLane = (x = 6) => (W, me) => [x, me.p[1] - 10];        // up the touchl
 const toMiddle = (W, me) => [25, me.p[1] - 10];
 const toBox = (W, me) => [1.5, me.p[1] - 7];                     // a punching line straight at our box (about 45 degrees)
 // straightening at a defender to fix him: square up the pitch, drifting only a little towards his inside shoulder
-const straight = (a, side = 1) => (W, me) => [Math.max(D(W, a).p[0] + side, me.p[0] - 1.2), me.p[1] - 8];
+const straight = (a, side = 1) => (W, me) => [Math.max(D(W, a).p[0] + side, me.p[0] - 4.5), me.p[1] - 8]; // at his inside shoulder, no flatter than about 30 degrees
 const MOVES = {
   'out-standard': { ball: 'RL', set: 'far', phases: [
     { passes: { RL: { to: 'RM', when: 'now' }, RM: { to: 'LM', when: 'draw', draw: 'dRM' } }, carry: { LM: gap('dLM', 'dRM', 0.4), RM: gap('dRM', 'dRL') }, half: 'RM',

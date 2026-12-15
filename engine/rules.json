@@ -388,6 +388,16 @@
    "blade_deg": 45
   }
  },
+ "C-DEF-CATCH-01": {
+  "tier": "coaching",
+  "title": "Meet the catch: step in on the man running at you",
+  "status": "in-new-engine",
+  "settings": {
+   "range_m": 7,
+   "channel_m": 3.5,
+   "up_m": 3
+  }
+ },
  "C-DEF-CORNER-01": {
   "tier": "coaching",
   "title": "The toucher pulls a corner",
