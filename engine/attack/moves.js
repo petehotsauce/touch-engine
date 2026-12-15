@@ -12,6 +12,8 @@ const SF = () => (R['B-FUBAR-01'] && R['B-FUBAR-01'].settings) || {};
 const ST = () => (R['B-TAXI-01'] && R['B-TAXI-01'].settings) || {};
 const to = (me, x, y, cap = PHY.vmax, k = 2) => ({ vx: clamp((x - me.p[0]) * k, -cap, cap), vy: clamp((y - me.p[1]) * k, -cap, cap) });
 const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * sp, vy: dy / d * sp }; };
+/** Time to cover d metres from speed v0 (E-PHYS-01). */
+function runTime(d, v0 = 0) { let t = 0, x = 0, v = v0; while (x < d && t < 10) { v = Math.min(PHY.vmax, v + PHY.a0 * (1 - v / PHY.vmax) * 0.02); x += v * 0.02; t += 0.02; } return t; }
 const gap = (a, b) => [(a.p[0] + b.p[0]) / 2, Math.min(a.p[1], b.p[1])];
 const carrierOf = W => { const c = W.carrier() || (W.ball.state === 'air' && W.P[W.ball.flight.to]) || null; return c && !W.D.includes(c.id) ? c : null; };
 const inAir = (W, id) => W.ball.state === 'air' && W.ball.flight.to === id;
@@ -34,8 +36,8 @@ export function wrapDeep(me, car, side, S = ST()) {
 }
 export function ruckHalf(W, me, runner, S = ST()) {
   if (W.ball.state === 'ground') return quickPick(W, me);
-  if (me.mem.pickT == null) me.mem.pickT = W.t;
-  const r = W.P[runner], on = len(r.p[0] - me.p[0], r.p[1] - me.p[1]) < (S.pop_range_m ?? 4.5) && -r.v[1] > (S.pop_runner_ms ?? 3);
+  if (me.mem.pickN !== W.ruck.n) { me.mem.pickN = W.ruck.n; me.mem.pickT = W.t; me.mem.gaveUp = false; } // per ruck: a man can be half more than once in a move
+  const r = W.P[runner], on = len(r.p[0] - me.p[0], r.p[1] - me.p[1]) < (S.pop_range_m ?? 4.5) && len(r.v[0], r.v[1]) > (S.pop_runner_ms ?? 3); // on the move, any direction (the quick release can go across)
   if (on || W.t - me.mem.pickT >= (S.pop_wait_s ?? 0.4)) {
     const w = quickPop(W, me, runner);
     // Never run it as the half (a touch on him is a turnover): if the runner's ball isn't legal in time, give it to anyone behind.
@@ -128,47 +130,84 @@ export function taxi(W, me) {
   if (W.touches === 0) {
     if (id === 'LM' && W.ball.who === 'LM') { const [gx, gy] = ch(); return runAt(me, gx, gy - 1, S.carry_ms ?? 6); } // hard at the gap
     if (id === 'RM') return quickHalf(W, me, P.LM, 1);
-    if (id === 'RL') { const lm = P.LM, w = to(me, lm.p[0] - (S.wait_side_m ?? 3), lm.p[1] + (S.wait_depth_m ?? 4), PHY.vmax, 3); return { vx: w.vx, vy: clamp(lm.v[1] + (lm.p[1] + (S.wait_depth_m ?? 4) - me.p[1]) * 2, -PHY.vmax, 3) }; } // follows LM up, at his pace, ready to strike
+    if (id === 'RL') { const lm = P.LM, w = to(me, lm.p[0] - (S.runner_side_m ?? 6), lm.p[1] + (S.strike_depth_m ?? 4.5), PHY.vmax, 3); return { vx: w.vx, vy: clamp(lm.v[1] + (lm.p[1] + (S.strike_depth_m ?? 4.5) - me.p[1]) * 2, -PHY.vmax, 3) }; } // follows LM up, at his pace, ready to strike
     return to(me, me.lane ?? me.p[0], P.LM.p[1] + 3, 6, 1);
   }
   if (!W.ruck) return { vx: 0, vy: 0 };
   const m = W.ruck.mark, ground = W.ball.state === 'ground', bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
-  // The two 32 Shorts: who is half, who strikes.
-  const leg = W.touches === 1 ? { half: 'RM', runner: 'RL', dumper: 'LM' } : W.touches === 2 ? { half: 'LM', runner: 'RM', dumper: 'RL' } : null;
-  if (leg) {
-    if (!W.ruck.half) W.ruck.half = leg.half;
-    if (id === leg.half && (ground || (W.half === id && W.ball.who === id && !me.mem.popped))) { const w = ruckHalf(W, me, leg.runner); if (w.pass) me.mem.popped = true; return w; }
-    if (ground && id === leg.dumper && W.t < W.ruck.rollAt) return dumperClear(W, me);
-    // The striker: from depth, timed onto the pop, at the same gap (the 32 Short line).
-    if (id === leg.runner && W.ball.who !== id && !inAir(W, id) && !(car && car.id !== leg.half)) {
-      const [gx, gy] = ch();
-      // The first runner from his set spot; the second from where his deep wrap left him (no dropping back).
-      const wait = W.touches === 2 ? [clamp(me.p[0], bx - 1, bx + (S.wait2_side_m ?? 3)), Math.max(me.p[1], by + (S.wait2_depth_m ?? 2.5))] : [bx - (S.wait_side_m ?? 3), by + (S.wait_depth_m ?? 4)];
-      return strikeAt(W, me, wait, [bx + 0.5, by + 0.5], [gx, gy - 1]);
-    }
-    if (car && car.id === leg.runner) {
-      // First 32 Short: RL runs it hard and takes the touch in the gap. Second: RM runs it hard, then offloads to the wrapper.
-      if (id === leg.runner) {
-        if (W.touches === 2) {
-          const lm = P.LM, round = lm.p[1] >= me.p[1] + 0.3 && lm.p[0] < me.p[0] - 0.5 && len(lm.p[0] - me.p[0], lm.p[1] - me.p[1]) < 5;
-          if (me.mem.runT == null) me.mem.runT = W.t;
-          if (round && W.t - me.mem.runT >= (S.offload_after_s ?? 0.4)) { if (!me.mem.off) { me.mem.off = true; W.log('read', { who: id, why: 'Taxi: offload to the wrapper, back the other way' }); } return { vx: me.v[0], vy: me.v[1], pass: 'LM' }; }
-        }
-        return strikeLine();
+  // First ruck (Pete, 15 Dec 2026): the 32 Short ruck. RM, on LM's heels, is half; RL strikes from depth on the
+  // diagonal into the same gap, timed to arrive as RM lifts it; RM holds it on the move till he is almost level, pops,
+  // and wraps deep. LM, the dumper, follows RL up behind and to his left: the quick-release man for the second ruck.
+  if (W.touches === 1) {
+    if (!W.ruck.half) W.ruck.half = 'RM';
+    if (ground && id === 'RM') return to(me, bx, by + 0.3, PHY.vmax, 4);
+    if (ground && id === 'LM' && W.t < W.ruck.rollAt) return dumperClear(W, me);
+    if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'RM')) {
+      // The 32 Short strike (B-32-SHORT-01): wide and deep, then flat out on a straight diagonal through the catch point
+      // just inside the ball, timed to arrive almost level with the half just after he lifts it, for the pop.
+      if (me.mem.strikeN !== W.ruck.n) { me.mem.strikeN = W.ruck.n; me.mem.struck = false; }
+      if (!me.mem.struck && W.ball.pos) {
+        const h = P.RM, catchY = W.ball.pos[1] - 0.5, cx = W.ball.pos[0] - (S.catch_inside_m ?? 1);
+        const tPick = Math.max(W.ruck.rollAt, W.t + len(h.p[0] - W.ball.pos[0], h.p[1] - W.ball.pos[1]) / 6) + (S.half_step_s ?? 0.3);
+        const go = tPick - (S.half_step_s ?? 0.3) + (S.pop_lead_s ?? 0.25) - W.t <= runTime(len(cx - me.p[0], catchY - me.p[1]), len(me.v[0], me.v[1]));
+        if (!go) return to(me, W.ball.pos[0] - (S.runner_side_m ?? 6), W.ball.pos[1] + (S.strike_depth_m ?? 4.5), PHY.vmax, 2);
+        me.mem.struck = true; me.mem.strikeAt = [cx, catchY];
       }
-      // The half wraps: first time round the outside; second time round the back to his inside, to go back the other way.
-      if (id === leg.half) return W.touches === 2 ? support(W, me, car, [-(S.wrap2_side_m ?? 2.5), S.wrap2_depth_m ?? 1.5]) : wrapDeep(me, car, 1); // first wrap: deep, so he is the next runner on the move
-      // The dumper gets ready to be the next half: up behind the runner.
-      if (id === leg.dumper) return { vx: clamp(car.v[0] + (car.p[0] - 0.5 - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (car.p[1] + (S.next_half_depth_m ?? 2) - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; // keeps up with him, at his pace
+      if (me.mem.strikeAt) { const [tx, ty] = me.mem.strikeAt, dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1; return d > 1 ? { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax } : { vx: me.v[0], vy: me.v[1] }; }
+    }
+    if (W.half === 'RM' && id === 'RM' && W.ball.who === 'RM' && me.mem.popped !== W.ruck.n) {
+      const r = P.RL, near = r.p[1] - me.p[1] <= 1.5 && Math.abs(r.p[0] - me.p[0]) <= 3.5 && r.p[1] >= me.p[1] - 0.3;
+      if (me.mem.stepN !== W.ruck.n) { me.mem.stepN = W.ruck.n; me.mem.stepT = W.t; }
+      if (!near && W.t - me.mem.stepT < 1.2) return { vx: 0, vy: -0.5, face: -Math.PI / 2 };
+      me.mem.popped = W.ruck.n; return { vx: 0, vy: -0.5, pass: 'RL' };
+    }
+    if (car && car.id === 'RL') {
+      if (id === 'RL') return strikeLine(); // takes the touch in the gap
+      if (id === 'RM') { const tx = car.p[0] + (S.next_half_side_m ?? 0.8), ty = car.p[1] + (S.next_half_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; } // after the pop he follows on RL's heels, not round the outside: he is the next half (the quick release goes back left)
+      if (id === 'LM') { const tx = car.p[0] - (S.qr_side_m ?? 3), ty = car.p[1] + (S.qr_depth_m ?? 2.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; }
+      if (id === 'LL') return to(me, me.lane ?? me.p[0], car.p[1] + (S.ll_depth_m ?? 4), PHY.vmax, 2); // holds his width, deep: the left 32 is coming
       return to(me, me.lane ?? me.p[0], car.p[1] + 3, 6, 1);
     }
   }
-  // After the offload: LM back the other way, into the left 32 channel (between their left middle and left link).
-  if (car && car.id === 'LM') {
-    const g = gap(P.dLM, P.dLL);
-    if (id === 'LM') return readAndPlay(W, me, { options: ['LL', 'LW', 'RM'], prefer: () => [g[0], g[1] - 2.5], attackFirst: true });
-    if (id === 'RM') return support(W, me, car, [2.5, 1.5]); // the inside ball back
-    return outsideDeep(W, me, car, -1);
+  // Second ruck (Pete): the closest man, RM off his wrap, is half and releases it quick, back left to LM, to set up a 32
+  // on the left. The set-up exceptions apply (passes that set up the move: back, long, over an unengaged man).
+  if (W.touches === 2) {
+    if (!W.ruck.half) W.ruck.half = 'RM';
+    if (id === 'RM' && (ground || (W.half === 'RM' && W.ball.who === 'RM' && me.mem.popped !== W.ruck.n))) { const w = ruckHalf(W, me, 'LM'); if (w.pass) me.mem.popped = W.ruck.n; return w; }
+    if (ground && id === 'RL' && W.t < W.ruck.rollAt) return dumperClear(W, me);
+    if (id === 'LM' && W.ball.who !== 'LM' && !inAir(W, 'LM') && !(car && car.id !== 'RM')) {
+      // Away left on the pop, flat (behind the ball), towards the left 32 channel.
+      const g = gap(P.dLM, P.dLL);
+      if (ground) return to(me, bx - (S.qr_side_m ?? 3), by + (S.qr_hold_m ?? 1.2), PHY.vmax, 4);
+      return runAt(me, Math.min(me.p[0] - 2, g[0] + 2), by + 0.6, PHY.vmax);
+    }
+    if (id === 'LL' && !(car && car.id === 'LL') && !inAir(W, 'LL')) return to(me, me.lane ?? me.p[0], (car ? car.p[1] : by) + (S.ll_depth_m ?? 4), PHY.vmax, 2); // wide and deep: the loop option
+    // LM with it: into the left 32 channel. Their link shoots at him: the wrapper, round the outside. Their link holds: the
+    // long ball looped over the top to LL, who waits for their link to chase out and feeds it back infield to the middle.
+    if (car && car.id === 'LM') {
+      const g = gap(P.dLM, P.dLL), dLL = P.dLL;
+      if (id === 'LM') {
+        const shoots = dLL.v[1] > (S.shoot_ms ?? 2) && len(dLL.p[0] - me.p[0], dLL.p[1] - me.p[1]) < (S.shoot_seen_m ?? 7);
+        const holds = !shoots && len(dLL.p[0] - me.p[0], dLL.p[1] - me.p[1]) < (S.loop_seen_m ?? 9) && P.LL.p[1] >= me.p[1] + 0.5;
+        if (holds && !me.mem.looped && (S.loop ?? true)) { me.mem.looped = true; W.log('read', { who: id, why: 'their link holds: the long ball over the top to LL' }); return { vx: me.v[0], vy: me.v[1], pass: 'LL' }; }
+        return readAndPlay(W, me, { options: ['RM', 'LL'], optionsBy: { [dLL.id]: ['RM'] }, prefer: () => [g[0], g[1] - 1], attackFirst: true, platform: true });
+      }
+      // The wrapper: a wide arc, even slightly backwards, to get round their link shooting.
+      if (id === 'RM') { const tx = car.p[0] - (S.wrap_wide_m ?? 4.5), ty = car.p[1] + (S.wrap_back_m ?? 2.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(Math.min(0, car.v[1]) + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; }
+      return outsideDeep(W, me, car, -1);
+    }
+    if (car && car.id === 'LL') {
+      // LL waits for their link to chase out at him, then feeds it back infield to the middle in the channel.
+      if (id === 'LL') {
+        const dLL = P.dLL, chase = dLL.v[0] < -(S.chase_ms ?? 2) || len(dLL.p[0] - me.p[0], dLL.p[1] - me.p[1]) < (S.chase_close_m ?? 4);
+        const mid = ['LM', 'RM'].map(q => P[q]).filter(a => a.p[1] >= me.p[1] - 0.3).sort((a, b) => b.p[0] - a.p[0])[0];
+        if (me.mem.heldT == null) me.mem.heldT = W.t;
+        if (mid && (chase || W.t - me.mem.heldT > (S.ll_hold_s ?? 1.2))) { if (!me.mem.fed) { me.mem.fed = true; W.log('read', { who: id, why: `their link chases out: back infield to ${mid.id}` }); } return { vx: me.v[0], vy: me.v[1], pass: mid.id }; }
+        return { vx: 0, vy: -(S.ll_jog_ms ?? 2.5) }; // jogs, holding it, drawing their link out
+      }
+      if (id === 'LM' || id === 'RM') { const g = gap(P.dLM, P.dLL); return to(me, g[0] + (id === 'LM' ? 0 : 3), car.p[1] + 1.5, PHY.vmax, 3); } // into the channel, behind LL's ball
+      return support(W, me, car);
+    }
   }
   if (car && car.id === id) return readAndPlay(W, me, { options: W.A.filter(x => x !== id) });
   if (car) return support(W, me, car);
