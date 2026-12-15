@@ -8,6 +8,7 @@ import { leadPass, flightPos, INTERCEPT } from './ball.js';
 
 const RETIRE = R['L-ONSIDE-01'].settings.retire_m;   // L-ONSIDE-01
 const RUCK = R['C-DUMP-01'].settings;                 // C-DUMP-01
+const TEMPO = (R['C-RUCK-TEMPO-01'] && R['C-RUCK-TEMPO-01'].settings) || {}; // C-RUCK-TEMPO-01
 const TOUCHES = R['L-SIX-01'].settings.touches;       // L-SIX-01
 const RESET = (R['C-GEN-RESET-01'] && R['C-GEN-RESET-01'].settings) || {}; // C-GEN-RESET-01
 const DIVE = R['E-DIVE-01'].settings;                 // E-DIVE-01
@@ -253,13 +254,21 @@ function touch(W, c, d) {
   const square = contest === 'shot' || (contest === 'even' && Math.abs(dx) < RUCK.square_m * (dom ? 2 : 1) && d.p[1] < c.p[1]);
   if (dom) d.v = [0, 0];
   const sd = Math.sign(dx) || 1;
-  const mark = [c.p[0], c.p[1]];
+  const mark = [clamp(c.p[0], 1, 49), c.p[1]]; // the ball is played in the field of play (a touch right on the sideline is marked a metre in)
   if (!square) { mark[1] -= RUCK.won_forward_m; mark[0] = clamp(mark[0] + sd * RUCK.won_side_m, 1, 49); }
   W.onY = Math.max(mark[1] - RETIRE, 0);
   for (const id of W.D) { const q = W.P[id]; if (q.p[1] > W.onY + 0.25) q.onside = false; }
   for (const id of W.D) W.P[id].mem = {}; // a new phase: fresh reads
   W.ruck = { n: W.touches, mark, toucher: d ? d.id : null, dumper: c.id, won: !square, rollAt: W.t + (RUCK.roll_s ?? 0.35) + (square ? RUCK.lost_delay_s : 0), half: null };
   W.ball = { state: 'ground', who: null, flight: null, pos: [mark[0], mark[1] + 0.5] };
+  // C-RUCK-TEMPO-01 (Pete, 15 Dec 2026): one movement at the ruck. The dumper brakes hard on the touch and goes down
+  // within overrun_m, never running on and walking back. The exception: a runner going hard to beat his man, touched
+  // from the side or behind, carries on with his momentum. Not in the box moves, where nobody takes that 50/50.
+  if (TEMPO.on !== false) {
+    const sp = len(c.v[0], c.v[1]), beating = sp >= (TEMPO.beat_ms ?? 5) && d && front < (TEMPO.beat_front ?? 0.5) && !W.boxMove;
+    const vmaxDump = Math.sqrt(2 * PHY.a0 * (TEMPO.overrun_m ?? 1));
+    if (!beating && sp > vmaxDump) { c.v = [c.v[0] * vmaxDump / sp, c.v[1] * vmaxDump / sp]; }
+  }
   // C-GEN-RESET-01 (Pete, 15 Dec 2026): a failed attempt to score (a touch within zone_m of the line) resets both sides:
   // bringing the ball back takes a while, the defence gets set, and the attack is in no rush. Not when the touch is a
   // pre-called phase (the 32's second phase, a scripted move) or there is an obvious vulnerability (a defender, other

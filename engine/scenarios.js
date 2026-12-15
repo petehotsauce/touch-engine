@@ -77,6 +77,7 @@ export const subSet = (seed = 1, { system = 'wave', play = 'out-standard', then 
       return ids.map(id => ({ id: 'd' + id, team: 'D', p: pos['d' + id], brain: SYSTEMS[system].make() })); })(),
   ] });
   for (const id of ids) if (W.P[id].p[0] < 0) W.P[id].mem.entering = true; // coming on from the box
+  W.boxMove = true; // C-RUCK-TEMPO-01: no 50/50s in the box moves
   if (boxIn) { // touch 4 onwards: the ball is down beside our box, LW at half, waiting for the fresh men
     W.touches = 3; const lw = W.P.LW, mk = [lw.p[0] + 1.4, lw.p[1] - 0.9];
     W.ball = { state: 'ground', who: null, flight: null, pos: mk }; W.ruck = { n: 3, mark: mk, toucher: null, dumper: null, rollAt: 0, half: 'LW', won: true };

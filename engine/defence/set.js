@@ -11,6 +11,7 @@ const MA = (R['C-DEF-MIDALERT-01'] && R['C-DEF-MIDALERT-01'].settings) || {};
 const LB = (R['C-DEF-LINKBITE-01'] && R['C-DEF-LINKBITE-01'].settings) || {};
 const OS = (R['C-DEF-OUTSIDE-01'] && R['C-DEF-OUTSIDE-01'].settings) || {};
 const CT = (R['C-DEF-CATCH-01'] && R['C-DEF-CATCH-01'].settings) || {};
+const WD = (R['C-DEF-WIDTH-01'] && R['C-DEF-WIDTH-01'].settings) || {};
 const ZN = (R['C-DEF-ZONE-01'] && R['C-DEF-ZONE-01'].settings) || {};
 
 export const SET = {
@@ -43,11 +44,23 @@ export const SET = {
 export const ballPos = W => W.ball.state === 'hold' ? W.P[W.ball.who].p : W.ball.state === 'ground' ? W.ball.pos : W.ball.flight.p1;
 
 /** Marking: defenders and attackers in order across the pitch, one to one (C-DEF-MARK-01). */
+/**
+ * C-DEF-WIDTH-01 (Pete, 15 Dec 2026, the wave v the sub box Long: five defenders in a third of the pitch, following men
+ * who were subbing off): an attacker running off to his box, not yet on the field, or just on by the touchline is in
+ * nobody's channel; the defence marks and spaces itself on the attackers in play, so it keeps its width.
+ */
+export function inPlay(W, a) {
+  if (WD.on === false) return true;
+  const m = a.mem || {};
+  if (m.subOff || m.entering) return false;
+  return !(m.subOnAt != null && W.t - m.subOnAt < (WD.fresh_s ?? 1.5) && Math.min(a.p[0], 50 - a.p[0]) < (WD.edge_m ?? 4));
+}
 export function marks(W) {
-  const key = (W.ruck ? W.ruck.n : 0) + ':' + W.D.length;
+  const live = W.A.filter(id => inPlay(W, W.P[id]));
+  const key = (W.ruck ? W.ruck.n : 0) + ':' + W.D.length + ':' + live.join(',');
   if (W._marks && W._marks.key === key) return W._marks.m;
   const ds = W.D.map(id => W.P[id]).sort((a, b) => a.p[0] - b.p[0]);
-  const as = W.A.map(id => W.P[id]).sort((a, b) => a.p[0] - b.p[0]);
+  const as = (live.length ? live : W.A).map(id => W.P[id]).sort((a, b) => a.p[0] - b.p[0]);
   const m = {};
   ds.forEach((d, i) => { const a = as[Math.round(i * (as.length - 1) / Math.max(1, ds.length - 1))]; if (a) m[d.id] = a.id; });
   W._marks = { key, m };
@@ -93,7 +106,7 @@ export function zone(W, me, x) {
   let d = Math.max(sd * (x - bx), lo);
   // the max gap: the next man out is too far away with an attacker between us: I close it
   const outer = mine.filter(q => dist(q) > myD).sort((a, b) => dist(a) - dist(b))[0], mx = ZN.max_gap_m ?? 10;
-  if (outer && dist(outer) - d > mx && W.A.some(a => { const da = sd * (W.P[a].p[0] - bx); return da > d && da < dist(outer); })) d = Math.max(d, dist(outer) - mx);
+  if (outer && dist(outer) - d > mx && W.A.some(a => { if (!inPlay(W, W.P[a])) return false; const da = sd * (W.P[a].p[0] - bx); return da > d && da < dist(outer); })) d = Math.max(d, dist(outer) - mx);
   return outsideHold(W, me, clamp(bx + sd * d, 1.5, 48.5), live);
 }
 /**
@@ -104,7 +117,7 @@ export function zone(W, me, x) {
 function outsideHold(W, me, x, live) {
   if (OS.on === false) return x;
   const out = me.p[0] < 25 ? -1 : 1, rng = OS.range_m ?? 15;
-  const atk = W.A.map(id => W.P[id]).filter(a => !a.off && !(a.mem && a.mem.subOff) && out * (a.p[0] - me.p[0]) > (OS.outside_m ?? 0.5) && Math.abs(a.p[0] - me.p[0]) < rng && a.p[1] > me.p[1] - (OS.past_m ?? 2)).length;
+  const atk = W.A.map(id => W.P[id]).filter(a => !a.off && inPlay(W, a) && out * (a.p[0] - me.p[0]) > (OS.outside_m ?? 0.5) && Math.abs(a.p[0] - me.p[0]) < rng && a.p[1] > me.p[1] - (OS.past_m ?? 2)).length;
   const def = live.filter(d => d !== me && d.onside && d.down == null && out * (d.p[0] - me.p[0]) > 0).length;
   if (atk <= def) return x;
   if (out * (x - me.p[0]) < 0 && !me.mem.outHold) { me.mem.outHold = W.t; W.log('read', { who: me.id, why: `${atk} attackers outside him, ${def} team-mates: he holds, no step infield` }); }

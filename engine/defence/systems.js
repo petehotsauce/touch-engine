@@ -2,7 +2,7 @@
 // Line systems from Touch Screen; the wave and the piston from the Lions playbook.
 // The rule for each is in defences/<id>.md.
 import R from '../rules.json' with { type: 'json' };
-import { setDefence, ballPos, roles, marks, zone, linkBiter } from './set.js';
+import { setDefence, ballPos, roles, marks, zone, linkBiter, inPlay } from './set.js';
 import { len, clamp, PHY, inFront } from '../physics.js';
 
 const S = id => (R[id] ? R[id].settings : {});
@@ -100,6 +100,7 @@ function toLine(P, mid) {
   };
 }
 const EX = () => S('C-DEF-PISTON-EXPOSED-01');
+const WDS = () => S('C-DEF-WIDTH-01');
 function exposedSideOn(W, me, to, face) {
   const X = EX(); if (X.on === false || !me.onside) return null;
   const f = W.ball.state === 'air' ? W.ball.flight : null, c = f ? W.P[f.to] : W.ball.who && W.P[W.ball.who];
@@ -110,7 +111,7 @@ function exposedSideOn(W, me, to, face) {
   const near = X.near_m ?? 9, ahead = me.p[1] - W.onY;
   if (!me.mem.sideOn && ahead < (X.up_m ?? 1.5)) return null;                       // he has come up
   const up = W.D.map(id => W.P[id]).filter(d => d.onside && d.down == null && d.p[1] - W.onY >= (X.up_m ?? 1.5) && len(d.p[0] - c.p[0], d.p[1] - c.p[1]) < near);
-  const atk = W.A.map(id => W.P[id]).filter(a => !a.off && !a.mem.subOff && a.p[1] >= c.p[1] - 2 && len(a.p[0] - c.p[0], a.p[1] - c.p[1]) < (X.atk_m ?? 8));
+  const atk = W.A.map(id => W.P[id]).filter(a => !a.off && inPlay(W, a) && a.p[1] >= c.p[1] - 2 && len(a.p[0] - c.p[0], a.p[1] - c.p[1]) < (X.atk_m ?? 8));
   if (!up.includes(me) || up.sort((a, b) => len(a.p[0] - c.p[0], a.p[1] - c.p[1]) - len(b.p[0] - c.p[0], b.p[1] - c.p[1]))[0] !== me) return null;
   if (atk.length < up.length + 1 || atk.length < 2) { me.mem.sideOn = null; return null; }
   // the outside option: the side the ball is going (his run, else away from the ruck)
@@ -162,8 +163,12 @@ export const SYSTEMS = {
       const ov = (W, me) => { const k = (W.ruck ? W.ruck.n : 0) * 131 + me.id.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), (W.seed || 1) * 7) ; const r = ((Math.sin(k) * 10000) % 1 + 1) % 1; return (P.overrun_min_m ?? 0) + r * ((P.overrun_max_m ?? 0.5) - (P.overrun_min_m ?? 0)); };
       const waveX = (W, me, bp, man) => {
         const r = roles(W)[me.id], sd = sideOf(W, me.id);
-        if (r === 'M') return clamp(bp[0] + sd * (P.mid_x_m ?? 1.5), 2, 48);
-        if (r === 'L') return clamp(bp[0] + sd * (P.link_x_m ?? 6.5), 2, 48);
+        // C-DEF-WIDTH-01 (Pete, 15 Dec 2026): with the ball near a touchline the touchline is a defender; the point and
+        // the wing cover that corner, and the middles and links shape on a ball no nearer the touchline than edge_m, so
+        // the line keeps its width instead of five men piling into a third of the pitch.
+        const E = WDS().shape_edge_m ?? 18, bx0 = clamp(bp[0], E, 50 - E);
+        if (r === 'M') return clamp(bx0 + sd * (P.mid_x_m ?? 1.5), 2, 48);
+        if (r === 'L') return clamp(bx0 + sd * (P.link_x_m ?? 6.5), 2, 48);
         const edge = sd < 0 ? 0 : 50, band = P.winger_band_m ?? 10, x = man ? man.p[0] + (bp[0] - man.p[0]) * 0.1 : me.p[0];
         return sd < 0 ? clamp(x, 3, band) : clamp(x, 50 - band, 47);
       };
