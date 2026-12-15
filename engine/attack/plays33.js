@@ -79,7 +79,7 @@ function backdoor(W, me, play = 'backdoor') {
   // cornering defence when the half turns back.
   if (id === 'RM' && !scoop && W.ball.who !== 'RM' && !(car && car.id === 'LL') && !(fake && car && car.id !== 'LM')) {
     const inDir = -side; // infield: away from the backdoor side, towards their other middle's side
-    if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, PHY.vmax, 4);
+    if (ground && W.t < W.ruck.rollAt && !fake) return to(me, m[0], m[1] + 0.3, PHY.vmax, 4); // in the fake and X he is away at once
     if (fake) { const lm = P.LM, tx = Math.min(m[0] + inDir * (S.fake_bounce_m ?? 7), (car ? car.p[0] : lm.p[0]) + inDir * (S.fake_out_m ?? 3)); return to(me, tx, (car ? car.p[1] : m[1]) + (S.fake_depth_m ?? 1.2), S.fake_bounce_ms ?? 7, 3); }
     return runAt(me, m[0] + inDir * (S.bd_step_in_m ?? 3), m[1] - 0.5, S.bd_step_in_ms ?? 5);
   }
@@ -92,11 +92,22 @@ function backdoor(W, me, play = 'backdoor') {
     if (scoop) return readAndPlay(W, me, { options: ['RL', 'RW', 'RM', 'LL'], prefer: () => [tch.p[0] + 1.5, tch.p[1] - 1], attackFirst: true });
     if (me.mem.fakeT == null) me.mem.fakeT = W.t;
     if (W.t - me.mem.fakeT < (S.fake_show_s ?? 0.35)) return { vx: 1, vy: -1.5, face: 0 }; // shows the pass to the runner
-    return readAndPlay(W, me, { options: xline ? ['LL', 'RM', 'LW'] : ['RM', 'LW', 'LL'], prefer: () => [P.dLL.p[0] + 1, P.dLL.p[1] - 1], attackFirst: true });
+    // Pete (15 Dec 2026): after the dummy, the ball goes to the dumper bouncing out, who attacks the 21 channel; the
+    // runner carries on with his sweep as the decoy. A designed feed: as soon as it is a legal ball.
+    const rm = P.RM, f = W.planPass(id, 'RM'), legal = !f || (f.p1[1] - f.p0[1]) / f.T - me.v[1] >= -0.05;
+    if (!me.mem.fedRM && rm.p[1] >= me.p[1] - 0.3 && legal && len(rm.p[0] - me.p[0], rm.p[1] - me.p[1]) < (S.fake_feed_max_m ?? 10)) { me.mem.fedRM = true; return { vx: me.v[0], vy: me.v[1], pass: 'RM' }; }
+    if (W.t - me.mem.fakeT < (S.fake_feed_wait_s ?? 1.0)) return { vx: -2, vy: -2, face: Math.PI };
+    return readAndPlay(W, me, { options: ['RM', 'LW', 'LL'], prefer: () => [P.dLL.p[0] + 1, P.dLL.p[1] - 1], attackFirst: true });
   }
   if (fake && car && car.id === 'LM' && !ground) {
-    if (xline && id === 'LL') return support(W, me, car, [-(S.x_inside_m ?? 2), S.x_depth_m ?? 1.5]); // curves in behind the scooper
-    if (id !== 'LL') return outside(W, me, car, -1);
+    if (id === 'LL') { me.mem.tookOff = true; return runAt(me, tch.p[0] + side * 3, tch.p[1] - 1, xline ? (S.x_sweep_ms ?? 6) : PHY.vmax); } // keeps sweeping: the decoy
+    if (id !== 'LL' && id !== 'RM') return outside(W, me, car, -1);
+  }
+  // The dumper with the ball: straight at the 21 channel (between their link and wing on the open side), hard.
+  if (fake && car && car.id === 'RM') {
+    if (id === 'RM') return readAndPlay(W, me, { options: ['LW'], prefer: () => [(P.dLL.p[0] + P.dLW.p[0]) / 2, Math.min(P.dLL.p[1], P.dLW.p[1]) - 1.5], attackFirst: true });
+    if (id === 'LL') return runAt(me, tch.p[0] + side * 3, tch.p[1] - 1, 5);
+    return outside(W, me, car, -1);
   }
   if (scoop && car && car.id === 'LM' && !ground && id !== 'LM') return outside(W, me, car, 1);
   if (id === 'LL' && xline && ground) { me.mem.tookOff = true; return runAt(me, bx - 1, by + 2.5, S.x_sweep_ms ?? 5); }
