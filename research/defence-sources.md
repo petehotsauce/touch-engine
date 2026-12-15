@@ -176,3 +176,13 @@ https://www.englandtouch.org.uk/media/wp-content/uploads/2016/07/Corner-and-Shut
 - If the toucher can't come back up to touch his man, he calls **"shut"**: the long-side defenders leave their men and each blitzes the man covered by the defender on his inside; the attacking winger is left free, so the only option is a long risky pass. A shutter who makes a touch pulls a corner himself.
 
 Engine: shut-down policy for level 1: corner = 5 m back at 45° (a hard corner; Touch Screen prefers sharper for elite); 'shut' call → each long-side defender takes the man inside his own.
+
+## Sub box defence (Jon MacDonald / Touch Nederland, Google Classroom "Defending the other team subbing out", read 15 Dec 2026)
+Notes in our words from the post and its 14-slide deck "Sub box defence". Used against any sub box move; the deck covers the Standard and, with one change, the Long.
+- **Aim:** stop the subbing attack gaining metres and momentum. Target: their fourth touch at or around halfway, leaving them only a scoop from just inside our half.
+- **Touch 1:** four go up: near wing, near link, near mid and far link (near = the side of their sub box). Near link aims at their far mid, near mid at their near mid, far link cuts off the straight pass across the pitch. The near wing aims at their far link and makes a quick touch if they drive one touch up on the box side; she can take the touch when they run hard at the box close to the sideline.
+- **Touch 2:** our far mid and far wing, who dropped back, go up. The far mid takes the backdoor runner and their near link (chasing over if the backdoor runner passes to the near link). The others get back 7 m.
+- **Wingers:** the key players. The near wing gets the team tight and stands about halfway across the pitch; the far wing holds the space with good body position on touch 2 while the players inside her come across, touching only when sure (no attacker left outside her). They must not be beaten on the outside, and must be aggressive.
+- **Variations seen in the clips:** a slow attack lets the first-touch group go up again, so it becomes a point defence (the man opposite steps up). A far link who comes in on a pass straight across gets beaten: stay out and trust the mid inside.
+- **Against the Long:** the same, except the far wing moves in to cover the pass to the near link instead of letting the mid chase across, with body position to chase out to their wing on a long pass; our far link drops back towards their sub box in case the long ball beats the far wing.
+- Engine: not built yet (Pete: less relevant against drives; for the sub box moves).
