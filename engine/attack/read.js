@@ -7,7 +7,9 @@ import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
 import { passType } from '../ball.js';
+import { stressed } from '../defence/stress.js';
 
+const STR = (R['C-DEF-STRESS-01'] && R['C-DEF-STRESS-01'].settings) || {};
 const EG = (R['C-ATT-ENGAGE-01'] && R['C-ATT-ENGAGE-01'].settings) || {};
 const CP = (R['C-ATT-CATCHPASS-01'] && R['C-ATT-CATCHPASS-01'].settings) || {}, RD = (R['C-ATT-READ-01'] && R['C-ATT-READ-01'].settings) || {}, RF = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings) || {};
 
@@ -123,6 +125,16 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
   const hv = len(me.v[0], me.v[1]) > 0.5 ? [me.v[0], me.v[1]] : [0, -1], hl = len(hv[0], hv[1]);
   const ang = id => { const d = W.P[id], dx = d.p[0] - me.p[0], dy = d.p[1] - me.p[1], L = len(dx, dy) || 1; return Math.acos(Math.max(-1, Math.min(1, (dx * hv[0] + dy * hv[1]) / (L * hl)))); };
   for (const [id, w] of gone) if (w === 'bites in' && ang(id) < (RD.look_deg ?? 45) * Math.PI / 180 && len(W.P[id].p[0] - me.p[0], W.P[id].p[1] - me.p[1]) < (RD.look_m ?? 6)) gone.set(id, 'bites in in front of him');
+  // C-DEF-STRESS-01: a stressed defender stepping in is a trigger, but the carrier doesn't always read it (read_p,
+  // decided once per defender per possession).
+  for (const [id, w] of [...gone]) {
+    const d = W.P[id];
+    if (d.mem.stressStepT != null && W.t - d.mem.stressStepT < 1.5 && w !== 'beaten') {
+      const key = id + ':' + (W.heldSince ?? 0).toFixed(2);
+      if (!me.mem.readStress || me.mem.readStress.key !== key) me.mem.readStress = { key, ok: W.rnd() < (STR.read_p ?? 0.75) };
+      if (!me.mem.readStress.ok) gone.delete(id);
+    }
+  }
   const trig = w => w !== 'bites in' && w !== 'beaten';
   const onMe = [...gone.values()].some(trig);
   // Close to the line with nobody square in front of him: he goes for it (dives when it is on).
@@ -196,9 +208,12 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       // Open too (Pete, 15 Dec 2026): he can beat his man on the outside. He lands outside the nearest unengaged
       // defender in front of him (further from the passer), so he either scores or draws the next man in; a pass
       // that unlocks the overlap.
+      // The man he has to beat is the outermost unfixed defender between: open if he lands at least outside_m
+      // outside him, and no other unengaged defender outside is square on him (within mark_m across).
       const pdir = Math.sign(f.p1[0] - me.p[0]) || 1;
-      const hisMan = W.D.map(id => W.P[id]).filter(d => !engaged(d) && d.p[1] < f.p1[1] && Math.abs(d.p[0] - f.p1[0]) < (EG.mark_m ?? 4.5)).sort((x, y) => Math.abs(x.p[0] - f.p1[0]) - Math.abs(y.p[0] - f.p1[0]))[0];
-      if (hisMan && pdir * (f.p1[0] - hisMan.p[0]) > (EG.outside_m ?? 0.5)) return true;
+      const hisMan = unfixed.sort((x, y) => pdir * (y.p[0] - x.p[0]))[0];
+      const squareOut = W.D.map(id => W.P[id]).some(d => d !== hisMan && !engaged(d) && d.p[1] < f.p1[1] && pdir * (d.p[0] - hisMan.p[0]) > 0 && Math.abs(d.p[0] - f.p1[0]) < (EG.mark_m ?? 4.5));
+      if (pdir * (f.p1[0] - hisMan.p[0]) > (EG.outside_m ?? 2) && !squareOut) return true;
       blockedList.push({ by: unfixed.sort((x, y) => Math.abs(x.p[0] - me.p[0]) - Math.abs(y.p[0] - me.p[0]))[0], room: curRoom });
       return false;
     };
@@ -215,7 +230,9 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     }
     // The man to square up: on the side with the most space (the wide option with most room that he held back).
     const blockedBy = blockedList.length ? blockedList.sort((x, y) => y.room - x.room)[0].by : null;
-    if (!pick && blockedBy) me.mem.engage = { id: blockedBy.id, t: W.t };
+    // Sticky (15 Dec 2026): once he has picked a man to square up he keeps him while the bounce is live.
+    const live = me.mem.engage && W.t - me.mem.engage.t < (EG.bounce_s ?? 0.6) && W.P[me.mem.engage.id] && len(W.P[me.mem.engage.id].p[0] - me.p[0], W.P[me.mem.engage.id].p[1] - me.p[1]) > (EG.engage_m ?? 5);
+    if (!pick && blockedBy && !live) me.mem.engage = { id: blockedBy.id, t: W.t, t0: W.t };
     // C-ATT-ENGAGE-01: with a wide pass held back for lack of engagement and time in hand, he bounces out to square
     // up that defender now (which also takes him away from the man closing on him) rather than stepping.
     const bounceW = engageBounce(W, me);
@@ -241,7 +258,8 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       W._readUsed = { t: W.t, ids: new Set([...gone.entries()].filter(e => trig(e[1])).map(e => e[0])) };
       return { vx: 0, vy: -PHY.vmax, pass: pick.id, ...(cpass && usingCP ? { catchPass: true } : {}) };
     }
-    if (!pick && !drawing && bounceW && ttc >= stepWin) return bounceW;
+    // The play's own line (arc, e.g. the 32 Short runner holding his line to the heels of their link) comes first.
+    if (!pick && !drawing && bounceW && ttc >= stepWin && !(arc && arc(W, me))) { bounceW.commit(); return { vx: bounceW.vx, vy: bounceW.vy }; }
     // Nobody free (or no time to pass): the step, if the window is big enough. Plant and go behind him: against
     // his momentum if he is chasing across, outside his far shoulder if he is square.
     // During a kick out (C-ATT-KICK-01) the kick is his move: no step on top of it.
@@ -265,9 +283,15 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
   if (me.mem.stepped && me.cutUntil) return { vx: me.v[0], vy: me.v[1] };
   // A sweeper keeps his outward arc until he is outside his defender (C-ATT-SWEEP-01); then he scans.
   if (arc) { const w = arc(W, me); if (w) return w; }
+  // C-DEF-STRESS-01: facing a stressed defender racing out, with no pass on, he may dummy the outside pass (once a
+  // possession); a stressed defender often bites and chases out, and the scan then takes the inside gap.
+  if (STR.on !== false && !onMe && !me.mem.dummied && W.half !== me.id) {
+    const man = W.D.map(id => W.P[id]).filter(d => threat(W, d) && d.p[1] < me.p[1] && len(d.p[0] - me.p[0], d.p[1] - me.p[1]) < (STR.dummy_m ?? 6)).sort((a, b) => len(a.p[0] - me.p[0], a.p[1] - me.p[1]) - len(b.p[0] - me.p[0], b.p[1] - me.p[1]))[0];
+    if (man && stressed(W, man)) { me.mem.dummied = true; if (W.rnd() < (STR.dummy_p ?? 0.5)) W.log('dummy', { who: me.id, on: man.id }); }
+  }
   // C-ATT-ENGAGE-01: an overlap opportunity spotted (a man of his with space out wide, space_m of room) that he
   // can't use yet because a defender in between isn't engaged: he bounces out at that defender to square him up.
-  if (EG.on !== false && !onMe && !me.mem.engage) {
+  if (EG.on !== false && !onMe && !(me.mem.engage && W.t - me.mem.engage.t < (EG.bounce_s ?? 0.6))) {
     // Count each side: our men out there (and him) against their defenders who can still get there. The touchline
     // is one more defender on a side where their outside man has less than touchline_gap_m to it (Pete, 15 Dec
     // 2026: a winger can give space on his outside; the touchline covers it).
@@ -288,10 +312,10 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       const space = Math.max(0, ...ours.map(id => room(W, W.P[id], new Set())));
       if (d && margin >= 0 && space >= (EG.space_m ?? 8) && (!best || margin > best.margin || (margin === best.margin && space > best.space))) best = { d, margin, space };
     }
-    if (best && Math.abs(best.d.p[0] - me.p[0]) < (EG.look_across_m ?? 12)) me.mem.engage = { id: best.d.id, t: W.t };
+    if (best && Math.abs(best.d.p[0] - me.p[0]) < (EG.look_across_m ?? 12)) me.mem.engage = { id: best.d.id, t: W.t, t0: W.t };
   }
   // C-ATT-ENGAGE-01: a wide pass held back because the man outside isn't engaged: bounce out and square him up.
-  { const bw = engageBounce(W, me); if (bw) return bw; }
+  { const bw = engageBounce(W, me); if (bw) { bw.commit(); return { vx: bw.vx, vy: bw.vy }; } }
   // No read on: he runs. With scanning on (C-ATT-SCAN-01) he runs at the best gap, the play's line his preference.
   const SC = (R['C-ATT-SCAN-01'] && R['C-ATT-SCAN-01'].settings) || {};
   if (SC.on !== false) return scan(W, me, prefer ? prefer(W, me) : null);
@@ -419,6 +443,7 @@ function engageBounce(W, me) {
   const d = W.P[me.mem.engage.id];
   if (!d || !threat(W, d) || len(d.p[0] - me.p[0], d.p[1] - me.p[1]) <= (EG.engage_m ?? 5)) return null;
   const sd = Math.sign(d.p[0] - me.p[0]) || 1, tx = d.p[0] - sd * (EG.bounce_inside_m ?? 0.5), dx = tx - me.p[0], dy = d.p[1] - me.p[1], L = len(dx, dy) || 1;
-  if (me.mem.bounced !== d.id) { me.mem.bounced = d.id; W.log('bounce', { who: me.id, at: d.id }); }
-  return { vx: dx / L * PHY.vmax, vy: dy / L * PHY.vmax };
+  const want = { vx: dx / L * PHY.vmax, vy: dy / L * PHY.vmax };
+  want.commit = () => { if (me.mem.bounced !== d.id) { me.mem.bounced = d.id; W.log('bounce', { who: me.id, at: d.id }); } if (W.t - (me.mem.engage.t0 ?? me.mem.engage.t) < (EG.bounce_max_s ?? 1.5)) me.mem.engage.t = W.t; }; // he keeps squaring up the same man
+  return want;
 }

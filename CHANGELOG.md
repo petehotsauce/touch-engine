@@ -123,3 +123,12 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - Against a cornering defence the better option is infield (Pete): the overlap count now uses where defenders will be 0.8 s on (proj_s), so cornering defenders count on the short side and the space shows infield. ML vs Corner–hold: the ball goes infield and scores in 2 of 3 traces.
 - E-RETREAT-01: the 0.3 s plant on reaching onside (turn_s, documented before but never built) now applies to the toucher only.
 - Old-grade matches 35/100 (44 before the engage rule). Biggest losses: 32 Short vs Man on (16 → 5) and Backdoor. The 32 Short runner flips his bounce target between their middle and their link.
+
+## 2026-12-15 — Defending under stress (C-DEF-STRESS-01); sticky bounce
+- C-DEF-STRESS-01 (engine/defence/stress.js, applied to every defender's want by the world): a defender racing out (3.5 m/s or more) to cover an overlap on his outside is stressed.
+  - Committed out: he keeps drifting out for 0.3 s before he can come back in.
+  - Step in: if his inside man looks beaten he steps in on the carrier from within 7 m, half the time. The carrier reads that 3 times in 4.
+  - Dummy: he bites 7 times in 10 and chases out harder for 0.5 s.
+- New general dummy: a carrier facing a stressed defender within 6 m, with no read on, dummies half the time (once a possession). Over 160 drill runs: 8 dummies and 8 stress step-ins.
+- C-ATT-ENGAGE-01: the bounce target is sticky (kept while live, up to 1.5 s); the play's own line (arc) beats a bounce; the bounce is only logged when it's used. "Beats his man outside" now measures against the outermost unfixed defender in between, by 2 m (outside_m), with nobody else square on him.
+- Old-grade matches 37/100. Known: in the 32 Short vs Man on, the dumper is too flat for a legal pass when their link steps in (positioning since the running-line changes).

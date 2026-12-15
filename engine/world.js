@@ -3,6 +3,7 @@
 // applies physics and the laws.
 import R from './rules.json' with { type: 'json' };
 import { PHY, steer, canTouch, inFront, len, clamp } from './physics.js';
+import { applyStress } from './defence/stress.js';
 import { leadPass, flightPos, INTERCEPT } from './ball.js';
 
 const RETIRE = R['L-ONSIDE-01'].settings.retire_m;   // L-ONSIDE-01
@@ -28,7 +29,7 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
     ruck: null,               // { mark, toucher, dumper, rollAt, half, won }
     onY,                      // defenders onside when y <= onY + 0.25
     half: null,               // id of the dummy half while he has the ball
-    log(k, o = {}) { this.events.push({ t: +this.t.toFixed(2), k, ...o }); },
+    log(k, o = {}) { this.events.push({ t: +this.t.toFixed(2), k, ...o }); if (k === 'dummy' && this.P[o.who]) this._dummy = { t: this.t, p: this.P[o.who].p.slice() }; },
   };
   for (const q of players) {
     const pl = { ...q, p: q.p.slice(), v: [0, 0], t: 0, hip: q.team === 'D' ? Math.PI / 2 : -Math.PI / 2, onside: true, mem: {} };
@@ -101,6 +102,7 @@ export function step(W) {
     else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.check) { const f = W.ball.flight, me = W.P[id], left = Math.max(0.1, f.t0 + f.T - W.t), dx = f.p1[0] - me.p[0], dy = f.p1[1] - me.p[1], d = len(dx, dy) || 1, sp = Math.min(PHY.vmax, d / left); wants[id] = { vx: dx / d * sp, vy: dy / d * sp }; } // checks his run to take a pass that can't go forward
     else if (W.ball.state === 'air' && W.ball.flight.to === id && W.ball.flight.dir && !pl.mem.kicked) wants[id] = { vx: W.ball.flight.dir[0] * PHY.vmax, vy: W.ball.flight.dir[1] * PHY.vmax }; // runs onto the pass (E-PASS-04); a man kicking out keeps his kick line
     else wants[id] = pl.brain(W, pl) || { vx: 0, vy: 0 };
+    if (pl.team === 'D') wants[id] = applyStress(W, pl, wants[id]); // C-DEF-STRESS-01
     // An attacker without the ball never runs over the touchline (Pete, 14 Dec 2026: the wing ran off the pitch).
     const w = wants[id];
     if (pl.team === 'A' && W.ball.who !== id && w) {

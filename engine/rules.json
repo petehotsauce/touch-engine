@@ -45,7 +45,8 @@
    "proj_s": 0.8,
    "touchline_gap_m": 0,
    "loop_m": 4,
-   "outside_m": 0.5
+   "outside_m": 2,
+   "bounce_max_s": 1.5
   }
  },
  "C-ATT-FIX-01": {
@@ -198,6 +199,25 @@
   "title": "Retiring starts when the touch is imminent",
   "status": "in-new-engine",
   "settings": {}
+ },
+ "C-DEF-STRESS-01": {
+  "tier": "coaching",
+  "title": "Defending an overlap under stress",
+  "status": "proposed",
+  "settings": {
+   "on": true,
+   "outward_ms": 3.5,
+   "lag_s": 0.3,
+   "late_m": 2,
+   "step_in_range_m": 7,
+   "step_in_p": 0.5,
+   "read_p": 0.75,
+   "bite_s": 0.5,
+   "bite_m": 10,
+   "bite_p": 0.7,
+   "dummy_p": 0.5,
+   "dummy_m": 6
+  }
  },
  "C-DEF-TOUCH-01": {
   "tier": "coaching",
