@@ -159,9 +159,41 @@ function secondPhase(W, me, CN) {
   return { vx: dx / d * v, vy: dy / d * v, cut: !me.mem.secondCut && (me.mem.secondCut = true) };
 }
 
+/**
+ * C-ATT-SQUARE-01 (Pete, 15 Dec 2026): squaring up to finish the overlap. A carrier who is level with or outside his
+ * man and close to the touchline (or whose passer has just turned his run infield, testing the inside) stops
+ * drifting: the touchline would close him down. He turns his run out-to-in, at the heels of the gap between his man
+ * and the next defender inside, keeping the defence honest; the men outside him follow his angle (C-ATT-SUPPORT-01).
+ */
+export function squareUp(W, me) {
+  const SQ = (R['C-ATT-SQUARE-01'] && R['C-ATT-SQUARE-01'].settings) || {};
+  if (SQ.on === false || W.ball.who !== me.id || W.half === me.id) return null;
+  const side = me.mem.catchFromX != null ? Math.sign(me.p[0] - me.mem.catchFromX) || Math.sign(me.v[0]) : Math.sign(me.v[0]);
+  if (!side) return null;
+  // Only with a man outside him to use: the last man out keeps his own read.
+  if (!W.A.some(id => { const a = W.P[id]; return a !== me && side * (a.p[0] - me.p[0]) > 2; })) return null;
+  if (!me.mem.squared) {
+    const passer = W.P[me.mem.from], tm = SQ.touch_m ?? 14;
+    const nearTouch = side < 0 ? me.p[0] < tm : me.p[0] > 50 - tm;
+    // The trigger: the man who passed to him had been running the same way and has turned his run infield (testing the inside).
+    const passerIn = passer && passer.mem.runSide === side && W.t - (me.mem.fromT ?? -9) < 1.5 && -side * passer.v[0] > (SQ.in_ms ?? 1);
+    if (!nearTouch && !passerIn) return null;
+  }
+  const front = W.D.map(id => W.P[id]).filter(d => threat(W, d) && d.down == null && d.p[1] < me.p[1]);
+  const man = front.sort((a, b) => Math.abs(a.p[0] - me.p[0]) - Math.abs(b.p[0] - me.p[0]))[0];
+  if (!man || side * (me.p[0] - man.p[0]) < -(SQ.level_m ?? 1)) return null; // still inside his man: the overlap isn't made yet
+  const inner = front.filter(d => d !== man && side * (d.p[0] - man.p[0]) < 0).sort((a, b) => Math.abs(a.p[0] - man.p[0]) - Math.abs(b.p[0] - man.p[0]))[0];
+  const gx = inner ? (man.p[0] + inner.p[0]) / 2 : man.p[0] - side * (SQ.no_inner_m ?? 4), gy = Math.min(man.p[1], inner ? inner.p[1] : man.p[1]) - (SQ.heels_m ?? 2.5);
+  if (!me.mem.squared) { me.mem.squared = true; W.log('square', { who: me.id, on: man.id }); }
+  const dx = gx - me.p[0], dy = gy - me.p[1], d = len(dx, dy) || 1;
+  return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+}
+
 export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   { const cc = cornerCall(W, me, options); if (cc) return cc; }
+  if (Math.abs(me.v[0]) > 1.5 && -me.v[1] > 2) me.mem.runSide = Math.sign(me.v[0]); // the way he is running with it (C-ATT-SQUARE-01)
+  if (!arc) arc = (W2, m2) => squareUp(W2, m2);
   // The trigger is a defender committing on the carrier himself; defenders biting in on others only count
   // as gone when he looks for the free man.
   const gone = new Map();

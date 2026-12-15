@@ -6,6 +6,7 @@
 import { PHY, len, dirFactor, inFront, clamp } from '../physics.js';
 import R from '../rules.json' with { type: 'json' };
 const RUCKS = R['C-DUMP-01'].settings;
+const RT = (R['C-DEF-RETIRE-01'] && R['C-DEF-RETIRE-01'].settings) || {};
 
 export const SET = {
   // Post-touch: stand in the gap on the inside of your man, a step off the line (C-DEF-GAP-01).
@@ -171,7 +172,10 @@ export function setDefence(opt = {}) {
         if (second.t - first.t < C.doubt && !me.mem.hesDone) { me.mem.hesDone = true; me.mem.hes = W.t + C.hesitate; W.log('hesitate', { who: me.id, on: c.id }); return { vx: 0, vy: 0, face, style }; }
       }
       // A touch is about to be made: the rest may start getting back (C-DEF-RETIRE-01).
-      if (first && first.d !== me && first.t < C.imminentS && inFront(first.d, c.p[0], c.p[1])) {
+      // ...but not a man whose own attacker is in slip range of the carrier (Pete, 15 Dec 2026, the 33 Backdoor): he stays
+      // to take him if the ball is slipped (C-DEF-RETIRE-01).
+      const myMan = W.touches === 0 && RT.slip !== false ? W.P[marks(W)[me.id]] : null, slipRange = myMan && myMan !== c && len(myMan.p[0] - c.p[0], myMan.p[1] - c.p[1]) < (RT.slip_cover_m ?? 6) && myMan.p[1] - c.p[1] < (RT.slip_depth_m ?? 3);
+      if (first && first.d !== me && first.t < C.imminentS && inFront(first.d, c.p[0], c.p[1]) && !slipRange && myMan !== c) {
         const ty = Math.max(0, c.p[1] + c.v[1] * first.t - 7); // where the next onside line will be
         if (me.p[1] > ty) {
           // They corner in anticipation (Pete, 14 Dec 2026): on the same angle the toucher will pull, towards the

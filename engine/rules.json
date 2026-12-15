@@ -155,6 +155,16 @@
    "keep_m": 0.75
   }
  },
+ "C-ATT-SQUARE-01": {
+  "title": "Square up to finish the overlap",
+  "settings": {
+   "touch_m": 10,
+   "in_ms": 1,
+   "level_m": 1,
+   "no_inner_m": 4,
+   "heels_m": 2.5
+  }
+ },
  "C-ATT-SUPPORT-01": {
   "tier": "coaching",
   "title": "Support players match the carrier's running angle",
@@ -226,7 +236,10 @@
   "tier": "coaching",
   "title": "Retiring starts when the touch is imminent",
   "status": "in-new-engine",
-  "settings": {}
+  "settings": {
+   "slip_cover_m": 6,
+   "slip_depth_m": 1.5
+  }
  },
  "C-DEF-STRESS-01": {
   "tier": "coaching",
