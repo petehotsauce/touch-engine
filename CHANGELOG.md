@@ -163,3 +163,8 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 ## 2026-12-15 — The quick release is anticipated
 - C-ATT-READ-01: a new trigger, "shoots at him" (closing at 4 m/s or more from within 7 m). The carrier anticipates it (a pre-call or seeing the shooter coming), so he releases at once: no draw, no better-off margin.
 - Effect: 32 Short vs Corner–shut 14, Corner–hold 16, Man on 16 (was 6), Press 13, Squeeze 16. Old-grade matches 32/100.
+
+## 2026-12-15 — The half's pop; lab works in the app's browser
+- B-32-SHORT-01: the half holds the ball on the move (0.5 m/s) until the runner is almost level (1.5 m deep, 3.5 m across; at most 1.2 s), then pops it up into his path. That puts him right behind the runner as he catches, so he wraps at once, and wider (3 m outside, wrap_side_m). No float (half_float off). The runner waits 4 m wide and 4 m deep (was 5 and 5) and times his strike to arrive just after the pick-up.
+- Effect: 32 Short vs Corner–shut 11, Corner–hold 4, Man on 12, Press 6, Squeeze 10 (of 16).
+- Lab publishing: the engine copy carries its rules as rules.js (a JS module) instead of a JSON import with import attributes, which some in-app browsers don't support (Pete: worked in Chrome, not in the Claude app).
