@@ -998,6 +998,7 @@
    "inside_depth_m": 1.5,
    "carry_ms": 6,
    "up_side": true,
+   "toucher_first": true,
    "up_window_m": 10
   }
  },

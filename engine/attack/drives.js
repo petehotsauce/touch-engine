@@ -45,6 +45,20 @@ function opener(W, me) {
 }
 /** Which side of the ruck the defender furthest up the pitch is on (typically the toucher; the other middle has turned to get onside). */
 function upSide(W, m, fallback = 1) {
+  // The toucher, read once just after the touch while he is still beside the ball (Pete: in the wave their RM touches
+  // our RM, so the half goes right to RL).
+  const R0 = W.ruck, t = R0 && R0.toucher && W.P[R0.toucher];
+  if (t && (OP().toucher_first ?? true)) {
+    // His side within the local line: where he stands relative to the defenders around him (their other middle
+    // turns and runs on the other side of him).
+    if (R0._tside == null) {
+      const near = W.D.map(id => W.P[id]).filter(d => d !== t && !/W$/.test(d.id) && Math.abs(d.p[0] - m[0]) < (OP().up_window_m ?? 10));
+      const om = /M$/.test(t.id) ? near.find(d => /M$/.test(d.id)) : null; // a middle touched: his side is away from the other middle
+      const cx = om ? om.p[0] : near.length ? near.reduce((a, d) => a + d.p[0], 0) / near.length : m[0];
+      if (Math.abs(t.p[0] - cx) > 0.15) R0._tside = Math.sign(t.p[0] - cx);
+    }
+    if (R0._tside != null) return R0._tside;
+  }
   const ds = W.D.map(id => W.P[id]).filter(d => Math.abs(d.p[0] - m[0]) < (OP().up_window_m ?? 10) && !/W$/.test(d.id));
   const u = ds.sort((a, b) => b.p[1] - a.p[1])[0];
   return u && Math.abs(u.p[0] - m[0]) > 0.3 ? Math.sign(u.p[0] - m[0]) : fallback;
@@ -80,6 +94,7 @@ export function drive4(W, me) {
   }
   if (W.ball.state === 'ground' && W.ruck && D) {
     if (!W.ruck.half) W.ruck.half = D.half;
+    upSide(W, W.ruck.mark, 0); // latch the toucher's side while he is still beside the ball
     const m = W.ruck.mark, t = W.ruck.toucher && W.P[W.ruck.toucher];
     if (W.ruck.hole == null) { W.ruck.hole = t ? clamp(t.p[0], m[0] - (S.hole_max_m ?? 3), m[0] + (S.hole_max_m ?? 3)) : m[0]; D.hole = W.ruck.hole; }
     if (me.id === W.ruck.dumper) return { vx: clamp((m[0] - me.p[0]) * 4, -4, 4), vy: clamp((m[1] + 0.3 - me.p[1]) * 4, -4, 4) };

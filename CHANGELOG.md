@@ -93,7 +93,8 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 ## 15 Dec 2026, midfield policies and the 4-man drives' opening (Pete)
 - D-PISTON-01: the nearest middle goes up with his winger and the far link, so each line has one of each position. The winger now goes up with them (up and in a little) instead of stepping 2 m; the extra near link on touches 1 and 3 is off; the next line's winger sits on the onside line. Over 48 runs per drive the results barely move (3-man 4 to 6 tries, arrows 26 to 24, tram 11 to 18, weave 12 to 12).
 - B-OPEN-01 (new): both 4-man drives open with a mid-mid dump in the 33 channel: fix their stepping-up middle on his outside, slip inside, the other middle drives the gap. Slip made in 16 of 16 runs, no forward passes; first touch 7 m against the piston (was about 4), 3.5 m against the wave.
-- Half rules: in tram lines the closer middle (not the dumper) goes to half; in both drives the half passes to the side with the defender furthest up the pitch.
+- Half rules: in tram lines the closer middle (not the dumper) goes to half; in both drives the half passes to the side with the defender furthest up the pitch, read as the toucher's side (away from their other middle), latched just after the touch. Pete: in arrows and tram lines against the wave their RM touches our RM, so LM goes to RL: now 16 of 16 (also against the piston).
+- After that fix, tries out of 16 (piston / wave / line hold): arrows 11/16/16, tram lines 14/9/8.
 - Tries out of 16 (piston / wave / line hold): arrows 6/16/13 to 11/16/14; tram lines 4/6/9 to 10/5/7.
 
 ## 2026-12-15 — 32 Short runner line

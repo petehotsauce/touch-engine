@@ -4,7 +4,7 @@ tier: block
 title: "Opening mid-mid dump (4-man drives)"
 fit_ref: null
 scope: { phases: [midfield], roles: [attack], plays: [B-DRIVE4-01, B-TRAM-01] }
-settings: { on: true, fix_out_m: 0.8, slip_m: 2.6, slip_ttc_s: 0.45, behind_m: 0.4, inside_depth_m: 1.5, carry_ms: 6, up_side: true, up_window_m: 10 }
+settings: { on: true, fix_out_m: 0.8, slip_m: 2.6, slip_ttc_s: 0.45, behind_m: 0.4, inside_depth_m: 1.5, carry_ms: 6, up_side: true, toucher_first: true, up_window_m: 10 }
 exceptions: []
 tests: []
 source: "Pete, 15 Dec 2026"
