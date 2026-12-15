@@ -18,7 +18,7 @@ function outside(W, me, c, side) {
   return { vx: clamp((lx - me.p[0]) * 1.5, -4, 4), vy: me.p[1] < minY ? Math.min(1.5, (minY - me.p[1]) * 2) : -fwd };
 }
 
-export const PLAYS23 = ['punish', 'ninja', 'cindy', 'fake-punish'];
+export const PLAYS23 = ['punish', 'ninja', 'cindy', 'cindy-boy', 'fake-punish'];
 /**
  * C-ATT-PUNISH-01 (Pete, 15 Dec 2026): the punisher. With the ball back from the quick return he goes flat out
  * straight at the feet of the offside men on the short side (their retreating toucher and whoever is still offside
@@ -48,8 +48,9 @@ export function make23(play) {
         if (!me.mem.kicked && len(dRL.p[0] - me.p[0], dRL.p[1] - me.p[1]) > (S.kick_dist_m ?? 5)) return jogLine(me, dRL, Math.sign(dRW.p[0] - dRL.p[0]) || 1);
         return kickOutWide(W, me, dRL, Math.sign(dRW.p[0] - dRL.p[0]) || 1, [(dRL.p[0] + dRW.p[0]) / 2, Math.min(dRL.p[1], dRW.p[1]) - 1]);
       }
-      if (id === 'RM' && play === 'punish') return quickHalf(W, me, rl, -1); // C-ATT-QUICK-01: on his heels
+      if (id === 'RM' && (play === 'punish' || play === 'cindy' || play === 'cindy-boy')) return quickHalf(W, me, rl, -1); // C-ATT-QUICK-01: on his heels
       if (id === 'RM') return to(me, rl.p[0] - 1.5, rl.p[1] + 1.5, PHY.vmax, 3); // comes across to dummy half
+      if (id === 'LM' && (play === 'cindy' || play === 'cindy-boy')) return to(me, rl.p[0] - (S.cindy_set_side_m ?? 7), rl.p[1] + rl.v[1] * 0.3 + (S.cindy_set_depth_m ?? 2.5), PHY.vmax, 3); // set for the sweep, behind the half
       if (id === 'LM') return play === 'fake-punish' ? to(me, rl.p[0] - (S.fp_lm_side_m ?? 9), rl.p[1] + (S.fp_lm_depth_m ?? 4), 6, 1.5) : to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
       return to(me, me.lane ?? me.p[0], rl.p[1] + 2, 6, 1);
     }
@@ -57,7 +58,7 @@ export function make23(play) {
     const m = W.ruck.mark, c = W.carrier(), car = c && !W.D.includes(c.id) ? c : null, ground = W.ball.state === 'ground';
     if (!W.ruck.half) W.ruck.half = 'RM';
     const bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1], rm = P.RM;
-    if (ground && id === 'RM' && play === 'punish') return quickPick(W, me); // C-ATT-QUICK-01
+    if (ground && id === 'RM' && (play === 'punish' || play === 'cindy' || play === 'cindy-boy')) return quickPick(W, me); // C-ATT-QUICK-01
     if (ground && id === 'RM') return to(me, bx, by + 0.3, PHY.vmax, 4);
     // Before the play the rest set up 2 m plus 1.5 m per position out from the ruck behind the mark.
     const hold = () => { const k = Math.max(1, Math.round(Math.abs((me.lane ?? me.p[0]) - m[0]) / 8)); return to(me, me.lane ?? me.p[0], m[1] + 2 + (S.set_depth_step_m ?? 1.5) * k, 6, 1); };
@@ -85,16 +86,20 @@ export function make23(play) {
         if (id === 'RW') return to(me, me.lane ?? me.p[0], m[1] + 2, 6, 1);
         return hold();
       }
-      case 'cindy': { // shown as the 23 Backdoor (Pete, 15 Dec 2026; was Cindy)
+      case 'cindy': case 'cindy-boy': { // shown as the 23 Backdoor (Pete, 15 Dec 2026; was Cindy): girl (bounce out) and boy (curl inside)
         // LM sweeps round behind RM and attacks the toucher on the outside; RL splits infield; RM takes off infield.
         if (id === 'RL' && !(car && car.id === 'RL')) { if (ground && W.t < W.ruck.rollAt) return to(me, m[0], m[1] + 0.3, 3, 4); return to(me, m[0] - (S.cindy_rl_in_m ?? 8), m[1] + 1, 6, 2); }
         if (id === 'LM' && W.ball.who !== 'LM' && !(W.ball.state === 'air' && W.ball.flight.to === 'LM') && !(car && car.id !== 'RM')) {
-          if (ground) me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + 0.3;
+          if (ground) me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + 0.1;
           const tch = P[W.ruck.toucher] || dRL;
-          return takeOff(W, me, [m[0] - (S.cindy_wait_side_m ?? 4), m[1] + (S.cindy_wait_depth_m ?? 4)], [bx + 1, by + 1.5], (me.mem.tPick ?? W.t) + 0.25 + 0.25, [tch.p[0] + 3, tch.p[1]]);
+          return takeOff(W, me, [m[0] - (S.cindy_wait_side_m ?? 4), m[1] + (S.cindy_wait_depth_m ?? 4)], [bx + 1, by + 1.5], (me.mem.tPick ?? W.t) + (S.cindy_catch_after_pick_s ?? 0.2), [tch.p[0] + 3, tch.p[1]]); // collects as the quick half pops it
         }
-        if (half) { const lm = P.LM, on = lm.mem.tookOff && lm.p[1] >= me.p[1] + 0.3 && len(lm.p[0] - me.p[0], lm.p[1] - me.p[1]) < 6 && lm.v[0] > 2; if (me.mem.stepT == null) me.mem.stepT = W.t; return W.t - me.mem.stepT > 0.25 ? { vx: -2, vy: -3, pass: on ? 'LM' : 'RL' } : { vx: -2, vy: -3 }; }
-        if (car && car.id === 'LM') { if (id === 'LM') return readAndPlay(W, me, { options: ['RW', 'RL'], arc: sweepArc(P[W.ruck.toucher] || dRL, 1) }); if (id === 'RM') return runAt(me, m[0] - 5, m[1] - 2, 5); return outside(W, me, car, 1); }
+        if (half) { const lm = P.LM, on = lm.mem.tookOff && lm.p[1] >= me.p[1] + 0.3 && len(lm.p[0] - me.p[0], lm.p[1] - me.p[1]) < 5 && lm.v[0] > 2; if (me.mem.stepT == null) me.mem.stepT = W.t; if (on && W.t - me.mem.stepT > 0.1) return { vx: 0, vy: -0.5, pass: 'LM' }; if (W.t - me.mem.stepT < (S.cindy_half_wait_s ?? 1.0)) return { vx: 0, vy: -0.5, face: -Math.PI / 2 }; return { vx: -2, vy: -3, pass: lm.p[1] >= me.p[1] + 0.3 ? 'LM' : 'RL' }; } // waits for the sweeper
+        if (car && car.id === 'LM') {
+          const tch = P[W.ruck.toucher] || dRL;
+          // Boy: curls back inside, at the heels of the gap between their toucher and their middle. Girl: bounces out round the toucher for pace.
+          if (id === 'LM' && play === 'cindy-boy') return readAndPlay(W, me, { options: ['RL', 'RM', 'RW'], attackFirst: true, arc: (W2, m2) => { const tx = (tch.p[0] + dRM.p[0]) / 2, ty = Math.min(tch.p[1], dRM.p[1]) - (S.heels_behind_m ?? 2.5), dx = tx - m2.p[0], dy = ty - m2.p[1], d = len(dx, dy) || 1; if (!m2.mem.boy) { m2.mem.boy = true; W2.log('read', { who: m2.id, why: 'boy: curls back inside', to: m2.id }); } return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; } });
+          if (id === 'LM') return readAndPlay(W, me, { options: ['RW', 'RL'], attackFirst: true, arc: sweepArc(tch, 1) }); if (id === 'RM') return runAt(me, m[0] - 5, m[1] - 2, 5); return outside(W, me, car, 1); }
         if (car && car.id !== 'RM') { if (id === car.id) return readAndPlay(W, me, {}); return support(W, me, car); }
         return hold();
       }
