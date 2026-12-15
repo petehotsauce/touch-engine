@@ -379,16 +379,36 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // Man by man in order; for a catch-pass, if a long one won't come off he gathers and passes normally, at once
     // (no draw), rather than skipping to a man further out (C-ATT-CATCHPASS-01).
     let pick;
-    for (const a of open) {
-      if (byD && !byD.includes(a.id)) continue;
-      if (!cpass && !qrel && !(room(W, a, g) > myRoom + (RD.better_m ?? 1))) continue;
-      usingCP = cpass; if (ok(a)) { pick = a; break; }
-      if (cpass) { usingCP = false; if (ok(a)) { pick = a; break; } }
+    // C-ATT-LONGPASS-01 (Pete, 15 Dec 2026): a long or skip pass gives a line already chasing out the flight time to
+    // catch up and kills the overlap; hands are better then. Against a line whose hips face away from where it must chase
+    // (an aggressive shut that hasn't recovered), it matters much less.
+    const LP = (R['C-ATT-LONGPASS-01'] && R['C-ATT-LONGPASS-01'].settings) || {};
+    const longAgainstChase = a => {
+      if (LP.on === false) return false;
+      const f = plan(a); if (!f) return false;
+      const sd = Math.sign(f.p1[0] - me.p[0]) || 1, dist = Math.abs(f.p1[0] - me.p[0]);
+      const skips = W.A.some(id => { const b = W.P[id]; return b !== me && b !== a && sd * (b.p[0] - me.p[0]) > 0.5 && sd * (a.p[0] - b.p[0]) > 0.5 && b.p[1] >= me.p[1] - 0.5; });
+      if (dist < (LP.long_m ?? 8) && !skips) return false;
+      const chasers = W.D.map(id => W.P[id]).filter(d => threat(W, d) && d.down == null && d.p[1] < me.p[1] + 1 && sd * (d.p[0] - me.p[0]) > -2 && sd * (d.p[0] - f.p1[0]) < 4
+        && sd * d.v[0] > (LP.chase_ms ?? 2) && sd * Math.cos(d.hip) > Math.cos((LP.hips_deg ?? 60) * Math.PI / 180));
+      // A receiver already marked (a defender square in front of him, coming up: man on) gains nothing from the long ball either.
+      const marked = W.D.some(id => { const d = W.P[id]; return threat(W, d) && d.p[1] < a.p[1] && Math.abs(d.p[0] - f.p1[0]) < (LP.marked_m ?? 2.5) && f.p1[1] - d.p[1] < (LP.marked_depth_m ?? 15) && d.v[1] > (LP.marked_up_ms ?? 0.5); });
+      return chasers.length >= (LP.min_chasers ?? 1) || marked;
+    };
+    for (const pass of [0, 1]) {
+      for (const a of open) {
+        if (byD && !byD.includes(a.id)) continue;
+        if (!cpass && !qrel && !(room(W, a, g) > myRoom + (RD.better_m ?? 1))) continue;
+        if (pass === 0 && longAgainstChase(a)) { if (me.mem.longHeld !== a.id) { me.mem.longHeld = a.id; W.log('hands', { who: me.id, over: a.id }); } continue; }
+        usingCP = cpass; if (ok(a)) { pick = a; break; }
+        if (cpass) { usingCP = false; if (ok(a)) { pick = a; break; } }
+      }
+      if (pick || (LP.fallback === false)) break;
     }
     // Pass to the space (C-ATT-ZONE-01): a ball landing in the winger's strip is his to gather, not the link's; the link is skipped and trails inside.
     if (pick && ZNs.on !== false) {
       const f0 = plan(pick), sd = f0 ? Math.sign(f0.p1[0] - me.p[0]) || 1 : 0, wing = sd < 0 ? 'LW' : 'RW', w = W.P[wing], wm = ZNs.wing_m ?? 10;
-      if (f0 && pick.id !== wing && w && w !== me && (sd < 0 ? f0.p1[0] < wm : f0.p1[0] > 50 - wm) && sd * (w.p[0] - me.p[0]) > 0 && ok(w)) { if (me.mem.zoneSkip !== pick.id) { me.mem.zoneSkip = pick.id; W.log('zone', { who: me.id, to: wing, skip: pick.id }); } pick = w; }
+      if (f0 && pick.id !== wing && w && w !== me && (sd < 0 ? f0.p1[0] < wm : f0.p1[0] > 50 - wm) && sd * (w.p[0] - me.p[0]) > 0 && ok(w) && !longAgainstChase(w)) { if (me.mem.zoneSkip !== pick.id) { me.mem.zoneSkip = pick.id; W.log('zone', { who: me.id, to: wing, skip: pick.id }); } pick = w; }
     }
     // The man to square up: on the side with the most space (the wide option with most room that he held back).
     const blockedBy = blockedList.length ? blockedList.sort((x, y) => y.room - x.room)[0].by : null;
