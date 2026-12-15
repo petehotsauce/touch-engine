@@ -285,9 +285,6 @@ export function weave(W, me) {
   if (c && c.id === id) return readAndPlay(W, me, { options: DRIVERS.filter(x => x !== id) });
   // After the pass: the half (a link) goes back out to his width; the dumper comes round to support.
   if (c && (id === 'LL' || id === 'RL')) return to(me, c.p[0] + sideOf(id) * (S.link_width_m ?? 13) * (sideOf(id) === sideOf(c.id) ? 0.25 : 1), c.p[1] + 1.5, PHY.vmax, 2);
-  // The far link stays on his tram line, running up it level with the play and deep enough for a legal long ball:
-  // when the other side breaks the line he is the man out wide to finish.
-  if (c && T.mode === 'tram' && (id === 'LL' || id === 'RL') && W._trLane) { const ty = c.p[1] + Math.max(S.link_depth_m ?? 2.5, passDepth(c, W._trLane[id] - c.p[0])); return { vx: clamp((W._trLane[id] - me.p[0]) * 1.5, -4, 4), vy: clamp((ty - me.p[1]) * 2 + Math.min(0, c.v[1]), -PHY.vmax, 3) }; }
   if (c) return support(W, me, c);
   return to(me, me.p[0], me.p[1], 3, 1);
 }

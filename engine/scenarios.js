@@ -125,9 +125,11 @@ export const play23 = (seed = 1, { system = 'hold', y = 14, play = 'punish' } = 
   const brain = make23(play);
   const sweep = play === 'cindy' || play === 'cindy-boy';
   const start = { ...at, ...(play === 'punish' || sweep ? { RM: [at.RL[0] - 3, 1.5] } : {}), ...(sweep ? { LM: [at.RL[0] - 8, 3] } : {}) }; // the 23 Backdoor sweeper sets behind the half // C-ATT-QUICK-01: the half on the carrier's inside shoulder
-  return createWorld({ seed, onY: y - 7, ball: 'RL', players: [
+  const W = createWorld({ seed, onY: y - 7, ball: 'RL', players: [
     ...Object.entries(start).map(([id, [x, dy]], i) => ({ id, team: 'A', p: [x + j(i), y + dy + j(i + 9)], v: [0, -ROLL_MS], lane: at[id][0], brain: wingWidth(brain, play) })) /* rolling start (Pete, 15 Dec 2026) */,
     ...Object.keys(at).map((id, i) => ({ id: 'd' + id, team: 'D', p: [at[id][0] - Math.sign(at[id][0] - 25) * 1.5 + j(i + 20), y - 7], brain: SYSTEMS[system].make() })),
   ] });
+  W.p23 = true; // the 23 plays keep the read as signed off (Pete, 15 Dec 2026: back to how they were)
+  return W;
 };
 export const makePlay = (seed, { system, y, play }) => (F33[play] ? play33 : PLAYS23.includes(play) ? play23 : play32)(seed, { system, y, play });

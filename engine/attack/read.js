@@ -369,7 +369,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     const paceAt = (a, T) => { let v = Math.max(0, -a.v[1], len(a.v[0], a.v[1]) * 0.7); for (let t = 0; t < T; t += 0.02) v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; return v; };
     // A free man out wide (space_m of room) is judged where the ball meets him, running onto it (Pete, 15 Dec 2026: ML, LM's
     // 3 v 2 with RW free outside); otherwise by how deep he stands now.
-    const keeps = (a, f) => platform || ((f && room(W, a, new Set()) >= (EG.space_m ?? 8) ? f.p1[1] : a.p[1]) - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (f && len(f.p1[0] - f.p0[0], f.p1[1] - f.p0[1]) <= (RD.pop_m ?? 3) || behindFor(W, a) < 0 ? (RD.pop_min_pace_ms ?? 3.5) : (RD.min_pace_ms ?? 5))); // C-ATT-SPLIT-01: a splitting dumper is fed for the ball, not his pace // a short pop to a man coming round needs less pace
+    const keeps = (a, f) => platform || ((f && !W.p23 && room(W, a, new Set()) >= (EG.space_m ?? 8) ? f.p1[1] : a.p[1]) - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (f && len(f.p1[0] - f.p0[0], f.p1[1] - f.p0[1]) <= (RD.pop_m ?? 3) || (behindFor(W, a) < 0 && !W.p23) ? (RD.pop_min_pace_ms ?? 3.5) : (RD.min_pace_ms ?? 5))); // C-ATT-SPLIT-01: a splitting dumper is fed for the ball, not his pace // a short pop to a man coming round needs less pace
     // Room when and where the ball lands: every defender gets there at recover_ms after reacting to the pass.
     // A defender carries on his present course for his reaction time (a man committed on the carrier keeps going
     // at him), then turns for the landing point at recover_ms.
@@ -395,7 +395,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       // The receiver's own man (within at_receiver_m across of where the ball lands) isn't passed across: he is the next
       // man to draw (Pete, 15 Dec 2026, ML v corner–shut: LM's 3 v 2 with RL and RW outside).
       // Only with a man of ours beyond the receiver to carry the overlap on.
-      const pdir0 = Math.sign(f.p1[0] - me.p[0]) || 1, beyond = W.A.some(id => { const b = W.P[id]; return b !== me && pdir0 * (b.p[0] - f.p1[0]) > 2; }), rcv = beyond ? EG.at_receiver_m ?? 1.0 : -99;
+      const pdir0 = Math.sign(f.p1[0] - me.p[0]) || 1, beyond = W.A.some(id => { const b = W.P[id]; return b !== me && pdir0 * (b.p[0] - f.p1[0]) > 2; }), rcv = beyond && !W.p23 ? EG.at_receiver_m ?? 1.0 : -99;
       const unfixed = W.D.map(id => W.P[id]).filter(d => d.p[0] > lo + 0.3 && d.p[0] < hi - 0.3 && pdir0 * (f.p1[0] - d.p[0]) > rcv && d.p[1] < Math.max(me.p[1], f.p1[1]) + 1 && !engaged(d));
       if (!unfixed.length) return true;
       // Open (Pete, 15 Dec 2026): from where he catches he can make a line break. Every unengaged defender in front
@@ -570,7 +570,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       // beyond him; the carrier keeps attacking him till he commits (Pete, 15 Dec 2026: ML, LM drifted across at their
       // wing while their link, right in front of him, made the touch).
       const nearest = [...theirs].sort((x, y) => Math.abs(x.p[0] - me.p[0]) - Math.abs(y.p[0] - me.p[0]))[0];
-      if (nearest && len(nearest.p[0] - me.p[0], nearest.p[1] - me.p[1]) <= (EG.engage_m ?? 5)) continue;
+      if (!W.p23 && nearest && len(nearest.p[0] - me.p[0], nearest.p[1] - me.p[1]) <= (EG.engage_m ?? 5)) continue;
       const d = theirs.filter(q => len(q.p[0] - me.p[0], q.p[1] - me.p[1]) > (EG.engage_m ?? 5)).sort((x, y) => Math.abs(x.p[0] - me.p[0]) - Math.abs(y.p[0] - me.p[0]))[0];
       const space = Math.max(0, ...ours.map(id => room(W, W.P[id], new Set())));
       if (d && margin >= 0 && space >= (EG.space_m ?? 8) && (!best || margin > best.margin || (margin === best.margin && space > best.space))) best = { d, margin, space };
@@ -741,7 +741,7 @@ export function preDepth(me, catchPt, pace, dx) {
 /** C-ATT-ENGAGE-01 (Pete, 15 Dec 2026, the backdoor X): engaging is for when he can't get through himself. With a
  *  gap of his own (own_gap_m of room on the scan) he runs it, on his arc to the line, and keeps the overlap for later. */
 function ownGap(W, me, prefer) {
-  if (EG.own_gap_m == null || W.ball.who !== me.id || W.half === me.id) return false;
+  if (W.p23 || EG.own_gap_m == null || W.ball.who !== me.id || W.half === me.id) return false;
   const g = scan(W, me, prefer ? prefer(W, me) : null, true);
   return g.room >= EG.own_gap_m;
 }
