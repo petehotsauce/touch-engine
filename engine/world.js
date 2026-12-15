@@ -9,6 +9,7 @@ const RETIRE = R['L-ONSIDE-01'].settings.retire_m;   // L-ONSIDE-01
 const RUCK = R['C-DUMP-01'].settings;                 // C-DUMP-01
 const TOUCHES = R['L-SIX-01'].settings.touches;       // L-SIX-01
 const DIVE = R['E-DIVE-01'].settings;                 // E-DIVE-01
+const RET = (R['E-RETREAT-01'] && R['E-RETREAT-01'].settings) || {}; // E-RETREAT-01
 const DDIVE = (R['E-DIVE-02'] && R['E-DIVE-02'].settings) || {}; // E-DIVE-02 (defenders)
 const CORNER = R['C-DEF-CORNER-01'].settings;         // C-DEF-CORNER-01 (release)
 
@@ -131,6 +132,8 @@ export function step(W) {
       continue;
     }
     if (pl.dive) { pl.p[0] += pl.dive.v[0] * dt; pl.p[1] += pl.dive.v[1] * dt; pl.v = pl.dive.v.slice(); pl.t += dt; continue; }
+    // E-RETREAT-01: planting after the retreat: he can only stop, not push off yet.
+    if (pl.settleUntil != null && W.t < pl.settleUntil) wants[id] = { ...wants[id], vx: 0, vy: 0 };
     steer(pl, wants[id], dt);
     pl.p[0] = clamp(pl.p[0], -1, 51);
     if (pl.team === 'A' && W.ball.who !== id) { const x = clamp(pl.p[0], 0.3, 49.7); if (x !== pl.p[0]) { pl.p[0] = x; pl.v[0] = 0; } } // a support player stays on the pitch
@@ -138,7 +141,10 @@ export function step(W) {
   }
   W.t += dt;
   // 2. Onside (L-ONSIDE-01): a defender is onside once he is back behind the line.
-  for (const id of W.D) { const d = W.P[id]; if (!d.onside && d.p[1] <= W.onY + 0.25) { d.onside = true; W.log('onside', { who: id }); } }
+  // E-RETREAT-01 (Pete, 15 Dec 2026): the toucher, retreating on his corner angle with his hips turned, has to plant
+  // (turn_s) when he reaches onside before he can push off again. The rest of the line backs off facing the ball,
+  // and the physics (braking from the backpedal) already limits them.
+  for (const id of W.D) { const d = W.P[id]; if (!d.onside && d.p[1] <= W.onY + 0.25) { d.onside = true; if (d.v[1] < -0.5 && W.ruck && W.ruck.toucher === id) d.settleUntil = W.t + (RET.turn_s ?? 0.3); W.log('onside', { who: id }); } }
   // 3. Ball in flight: interceptions (E-INTERCEPT-01), then the catch.
   if (W.ball.state === 'air') {
     const f = W.ball.flight, bp = flightPos(f, W.t);

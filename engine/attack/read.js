@@ -277,7 +277,10 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       const ours = (options || W.A).filter(id => id !== me.id && W.P[id] && W.P[id].p[1] >= me.p[1] - 0.5 && (sd * (W.P[id].p[0] - me.p[0]) > 1 || (Math.abs(W.P[id].p[0] - me.p[0]) < (EG.loop_m ?? 4) && (W.P[id].p[1] > me.p[1] + 0.5 || (W.ruck && W.ruck.half === id)))));
       if (!ours.some(id => sd * (W.P[id].p[0] - me.p[0]) > 1)) continue;
       // Theirs: live defenders only. The man who has just made the touch is out of the game for this phase (Pete).
-      const theirs = W.D.map(x => W.P[x]).filter(q => threat(W, q) && q.down == null && !q.ddive && !(W.ruck && W.ruck.toucher === q.id) && sd * (q.p[0] - me.p[0]) > 1 && q.p[1] < me.p[1] + 1);
+      // Counted where they will be shortly (proj_s on present course): a cornering defence is running to the short
+      // side, so the space opens infield (Pete, 15 Dec 2026: against a corner, step infield and use the overlap there).
+      const px = q => q.p[0] + q.v[0] * (EG.proj_s ?? 0.8);
+      const theirs = W.D.map(x => W.P[x]).filter(q => threat(W, q) && q.down == null && !q.ddive && !(W.ruck && W.ruck.toucher === q.id) && sd * (px(q) - me.p[0]) > 1 && q.p[1] < me.p[1] + 1);
       const outer = theirs.length ? Math.max(...theirs.map(q => sd * q.p[0])) * sd : me.p[0];
       const tl = (sd < 0 ? outer : 50 - outer) < (EG.touchline_gap_m ?? 4) ? 1 : 0;
       const margin = ours.length + 1 - theirs.length - tl;

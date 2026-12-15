@@ -42,6 +42,7 @@
    "bounce_inside_m": 0.5,
    "space_m": 8,
    "look_across_m": 12,
+   "proj_s": 0.8,
    "touchline_gap_m": 0,
    "loop_m": 4,
    "outside_m": 0.5
