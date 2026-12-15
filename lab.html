@@ -277,7 +277,7 @@ const dlabel = x => dname(x) + (x.ant === 'punish' ? ', expecting the punish' : 
 function strongWeak(which) {
   const key = `${sel.plat}/${sel.play}/${sel.vr}`, cur = drill && drill.dk;
   if (!DEFV) {
-    const r = MATRIX && MATRIX.r[key]; if (!r) return;
+    const r = MATRIX && MATRIX.r[key]; if (!r) { pick(); load(); return; } // no results for this play yet (e.g. the sub box moves): just load it
     // Strong against: the defence it scores most against; weak against: the one that stops it, conditioned where that is
     // what stops it (a defence expecting the punish).
     const opts = defCols(cur, r).sort((a, b) => which === 's' ? r[colOf(b.Dv, b.ant)] - r[colOf(a.Dv, a.ant)] : r[colOf(a.Dv, a.ant)] - r[colOf(b.Dv, b.ant)]);
