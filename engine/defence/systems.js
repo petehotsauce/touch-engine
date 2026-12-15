@@ -217,7 +217,9 @@ export const SYSTEMS = {
         const sd = side(W, me.id), edge = sd < 0 ? 0 : 50, c = W.carrier && W.carrier();
         if (c && !W.D.includes(c.id) && Math.abs(c.p[0] - me.p[0]) < (P.winger_engage_m ?? 7)) return null; // his man or the ball is on him: defend normally
         const band = P.winger_band_m ?? 10, x = clamp(me.p[0], Math.min(edge, edge - sd * band), Math.max(edge, edge - sd * band));
-        const xs = clamp(x, sd < 0 ? 3 : 50 - band, sd < 0 ? band : 47);
+        let xs = clamp(x, sd < 0 ? 3 : 50 - band, sd < 0 ? band : 47);
+        // Jon (Pistons, 'Get tight!'): the wings about 20 m apart, 25 at most: no further than wing_ball_m from the ball.
+        if (P.wing_ball_m != null) xs = clamp(xs, bp[0] - P.wing_ball_m, bp[0] + P.wing_ball_m);
         return { ...to(xs, W.onY + up), face };
       };
       // After the third touch: a conservative flat line. Everyone gets back square and holds; nobody shoots.

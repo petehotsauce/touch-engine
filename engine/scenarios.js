@@ -121,7 +121,9 @@ export const play33 = (seed = 1, { system = 'hold', y = 14, play = 'backdoor' } 
 /** Line attack off a 23 (the link goes down in the 21 channel) about y m out (B-23-01). */
 export const play23 = (seed = 1, { system = 'hold', y = 14, play = 'punish' } = {}) => {
   const j = k => ((seed * 9301 + k * 49297) % 233280) / 233280 - 0.5;
-  const at = { LW: [5, 2], LL: [13, 1.5], LM: [21, 1], RM: [29, 1], RL: [37, 0], RW: [45, 1.5] };
+  // Pete, 15 Dec 2026: the 23 set starts further left (shift_m), for more space on the right for the backdoor to run into.
+  const sh = -((RULES['B-23-01'] && RULES['B-23-01'].settings && RULES['B-23-01'].settings.shift_m) ?? 4);
+  const at = { LW: [Math.max(3, 5 + sh), 2], LL: [13 + sh, 1.5], LM: [21 + sh, 1], RM: [29 + sh, 1], RL: [37 + sh, 0], RW: [45 + sh, 1.5] };
   const brain = make23(play);
   const sweep = play === 'cindy' || play === 'cindy-boy';
   const start = { ...at, ...(sweep ? { LM: [at.RL[0] - 8, 3] } : {}) }; // the 23 Backdoor sweeper sets behind the half // C-ATT-QUICK-01: the half on the carrier's inside shoulder
