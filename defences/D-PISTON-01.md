@@ -4,7 +4,7 @@ tier: defence
 title: "4-2 piston (Lions)"
 fit_ref: null
 scope: { phases: [line, midfield], roles: [defence], defences: [D-PISTON-01] }
-settings: { players: 3, shoot_speed_ms: 8, extra_link_touches: [], first_set: true, first_cover: true, first_mid_cover: 0.1, first_link_lane: 0.85, first_link_ms: 7, winger_shoot: true, winger_shoot_ms: 6, winger_gap_m: 2, mid_x_m: 1, link_x_m: 3.5, link_aim_m: 1.5, winger_band_m: 15, winger_in_m: 1.5, winger_up_m: 2, winger_speed_ms: 4, winger_engage_m: 7, winger_off_m: 2, load_back_m: 0, go_m: 1.5, go_early_s: 0.4, shoot_lead_s: 0.3, flat_after_touch: 3, broken_flat: true, broken_from_touch: 2, broken_offside_m: 3, onside_m: 5, flat_depth_m: 0, flat_drop_m: 6, flat_engage_m: 2.5, squeeze: 0.3 }
+settings: { players: 3, shoot_speed_ms: 8, extra_link_touches: [], first_set: true, first_cover: true, first_mid_cover: 0.1, first_link_lane: 0.85, first_link_ms: 7, winger_shoot: true, winger_shoot_ms: 6, winger_gap_m: 2, mid_x_m: 1, link_x_m: 3.5, link_aim_m: 1.5, winger_band_m: 15, winger_in_m: 1.5, winger_up_m: 2, winger_speed_ms: 4, winger_engage_m: 7, winger_off_m: 2, load_back_m: 0, go_m: 1.5, go_early_s: 0.4, shoot_lead_s: 0.3, flat_after_touch: 3, line_system: shut, line_m: 20, broken_flat: true, broken_from_touch: 2, broken_offside_m: 3, onside_m: 5, flat_depth_m: 0, flat_drop_m: 6, flat_engage_m: 2.5, squeeze: 0.3 }
 exceptions: []
 tests: []
 source: "Lions playbook (Pete, 13-14 Dec 2026): 4-2 piston in the policy library"
@@ -28,3 +28,5 @@ status: in-new-engine (closed off 14 Dec 2026)
 **After the slower square ruck (C-DUMP-01, 0.6 s):** 3.3 m a touch over the three piston touches, no tries in 16.
 
 **Pistons broken (Jon; Pete, 15 Dec 2026).** Once the attack takes a touch on the second line (the toucher was not one of that phase's shooters), or the touch comes so far on that the next shooting middle is still more than `broken_offside_m` offside (more than he can make up before the ball is played), no defender is onside and set to shoot at the next runner, so the line goes flat straight away rather than waiting for the third touch: the links hold back, the middles recover. In Taxi the second touch breaks the pistons, which leaves room for the 32 set-up on the left.
+
+**Into the line defence (Pete, 15 Dec 2026).** The piston is a midfield defence. Once the ball is within `line_m` (20 m) of their try line the team moves into its line defence policy (`line_system`, corner–shut by default) for the rest of the set.

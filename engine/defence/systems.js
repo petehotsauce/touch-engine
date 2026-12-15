@@ -84,6 +84,21 @@ const scoopPre = (W, me, { face, to, roles: R }) => {
   return { ...to(lx, ly, P.cut_ms ?? 6), face };
 };
 
+/**
+ * Midfield to line defence (Pete, 15 Dec 2026): a midfield system (piston, wave) hands over to the team's line defence
+ * policy once the ball is within line_m of their try line, and stays there for the rest of the set.
+ */
+function toLine(P, mid) {
+  const name = P.line_system; if (!name || !SYSTEMS[name]) return mid;
+  const line = SYSTEMS[name].make();
+  return (W, me) => {
+    if (!W._lineD) {
+      const c = W.carrier && W.carrier(), y = c ? c.p[1] : W.ball.pos ? W.ball.pos[1] : W.ruck ? W.ruck.mark[1] : 99;
+      if (y < (P.line_m ?? 20)) { W._lineD = true; W.log('read', { who: me.id, why: `inside ${P.line_m ?? 20} m: into the line defence (${SYSTEMS[name].name})` }); }
+    }
+    return (W._lineD ? line : mid)(W, me);
+  };
+}
 export const SYSTEMS = {
   // Line defence: four core policies (D-LINE-*, Pete 14 Dec 2026), each a setting or two on the shared base.
   // Corner-hold (D-HOLD-01): toucher pulls his corner; the open side hold in the gaps.
@@ -385,7 +400,7 @@ export const SYSTEMS = {
         }
         return !!W._pisFlat;
       };
-      return (W, me) => (broken(W) || W.touches >= (P.flat_after_touch ?? 3) ? flat : piston)(W, me);
+      return toLine(P, (W, me) => (broken(W) || W.touches >= (P.flat_after_touch ?? 3) ? flat : piston)(W, me));
     },
   },
   // Jon's piston sizes (Classroom, 'Midfield defence - Pistons'): 2-player against arrows (runner and wrapper, no inside ball),

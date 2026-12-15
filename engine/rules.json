@@ -978,6 +978,8 @@
    "go_early_s": 0.4,
    "shoot_lead_s": 0.3,
    "flat_after_touch": 3,
+   "line_system": "shut",
+   "line_m": 20,
    "broken_flat": true,
    "broken_from_touch": 2,
    "broken_offside_m": 3,

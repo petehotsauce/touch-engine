@@ -277,6 +277,10 @@ export function taxi(W, me) {
     // into the left 32 channel, then wraps round behind him to his inside.
     if (!W.ruck.half) W.ruck.half = 'LL';
     const inf = Math.sign(25 - m[0]) || 1, g = gap(P.dLM, P.dLL);
+    // As any 32 Short: behind the toucher, on towards the heels of the next man outside him (usually their LL).
+    const te = [...W.events].reverse().find(e => e.k === 'touch'), tch = te && te.by && P[te.by];
+    const outMan = tch ? (W.D.map(k => P[k]).filter(q => q !== tch && (q.p[0] - tch.p[0]) * -inf > 0.5).sort((a, b) => Math.abs(a.p[0] - tch.p[0]) - Math.abs(b.p[0] - tch.p[0]))[0] || P.dLL) : P.dLL;
+    const heels = () => [outMan.p[0] + inf * (S.heels_in_m ?? 0.5), outMan.p[1] - (S.heels_m ?? 1.5)];
     // Before the ball is down (RM still placing it) LL is already going in to the ball and RL is setting his strike;
     // they don't drift off in support of the dumper.
     if (car && car.id === 'RM' && W.ball.who === 'RM') {
@@ -284,11 +288,14 @@ export function taxi(W, me) {
       if (id === 'RL') return to(me, m[0] + inf * (S.r3_side_m ?? 2.5), m[1] + (S.r3_depth_m ?? 2.5) + 1, PHY.vmax, 3);
     }
     if (id === 'LL' && (ground || (W.half === 'LL' && W.ball.who === 'LL' && me.mem.popped !== W.ruck.n))) { const w = ruckHalf(W, me, 'RL'); if (w.pass) me.mem.popped = W.ruck.n; return w; }
-    if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'LL')) return strikeAt(W, me, [bx + inf * (S.r3_side_m ?? 2.5), by + (S.r3_depth_m ?? 2.5)], [bx + inf * 0.3, by + 0.3], [g[0], g[1] - 2.5], S, 'LL');
+    if (id === 'RL' && W.ball.who !== 'RL' && !inAir(W, 'RL') && !(car && car.id !== 'LL')) return strikeAt(W, me, [bx + inf * (S.r3_side_m ?? 2.5), by + (S.r3_depth_m ?? 2.5)], [bx + inf * 0.3, by + 0.3], heels(), S, 'LL'); // as any 32 Short: behind the toucher, on towards the heels of their link
     if (id === 'RM' && W.ball.who !== 'RM') { const sx = m[0] - inf * (S.r3_split_m ?? 5); if (ground && W.t < W.ruck.rollAt) return dumperClear(W, me, [sx, m[1] + 1.5]); return to(me, sx, (car ? car.p[1] : m[1]) + 1.5, PHY.vmax, 3); }
     if (car && car.id === 'RL') {
       if (id === 'LL') { const tx = car.p[0] + inf * (S.wrap_in_m ?? 2), ty = car.p[1] + (S.wrap_in_depth_m ?? 1.5); return { vx: clamp(car.v[0] + (tx - me.p[0]) * 3, -PHY.vmax, PHY.vmax), vy: clamp(car.v[1] + (ty - me.p[1]) * 3, -PHY.vmax, PHY.vmax) }; }
-      if (id === 'RL') return readAndPlay(W, me, { options: ['RM', 'LW', 'LL', 'LM'], attackFirst: true, platform: true });
+      // He keeps attacking the hole behind the toucher, on towards the heels of their link: the options come off that
+      // (their link not cornering: step him on the outside).
+      if (id === 'LW') return to(me, car.p[0] - inf * (S.lw_r3_m ?? 7), car.p[1] + 2, PHY.vmax, 3); // the outside option: he comes with RL, not off to the touchline
+      if (id === 'RL') { return readAndPlay(W, me, { options: ['RM', 'LW', 'LL', 'LM'], prefer: heels, attackFirst: true, platform: true }); }
       return support(W, me, car);
     }
   }
