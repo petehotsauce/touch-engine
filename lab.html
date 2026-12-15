@@ -384,7 +384,7 @@ function setCap(v) {
   if (v) { freezeWas = OPT.freeze; OPT.freeze = false; } else { OPT.freeze = freezeWas; $('tvcap').hidden = true; }
   $('oFreeze').checked = OPT.freeze;
 }
-let lastHit = null, SPEED = 1, holdUntil = 0, capAt = -1, PH = [], phNow = -1;
+let flashRaf = 0, lastHit = null, SPEED = 1, holdUntil = 0, capAt = -1, PH = [], phNow = -1;
 const fAt = t => { const F = W.frames; let lo = 0, hi = F.length - 1; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (F[md].t <= t) lo = md; else hi = md - 1; } return lo; };
 const touches = () => W.events.filter(e => e.k === 'touch');
 function frame() {
@@ -441,6 +441,14 @@ function draw() {
   ctx.fillStyle = '#2d8136'; for (let y = 0; y < 70; y += 8) ctx.fillRect(Math.min(sx(0), sx(50)), sy(y), Math.abs(sx(50) - sx(0)), sy(Math.min(y + 4, 70)) - sy(y));
   // Hatched in-goals.
   for (const [ya, yb] of [[-7, 0], [70, 77]]) { ctx.save(); ctx.beginPath(); ctx.rect(Math.min(sx(0), sx(50)), sy(ya), Math.abs(sx(50) - sx(0)), sy(yb) - sy(ya)); ctx.clip(); ctx.fillStyle = '#1f5c27'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1; for (let x = -10; x < 62; x += 1.6) { ctx.beginPath(); ctx.moveTo(sx(x), sy(ya)); ctx.lineTo(sx(x + 7), sy(yb)); ctx.stroke(); } ctx.restore(); }
+  // The try celebration, as in the app (Pete, 15 Dec 2026): the in-goal where it was scored flashes in alternate
+  // diagonal stripes, green when the Lions score, red when they concede, for as long as the try is on screen.
+  { const o = W.outcome; if (o && o.k === 'try' && T >= o.t - 0.01) {
+    const col = DEFV ? '#e0352b' : '#2fbf5a', ph = Math.floor(performance.now() / 300) % 2;
+    ctx.save(); ctx.beginPath(); ctx.rect(Math.min(sx(0), sx(50)), sy(-7), Math.abs(sx(50) - sx(0)), sy(0) - sy(-7)); ctx.clip(); ctx.fillStyle = col; ctx.globalAlpha = 0.85;
+    for (let x = -10, i = 0; x < 62; x += 1.6, i++) if (i % 2 === ph) { ctx.beginPath(); ctx.moveTo(sx(x), sy(-7)); ctx.lineTo(sx(x + 1.6), sy(-7)); ctx.lineTo(sx(x + 8.6), sy(0)); ctx.lineTo(sx(x + 7), sy(0)); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    if (!playing && !flashRaf) flashRaf = requestAnimationFrame(() => { flashRaf = 0; if (!playing) draw(); }); } }
   // The crest mown in at halfway.
   if (crest && crest.complete && 35 > Y0 - 8 && 35 < Y1 + 8) { const cw = 13 * m, ch = cw * (crest.naturalHeight / crest.naturalWidth || 1); ctx.save(); ctx.globalAlpha = 0.14; ctx.globalCompositeOperation = 'luminosity'; ctx.drawImage(crest, sx(25) - cw / 2, sy(35) - ch / 2, cw, ch); ctx.restore(); }
   const line = (x0, y0, x1, y1, lw = 2, dash) => { ctx.setLineDash(dash || []); ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(sx(x0), sy(y0)); ctx.lineTo(sx(x1), sy(y1)); ctx.stroke(); ctx.setLineDash([]); };
