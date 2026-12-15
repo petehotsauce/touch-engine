@@ -4,7 +4,7 @@ tier: engine
 title: Defenders diving for a touch
 fit_ref: "FIT Playing Rules, 5th edition: 10 (the touch)"
 scope: { phases: [all], roles: [defence], defences: [all] }
-settings: { min_speed_ms: 4.5, max_angle_deg: 30, dive_reach_m: 2.6, flight_s: 0.4, keep_speed: 0.85, miss_down_s: 1.8, touch_down_s: 1.0, chance: 0.5, look_s: 0.5, gain_s: 0.1 }
+settings: { min_speed_ms: 4.5, max_angle_deg: 30, dive_reach_m: 2.6, flight_s: 0.4, keep_speed: 0.85, miss_down_s: 1.8, touch_down_s: 1.0, chance: 0.5, look_s: 0.5, gain_s: 0.1, fixed_m: 3, fixed_s: 0.6, min_close_ms: 1.5, engaged_m: 1.5 }
 exceptions: []
 tests: []
 source: "Pete, 15 Dec 2026 (defenders dive only with momentum, within about 30 degrees, and pay heavily for a miss); values proposed by Claude"
@@ -25,3 +25,9 @@ A dive takes 0.4 s, at 85% of his speed, in a straight line. His reach grows fro
 - **A touch:** he is still on the ground for 1.0 s. That slows his retreat to onside and can matter for the next phase.
 
 **Why:** a dive buys about a metre of reach. That only makes sense when a defender's momentum is already taking him at the carrier, as when covering the corner or chasing a break. A defender who dives at a runner who has just passed is out of the game. Multiphase attack should exploit that.
+
+**Fixed on the passer (Pete, 15 Dec 2026).** A defender fixed on the passer (within `fixed_m`, facing him) at the moment of the pass cannot dive out at the receiver for `fixed_s`: his hips are on the passer. In the 33 Backdoor, their LM, fixed by our LM on his outside, no longer dives onto RM after the slip.
+
+**Closing, not chasing (Pete, 15 Dec 2026).** A defender dives only if he is closing on the carrier at `min_close_ms` or more; never at a man running away from him.
+
+Nor while another attacker is within `engaged_m` of him: he is still tied up with that man.

@@ -454,7 +454,11 @@
    "touch_down_s": 1,
    "chance": 0.5,
    "look_s": 0.5,
-   "gain_s": 0.1
+   "gain_s": 0.1,
+   "fixed_m": 3,
+   "fixed_s": 0.6,
+   "min_close_ms": 1.5,
+   "engaged_m": 1.5
   }
  },
  "E-FIX-01": {

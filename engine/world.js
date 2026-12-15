@@ -38,6 +38,10 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
   }
   W.carrier = () => (W.ball.state === 'hold' ? W.P[W.ball.who] : null);
   W.pass = (fromId, toId, ahead, opts = {}) => {
+    // E-DIVE-02 (Pete, 15 Dec 2026, the Backdoor): a defender fixed on the passer (close, facing him) can't dive out
+    // onto the receiver straight away: his hips are on the passer for fixed_s.
+    { const pa = W.P[fromId]; for (const id of W.D) { const d = W.P[id], dx = pa.p[0] - d.p[0], dy = pa.p[1] - d.p[1], L = len(dx, dy) || 1;
+      if (L < (DDIVE.fixed_m ?? 3) && (Math.cos(d.hip) * dx + Math.sin(d.hip) * dy) / L > 0.5) d.fixedUntil = W.t + (DDIVE.fixed_s ?? 0.6); } }
     // E-PASS-04 (Pete, 14 Dec 2026): the pass is placed into the receiver's running line, so he catches it
     // without breaking stride: he keeps running that line, at full pace, while it is in the air.
     // His line is the way he is running, but always up the pitch: a receiver still coming round (a wrap) runs
@@ -263,6 +267,10 @@ function diveReach(d, c, now) {
 function shouldDDive(W, d) {
   const c = W.carrier();
   if (!c || c.dive || W.D.includes(c.id)) return false;
+  if (d.fixedUntil != null && W.t < d.fixedUntil) return false; // fixed on the passer
+  if (W.A.some(id => id !== c.id && len(W.P[id].p[0] - d.p[0], W.P[id].p[1] - d.p[1]) < (DDIVE.engaged_m ?? 1.5))) return false; // still tied up with another attacker
+  // Not diving at a man running away from him: he must be closing on the carrier (min_close_ms), not chasing him from behind.
+  { const rx = c.p[0] - d.p[0], ry = c.p[1] - d.p[1], L = len(rx, ry) || 1; if (((d.v[0] - c.v[0]) * rx + (d.v[1] - c.v[1]) * ry) / L < (DDIVE.min_close_ms ?? 1.5)) return false; }
   const sp = len(d.v[0], d.v[1]);
   if (sp < (DDIVE.min_speed_ms ?? 5)) return false;
   const tf = (DDIVE.flight_s ?? 0.4) / 2, qx = c.p[0] + c.v[0] * tf, qy = c.p[1] + c.v[1] * tf;
