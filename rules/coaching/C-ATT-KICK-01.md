@@ -4,7 +4,7 @@ tier: coaching
 title: "The kick out: burst outward to take a defender on the outside"
 fit_ref: null
 scope: { phases: [line], roles: [attack], defences: [all] }
-settings: { kick_s: 0.7, kick_dist_m: 5, approach_ms: 3, swerve_deg_s: 220 }
+settings: { burst_out_m: 3.5, burst_fwd_m: 1, outside_m: 1.5, shoulder_m: 1.0, burst_s: 0.4, kick_s: 0.7, kick_dist_m: 5, approach_ms: 3, swerve_deg_s: 220 }
 exceptions: []
 tests: []
 source: "Pete, 14 Dec 2026: the long isn't a true long because the runner doesn't kick out; the same for the 32 set-up, where the middle goes from relatively static with square hips to attacking hard on the outside of his opposite man"
@@ -18,3 +18,6 @@ A runner kicks out: he goes from relatively static, hips square, to bursting har
 **The kick is his move (14 Dec 2026):** for 0.7 s after a kick out the read (C-ATT-READ-01) makes no side step on top of it; he can still pass if a defender commits.
 
 **The 32 Long kick out (Pete, 14 Dec 2026: he should be aiming for the 32 channel the other side of the pitch from the ruck):** as the half picks up, the runner plants off his hard short line (a cut, E-HIPS-01) and swerves away at up to 360 degrees a second for the far 32 channel, between their middle and far link, level with their line. He keeps that line onto the pass and after the catch until he is into the channel; then he reads and plays. His intended heading turns at the swerve rate and the physics turns his body as fast as his grip allows.
+
+## The fix kick-out (Pete, 15 Dec 2026)
+On the 32, 33 and 23 set-ups the carrier walks up square, then bursts sharply out: a planted burst mostly sideways (to 3.5 m outside the defender he faces, 1 m forward), for at most 0.4 s (burst_s), to turn the defender's hips outward. Then he goes forward onto that defender's outside shoulder (shoulder_m 1.0) to take the touch and win the ruck. It is a fix, not a break.

@@ -143,3 +143,7 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - D-SHUT-01: the shutting defenders step up and in but don't shoot hard; their pace across is capped at 3 m/s (shut_pace_ms), both when marking in and when biting. Only after a touch, with a ruck, and never for the toucher. England Touch's Corner/Shut policy is harder ("blitz their inside defender's man"); that's still available by removing the cap.
 - B-32-SHORT-01: the half passes, holds until the runner has gone past, then wraps behind him (no cut across his line).
 - Effect: 32 Short vs Corner–shut 14/16 (was 10), Screen 16. Old-grade matches 39/100 (was 40). Losses: 2nd phase vs shut (11 → 3), Splitter-cut and ML-passive, where the harder shut had helped them.
+
+## 2026-12-15 — The fix kick-out is a sharp sideways burst
+- C-ATT-KICK-01, kickOutWide: on the 32, 33 and 23 set-ups the carrier walks up square, then makes a planted burst mostly sideways (to 3.5 m outside his defender, 1 m forward) for at most 0.4 s to turn the defender's hips out. Then he goes forward onto the defender's outside shoulder to take the touch. Touches at 1.2–1.4 s, ruck won. Old-grade matches unchanged at 36/100. (Uncapped, the 33 carrier ran round his man and the touch came at 2.25 s: 27/100.)
+- The 32 Short half wraps to the runner's outside once the runner has crossed in front of him.

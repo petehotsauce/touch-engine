@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, preDepth, threat } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, preDepth, threat } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -50,7 +50,7 @@ export function play32Short(W, me) {
       const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
       if (!me.mem.kicked && len(dRM.p[0] - me.p[0], dRM.p[1] - me.p[1]) > (KK.kick_dist_m ?? 5)) return { vx: clamp((dRM.p[0] - me.p[0]) * 1.5, -1, 1), vy: -(KK.approach_ms ?? 3), face: -Math.PI / 2 };
       const gx = dRM.p[0] + ((dRL.p[0] - dRM.p[0]) * (S.fix_gap_share ?? 0.5)), tx = Math.max(gx, dRM.p[0] + (S.fix_outside_m ?? 1.5));
-      return kickOut(W, me, [tx, dRM.p[1] - 1]);
+      return kickOutWide(W, me, dRM, Math.sign(dRL.p[0] - dRM.p[0]) || 1, [tx, dRM.p[1] - 1]);
     }
     if (id === 'RL') return { ...to(me, rm.p[0] + 1, rm.p[1] + (S.half_heels_m ?? 1.5), PHY.vmax, 3), vy: clamp((rm.p[1] + 1.5 - me.p[1]) * 2, -PHY.vmax, PHY.vmax) + rm.v[1] * 0.9 };
     if (id === 'LM') return to(me, rm.p[0] - (S.runner_side_m ?? 7), rm.p[1] + (S.strike_depth_m ?? 5), PHY.vmax, 1.5);

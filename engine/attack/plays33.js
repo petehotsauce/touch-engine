@@ -5,7 +5,7 @@
 // (The legacy 33 platform has RM shift right and pass inside to LM first; here the ball starts with the carrier.)
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide } from './read.js';
 
 const S = (R['B-33-01'] && R['B-33-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -45,7 +45,7 @@ export function make33(play) {
       const car = P[dumper], opp = fam === 'b' ? dLM : dRM;
       if (id === dumper) {
         if (!me.mem.kicked && len(opp.p[0] - me.p[0], opp.p[1] - me.p[1]) > (S.kick_dist_m ?? 5)) return { vx: clamp((opp.p[0] - me.p[0]) * 1.5, -1, 1), vy: -(S.approach_ms ?? 3), face: -Math.PI / 2 };
-        return kickOut(W, me, [(dLM.p[0] + dRM.p[0]) / 2, Math.min(dLM.p[1], dRM.p[1]) - 1]);
+        return kickOutWide(W, me, opp, Math.sign(((dLM.p[0] + dRM.p[0]) / 2) - opp.p[0]) || 1, [(dLM.p[0] + dRM.p[0]) / 2, Math.min(dLM.p[1], dRM.p[1]) - 1]);
       }
       if (id === half) return to(me, car.p[0] + (fam === 'b' ? 1.2 : -1.2), car.p[1] + 1.5, PHY.vmax, 3);
       return to(me, me.lane ?? me.p[0], car.p[1] + 2, 6, 1);

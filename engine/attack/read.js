@@ -454,3 +454,20 @@ function engageBounce(W, me) {
   want.commit = () => { if (me.mem.bounced !== d.id) { me.mem.bounced = d.id; W.log('bounce', { who: me.id, at: d.id }); } if (W.t - (me.mem.engage.t0 ?? me.mem.engage.t) < (EG.bounce_max_s ?? 1.5)) me.mem.engage.t = W.t; }; // he keeps squaring up the same man
   return want;
 }
+
+/**
+ * C-ATT-KICK-01, the fix kick-out (Pete, 15 Dec 2026): from walking up square, a sharp planted burst mostly
+ * sideways, to get outside the shoulder of the defender he is facing at about the defender's depth, turning his hips
+ * outward (to win the ruck); only once he is outside him does he go forward into the channel (target).
+ */
+export function kickOutWide(W, me, d, side, target) {
+  const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
+  // A short, sharp burst (burst_s): enough to turn his hips out, not a run round him.
+  if (!me.mem.kickWideDone && side * (me.p[0] - d.p[0]) < (KK.outside_m ?? 1.2) && (me.mem.kicked == null || W.t - me.mem.kicked < (KK.burst_s ?? 0.4))) {
+    const tx = d.p[0] + side * (KK.burst_out_m ?? 2.5), ty = me.p[1] - (KK.burst_fwd_m ?? 1.5);
+    return kickOut(W, me, [tx, ty], { plant: true });
+  }
+  me.mem.kickWideDone = true;
+  // Outside him: forward onto his outside shoulder to take the touch there (a fix, not a break).
+  return kickOut(W, me, [d.p[0] + side * (KK.shoulder_m ?? 1.0), d.p[1] - 1]);
+}

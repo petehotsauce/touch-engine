@@ -60,6 +60,11 @@
   "title": "The kick out: burst outward to take a defender on the outside",
   "status": "in-new-engine",
   "settings": {
+   "burst_out_m": 3.5,
+   "burst_fwd_m": 1,
+   "outside_m": 1.5,
+   "shoulder_m": 1,
+   "burst_s": 0.4,
    "kick_s": 0.7,
    "kick_dist_m": 5,
    "approach_ms": 3,
