@@ -7,6 +7,7 @@ import { PHY, len, dirFactor, inFront, clamp } from '../physics.js';
 import R from '../rules.json' with { type: 'json' };
 const RUCKS = R['C-DUMP-01'].settings;
 const RT = (R['C-DEF-RETIRE-01'] && R['C-DEF-RETIRE-01'].settings) || {};
+const MA = (R['C-DEF-MIDALERT-01'] && R['C-DEF-MIDALERT-01'].settings) || {};
 
 export const SET = {
   // Post-touch: stand in the gap on the inside of your man, a step off the line (C-DEF-GAP-01).
@@ -118,6 +119,14 @@ export function setDefence(opt = {}) {
       return w;
     }
     if (me.mem.hes && W.t < me.mem.hes) return { vx: 0, vy: 0, face, style };
+    // C-DEF-MIDALERT-01: an alert middle reads a pass into his channel (or to his own man) and goes to meet it.
+    if (MA.on !== false && W.ball.state === 'air' && roles(W)[me.id] === 'M' && W.A.includes(W.ball.flight.to) && W.t - W.ball.flight.t0 >= PHY.react) {
+      const f = W.ball.flight, r = W.P[f.to], mine = W.P[marks(W)[me.id]] === r || Math.abs(f.p1[0] - me.p[0]) < (MA.channel_m ?? 4);
+      if (mine && len(f.p1[0] - me.p[0], f.p1[1] - me.p[1]) < (MA.range_m ?? 8) && f.p1[1] > me.p[1] && Math.abs(f.p1[0] - 25) < (MA.middle_m ?? 12)) {
+        if (!me.mem.alert) { me.mem.alert = true; W.log('alert', { who: me.id, on: r.id }); }
+        return to(f.p1[0], Math.min(f.p1[1] - PHY.reach, me.p[1] + 3));
+      }
+    }
     const c = W.carrier();
     if (c) {
       // The touching middle is beaten most of the time (Pete, 14 Dec 2026): he is out of the next phase.
@@ -159,17 +168,33 @@ export function setDefence(opt = {}) {
         if (!me.mem.bit) { me.mem.bit = true; me.mem.bitAt = W.t; W.log('bite', { who: me.id, on: c.id }); }
         // Line defence: hold your ground across his line and reach in late, when he is about level.
         // A credible wrap (a team-mate coming round close behind the carrier) makes the biter hesitate: he goes flat-footed (C-DUMP-01).
-        if (!me.mem.wrapHes && W.half !== c.id && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < 5) {
+        if (!me.mem.wrapHes && !me.mem.alert && W.half !== c.id && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < 5) { // an alert middle doesn't go flat-footed (C-DEF-MIDALERT-01)
           const wr = W.A.map(id => W.P[id]).find(a => a !== c && len(a.p[0] - c.p[0], a.p[1] - c.p[1]) < RUCKS.wrap_threat_m && a.p[1] >= c.p[1] - 0.5 && Math.abs(a.v[0]) > 2);
           if (wr) { me.mem.wrapHes = true; me.mem.hes = W.t + C.hesitate; W.log('hesitate', { who: me.id, on: c.id, wrap: wr.id }); return { vx: 0, vy: 0, face, style }; }
         }
         if (C.lateReach && W.half === c.id && c.p[1] - me.p[1] > 1.2 && inFront(me, c.p[0], c.p[1])) return to(c.p[0] + c.v[0] * 0.3, me.p[1]); // against a running dummy half only: show him the hole, reach in late (a touch on him is a turnover)
         return go();
       }
+      // C-DEF-MIDALERT-01 (Pete, 15 Dec 2026, the 33 Backdoor v corner-hold): a middle stays alert to a carrier coming
+      // into the middle of the pitch. If the carrier is his own man, or attacking his channel, and the first man is not
+      // already on him, the middle steps up to meet him rather than standing off or getting back early.
+      if (MA.on !== false && roles(W)[me.id] === 'M' && first && first.d !== me && inFront(me, c.p[0], c.p[1])) {
+        const mine = W.P[marks(W)[me.id]] === c || Math.abs(c.p[0] - me.p[0]) < (MA.channel_m ?? 4);
+        const dc = len(c.p[0] - me.p[0], c.p[1] - me.p[1]), firstOn = len(first.d.p[0] - c.p[0], first.d.p[1] - c.p[1]) < (MA.first_on_m ?? 2);
+        if (mine && dc < (MA.range_m ?? 8) && !firstOn && Math.abs(c.p[0] - 25) < (MA.middle_m ?? 12)) { if (!me.mem.alert) { me.mem.alert = true; W.log('alert', { who: me.id, on: c.id }); } return go(); }
+      }
+      // ...and while the first man is on the carrier, a middle whose own man is in slip range holds him (on his inside
+      // shoulder, at his own line) rather than coming across: he has to be there if the ball is slipped.
+      if (MA.on !== false && roles(W)[me.id] === 'M' && first && first.d !== me) {
+        const mm = W.P[marks(W)[me.id]];
+        if (mm && mm !== c && len(mm.p[0] - c.p[0], mm.p[1] - c.p[1]) < (RT.slip_cover_m ?? 8) && mm.p[1] - c.p[1] < (MA.slip_depth_m ?? 3) && len(first.d.p[0] - c.p[0], first.d.p[1] - c.p[1]) < (MA.first_engaged_m ?? 4)) {
+          const sd = Math.sign(c.p[0] - mm.p[0]) || 1; return { ...to(mm.p[0] + sd * (MA.inside_m ?? 0.8), Math.min(me.p[1] + 1, mm.p[1] - (MA.off_m ?? 3))), face: Math.atan2(mm.p[1] - me.p[1], mm.p[0] - me.p[0]) };
+        }
+      }
       if (second && second.d === me && len(c.p[0] - me.p[0], c.p[1] - me.p[1]) < 7) {
         const f = first.d, beaten = !inFront(f, c.p[0], c.p[1]) || c.p[1] < f.p[1] - 0.3;
         if (beaten) { if (!me.mem.step) { me.mem.step = true; W.log('stepin', { who: me.id, for: f.id, on: c.id }); } return go(); }
-        if (second.t - first.t < C.doubt && !me.mem.hesDone) { me.mem.hesDone = true; me.mem.hes = W.t + C.hesitate; W.log('hesitate', { who: me.id, on: c.id }); return { vx: 0, vy: 0, face, style }; }
+        if (second.t - first.t < C.doubt && !me.mem.hesDone && !me.mem.alert) { me.mem.hesDone = true; me.mem.hes = W.t + C.hesitate; W.log('hesitate', { who: me.id, on: c.id }); return { vx: 0, vy: 0, face, style }; }
       }
       // A touch is about to be made: the rest may start getting back (C-DEF-RETIRE-01).
       // ...but not a man whose own attacker is in slip range of the carrier (Pete, 15 Dec 2026, the 33 Backdoor): he stays

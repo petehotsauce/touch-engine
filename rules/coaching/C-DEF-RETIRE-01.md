@@ -4,7 +4,7 @@ tier: coaching
 title: Retiring starts when the touch is imminent
 fit_ref: null
 scope: { phases: [line], roles: [], defences: [all] }
-settings: { slip_cover_m: 6, slip_depth_m: 1.5 }
+settings: { slip_cover_m: 8, slip_depth_m: 1.5 }
 exceptions: []
 tests: []
 source: Pete, 14 Dec 2026

@@ -308,12 +308,26 @@
   "status": "in-new-engine",
   "settings": {}
  },
+ "C-DEF-MIDALERT-01": {
+  "tier": "coaching",
+  "title": "Middles stay alert in the middle",
+  "settings": {
+   "channel_m": 4,
+   "range_m": 8,
+   "first_on_m": 2,
+   "middle_m": 12,
+   "slip_depth_m": 3,
+   "first_engaged_m": 4,
+   "inside_m": 0.8,
+   "off_m": 3
+  }
+ },
  "C-DEF-RETIRE-01": {
   "tier": "coaching",
   "title": "Retiring starts when the touch is imminent",
   "status": "in-new-engine",
   "settings": {
-   "slip_cover_m": 6,
+   "slip_cover_m": 8,
    "slip_depth_m": 1.5
   }
  },
