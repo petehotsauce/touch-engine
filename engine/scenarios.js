@@ -3,7 +3,10 @@ import { passDepth } from './attack/read.js';
 import { createWorld, run } from './world.js';
 import { setDefence } from './defence/set.js';
 import { basicAttack, shouldDive, driveAttack } from './attack/basic.js';
-import { SYSTEMS } from './defence/systems.js';
+import { SYSTEMS as BASE_SYSTEMS } from './defence/systems.js';
+import { anticipate } from './defence/anticipate.js';
+// A line policy may be conditioned (D-ANTICIPATE-01): "<policy>+punish" is the policy expecting the punish.
+const SYSTEMS = new Proxy(BASE_SYSTEMS, { get: (t, k) => { if (typeof k !== 'string' || !k.includes('+')) return t[k]; const [b, a] = k.split('+'); return t[b] && { ...t[b], make: () => anticipate(a, t[b].make()) }; } });
 import { make33, FAMILY as F33 } from './attack/plays33.js';
 import { make23, PLAYS23 } from './attack/plays23.js';
 import { play32Short, play32Screen, play32Long, play32Second, play32Switch, play32Counties, play32Rip } from './attack/plays.js';

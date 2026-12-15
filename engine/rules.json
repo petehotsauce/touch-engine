@@ -782,6 +782,16 @@
    "points": 1
   }
  },
+ "D-ANTICIPATE-01": {
+  "title": "Conditioned defence, expecting the punish",
+  "settings": {
+   "corner_past_m": 1,
+   "corner_ms": 8,
+   "slide_ms": 1.5,
+   "wing_slide_ms": 1,
+   "slide_s": 0.6
+  }
+ },
  "D-CHANNEL-01": {
   "tier": "defence",
   "title": "Channel (variant of corner–hold)",
