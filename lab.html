@@ -267,12 +267,12 @@ function renderNotes(P, Q, V, Dp, Dv, dk) {
     const R0 = N && RS && RS[N.old]; if (R0 && R0.def) h += fold('How to stop it (research)', '<ul>' + R0.def.map(x => `<li>${x}</li>`).join('') + '</ul>' + src(R0));
   }
   const nk = (DEFV ? 'def-' : '') + ((N && N.old) || ('eng-' + key.replace(/\//g, '-')));
-  h += fold(DEFV ? "Coach's notes: defending this" : "Coach's notes", `<textarea id="nt" aria-label="Coach's notes" placeholder="Calls, cues and what to watch for"></textarea><div class="nrow"><button type="button" id="ns">Save notes</button><span class="nst" id="nst">Loading saved notes…</span></div>`);
+  h += fold(DEFV ? "Coach's notes: defending this" : "Coach's notes", `<textarea class="ntxt" aria-label="Coach's notes" placeholder="Calls, cues and what to watch for"></textarea><div class="nrow"><button type="button" class="nsave">Save notes</button><span class="nst">Loading saved notes…</span></div>`);
   $('notes').innerHTML = h; noteKeyNow = nk; loadCoach(nk);
 }
 function loadCoach(nk) {
-  const st = $('nst'), ta = $('nt'), db = typeof notesDb !== 'undefined' ? notesDb : null; if (noteUnsub) { try { noteUnsub(); } catch (e) {} noteUnsub = null; }
-  $('ns').onclick = async () => { if (!db) { st.textContent = 'Saving works when the page is opened on claude.ai.'; return; } try { await db.doc('notes/' + nk).set({ text: ta.value.slice(0, 5000), at: Date.now() }); st.textContent = 'Saved for everyone.'; } catch (e) { st.textContent = e && e.code === 'not_granted' ? 'You can read notes but not edit them.' : 'Could not save. Try again.'; } };
+  const NB = $('notes'), st = NB.querySelector('.nst'), ta = NB.querySelector('.ntxt'), db = typeof notesDb !== 'undefined' ? notesDb : null; if (noteUnsub) { try { noteUnsub(); } catch (e) {} noteUnsub = null; }
+  NB.querySelector('.nsave').onclick = async () => { if (!db) { st.textContent = 'Saving works when the page is opened on claude.ai.'; return; } try { await db.doc('notes/' + nk).set({ text: ta.value.slice(0, 5000), at: Date.now() }); st.textContent = 'Saved for everyone.'; } catch (e) { st.textContent = e && e.code === 'not_granted' ? 'You can read notes but not edit them.' : 'Could not save. Try again.'; } };
   if (!db) { st.textContent = 'Shared notes load when the page is opened on claude.ai.'; return; }
   const to = setTimeout(() => { st.textContent = 'Could not load saved notes yet.'; }, 10000);
   try { noteUnsub = db.doc('notes/' + nk).onSnapshot(sn => { clearTimeout(to); if (noteKeyNow !== nk) return; const d = sn.exists ? sn.data() : null; if (document.activeElement !== ta) ta.value = d && typeof d.text === 'string' ? d.text : ''; st.textContent = d ? 'Saved notes shown.' : 'No notes yet.'; }, () => { clearTimeout(to); st.textContent = 'Notes can only be read by people the page is shared with.'; }); } catch (e) { st.textContent = 'Notes are not available here.'; }
