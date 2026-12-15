@@ -94,6 +94,12 @@ export function make33(play) {
         if (play === 'ml') {
           const dIn = P.dLL, heels = () => [om.p[0] - (S.ml_heels_inside_m ?? 0.8), om.p[1] - (S.ml_heels_behind_m ?? 2.5)];
           const runTo = (mm, [x, y]) => { const dx = x - mm.p[0], dy = y - mm.p[1], d = len(dx, dy) || 1; return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; };
+          // Our winger reads RL's pass coming (Pete, 15 Dec 2026): a little higher and further infield, off RL rather than
+          // his lane, never drifting back (tempering), so there is no stutter as the ball comes across.
+          if (id === 'RW' && !(car && car.id === 'RW') && !(W.ball.state === 'air' && W.ball.flight.to === 'RW')) {
+            const rl = P.RL, w = to(me, Math.min(47, rl.p[0] + (S.ml_rw_out_m ?? 6)), rl.p[1] + (S.ml_rw_depth_m ?? 1.5), PHY.vmax, 3);
+            return { ...w, vy: Math.min(w.vy, Math.max(0.5, rl.v[1])) };
+          }
           if (ground && id === dumper) return dumperClear(W, me, [Math.max(om.p[0] + (S.ml_split_outside_m ?? 2.5), m[0] + 3), m[1] + 1]); // C-DUMP-03: straight into his split
           // The runner: waits wide and deep on the short side, then strikes flat out on a straight diagonal through the
           // catch point just inside the ball, timed to arrive just after the pick-up.

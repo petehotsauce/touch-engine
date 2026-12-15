@@ -17,7 +17,9 @@ const CP = (R['C-ATT-CATCHPASS-01'] && R['C-ATT-CATCHPASS-01'].settings) || {}, 
  * Is defender d a threat (Pete, 15 Dec 2026)? Attackers are not afraid of being touched by an offside player unless
  * he is close to being onside, as in the side-step rule: onside, or within near_onside_m of the onside line.
  */
-export const threat = (W, d) => d.onside || d.p[1] - (W.onY ?? -99) <= (RD.near_onside_m ?? 1.5);
+// Pete, 15 Dec 2026: a defender cornering back fast is read by where he will be onside, not where he is: he counts once
+// he is within near_onside_s of getting onside at his current retreat speed.
+export const threat = (W, d) => { const gap = d.p[1] - (W.onY ?? -99); return d.onside || gap <= (RD.near_onside_m ?? 1.5) || (d.v[1] < -1 && gap / -d.v[1] <= (RD.near_onside_s ?? 0.6)); };
 
 /** How fast defender d is closing on attacker a (m/s). */
 export const closing = (d, a) => { const dx = a.p[0] - d.p[0], dy = a.p[1] - d.p[1], L = len(dx, dy) || 1; return (d.v[0] * dx + d.v[1] * dy) / L; };
@@ -249,8 +251,10 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).
     const dd = W.P[did], dist = len(dd.p[0] - me.p[0], dd.p[1] - me.p[1]), ux = (dd.p[0] - me.p[0]) / (dist || 1), uy = (dd.p[1] - me.p[1]) / (dist || 1);
     const cl = Math.max(1, closing(dd, me) + me.v[0] * ux + me.v[1] * uy);
-    const ttc = Math.max(0, dist - PHY.reach) / cl;
-    const across = Math.abs(dd.v[0]) > Math.abs(dd.v[1]); // chasing across (back of him) or square at him (his face)
+    // An offside man can't touch before he is onside (Pete, 15 Dec 2026): his time to contact is at least his time to get onside.
+    const tOn = !dd.onside && dd.v[1] < -0.5 ? Math.max(0, dd.p[1] - (W.onY ?? -99)) / -dd.v[1] : 0;
+    const ttc = Math.max(Math.max(0, dist - PHY.reach) / cl, tOn);
+    const across = Math.abs(dd.v[0]) > Math.abs(dd.v[1]) || (!dd.onside && closing(dd, me) < 1); // a man retreating to his corner is stepped behind, not across his face // chasing across (back of him) or square at him (his face)
     const stepWin = across ? (RD.step_back_s ?? 0.5) : (RD.step_face_s ?? 0.8);
     // Pass first (Pete, 14 Dec 2026): a legal pass to a man with clear room beats a step, unless he is within
     // dive_over_pass_m of the line with nobody square in front of him.
@@ -272,9 +276,10 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // his momentum if he is chasing across, outside his far shoulder if he is square.
     // During a kick out (C-ATT-KICK-01) the kick is his move: no step on top of it.
     const kicking = me.mem.kicked != null && W.t - me.mem.kicked < (((R['C-ATT-KICK-01'] || {}).settings || {}).kick_s ?? 0.7);
+    // Pete, 15 Dec 2026: holding his line never stops him stepping the cornering toucher just before he is onside.
     // Step late (overnight 14-15 Dec 2026): as late as the window allows (within step_late_s of its edge), so the
     // defender is committed and can't re-track; before that he keeps running (his arc, the scan).
-    if (!pick && !drawing && !noStep && !me.mem.stepped && !kicking && ttc >= stepWin && ttc <= stepWin + (RD.step_late_s ?? 0.2)) {
+    if (!pick && !drawing && (!noStep || (W.ruck && dd.id === W.ruck.toucher && !dd.onside)) && !me.mem.stepped && !kicking && ttc >= stepWin && ttc <= stepWin + (RD.step_late_s ?? 0.2)) {
       me.mem.stepped = true;
       // Step hard (Pete, 14 Dec 2026): a big lateral plant, mostly across, then on.
       const sd = across ? -Math.sign(dd.v[0]) || 1 : -(Math.sign(dd.p[0] - me.p[0]) || 1), sa = (RD.step_angle_deg ?? 60) * Math.PI / 180;

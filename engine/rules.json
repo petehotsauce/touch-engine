@@ -76,6 +76,7 @@
   "title": "Read the defenders' actions (core decision making)",
   "status": "in-new-engine",
   "settings": {
+   "near_onside_s": 0.8,
    "bite_m": 1.8,
    "step_in_m": 5,
    "step_in_speed_ms": 1.5,
