@@ -8,7 +8,7 @@ import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
 import { passType } from '../ball.js';
 
-const RD = (R['C-ATT-READ-01'] && R['C-ATT-READ-01'].settings) || {}, RF = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings) || {};
+const CP = (R['C-ATT-CATCHPASS-01'] && R['C-ATT-CATCHPASS-01'].settings) || {}, RD = (R['C-ATT-READ-01'] && R['C-ATT-READ-01'].settings) || {}, RF = (R['L-FORWARD-01'] && R['L-FORWARD-01'].settings) || {};
 
 /**
  * Is defender d a threat (Pete, 15 Dec 2026)? Attackers are not afraid of being touched by an offside player unless
@@ -24,6 +24,10 @@ export function committed(W, d, me) {
   if (!threat(W, d) || d.p[1] > me.p[1] - (RD.in_front_m ?? 0.3)) return null; // only defenders in front of him: one chasing from behind is beaten while he keeps running
   const dist = len(d.p[0] - me.p[0], d.p[1] - me.p[1]);
   if (dist < (RD.bite_m ?? 1.8)) return 'is on him';
+  // C-ATT-CATCHPASS-01 (Pete, 15 Dec 2026): just after the catch, his outside defender (away from the pass) rushing him
+  // is a trigger: a catch-pass to the man outside.
+  if (me.mem.caughtAt != null && W.t - me.mem.caughtAt < (CP.window_s ?? 0.6) && me.mem.catchFromX != null
+    && Math.sign(d.p[0] - me.p[0]) === Math.sign(me.p[0] - me.mem.catchFromX) && dist < (CP.rush_m ?? 9) && closing(d, me) >= (CP.rush_ms ?? 3)) return 'rushes him';
   if (dist < (RD.step_in_m ?? 5) && Math.sign(me.p[0] - d.p[0]) * d.v[0] > (RD.step_in_speed_ms ?? 1.5)) return 'steps in';
   if (dist < (RD.hard_corner_m ?? 4) && closing(d, me) > (RD.hard_corner_ms ?? 3)) return 'comes hard';
   // Chases too hard: coming across at him fast from the side (the non-touching middle cornering hard).
@@ -147,8 +151,10 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
     // Momentum (Pete, 14 Dec 2026): he takes it at pace (his speed when the ball arrives, accelerating onto it from
     // where he is), not going backwards, and no deeper than that pass needs plus max_extra_depth_m. Passes that
     // give ground are only for setting up a platform (`platform`).
-    const plan = a => W.planPass ? W.planPass(me.id, a.id) : null;
-    const legal = (a, f) => !f || f.p1[1] >= f.p0[1] - (RF.fwd_tol_m ?? 0.5);
+    const plan = a => W.planPass ? W.planPass(me.id, a.id, { catchPass: why === 'rushes him' }) : null;
+    const cpass = why === 'rushes him';
+    // A catch-pass receiver who is still behind the ball checks his run onto it (E-PASS-04 'check'), so it isn't forward.
+    const legal = (a, f) => !f || f.p1[1] >= f.p0[1] - (RF.fwd_tol_m ?? 0.5) || (cpass && a.p[1] >= me.p[1] + (CP.check_behind_m ?? 0.5));
     const paceAt = (a, T) => { let v = Math.max(0, -a.v[1], len(a.v[0], a.v[1]) * 0.7); for (let t = 0; t < T; t += 0.02) v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; return v; };
     const keeps = (a, f) => platform || (a.p[1] - me.p[1] <= passDepth(me, a.p[0] - me.p[0]) + (RD.max_extra_depth_m ?? 3) && paceAt(a, f ? f.T : 0.5) >= (RD.min_pace_ms ?? 5));
     // Room when and where the ball lands: every defender gets there at recover_ms after reacting to the pass.
@@ -163,7 +169,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       const ang = Math.acos(Math.max(-1, Math.min(1, (dx * me.v[0] + dy * me.v[1]) / (d * sp)))) * 180 / Math.PI;
       return ang <= (d <= (P3.pop_m ?? 3) ? (P3.pop_max_back_deg ?? 150) : (P3.max_back_deg ?? 115)); };
     const ok = a => { const f = plan(a); return legal(a, f) && natural(f) && keeps(a, f) && (!f || roomAt(f) >= (RD.catch_room_m ?? 0.5)); };
-    const pick = open.find(a => (!byD || byD.includes(a.id)) && room(W, a, g) > myRoom + (RD.better_m ?? 1) && ok(a));
+    const pick = open.find(a => (!byD || byD.includes(a.id)) && (cpass || room(W, a, g) > myRoom + (RD.better_m ?? 1)) && ok(a));
     // Time before the committed defender reaches him: a pass needs the least, a step more; stepping across the
     // back of a man chasing across is easier than across the face of a man shutting in square (Pete, 14 Dec 2026).
     // Both men's speeds count (a link holding his ground closes as fast as the carrier runs at him).
@@ -184,7 +190,7 @@ export function readAndPlay(W, me, { line, prefer, options, platform = false, ar
       if (!me.mem.read || me.mem.read !== pick.id) { me.mem.read = pick.id; W.log('read', { who: me.id, why: `${did.replace(/^d/, 'their ')} ${why}: to ${pick.id}`, to: pick.id }); }
       pick.mem.from = me.id; pick.mem.fromT = W.t;
       W._readUsed = { t: W.t, ids: new Set([...gone.entries()].filter(e => trig(e[1])).map(e => e[0])) };
-      return { vx: 0, vy: -PHY.vmax, pass: pick.id };
+      return { vx: 0, vy: -PHY.vmax, pass: pick.id, ...(cpass ? { catchPass: true } : {}) };
     }
     // Nobody free (or no time to pass): the step, if the window is big enough. Plant and go behind him: against
     // his momentum if he is chasing across, outside his far shoulder if he is square.

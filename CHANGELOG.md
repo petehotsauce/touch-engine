@@ -71,3 +71,10 @@ Newest first. One line per change: date · what changed · rule or play IDs.
 - The runner aims at the heels of their link all the way up to him and is never pulled out towards the winger. He holds that line with no early cut or step unless his scan shows their other middle is not shutting.
 - C-ATT-READ-01: an offside defender is no threat (no read, no room loss) unless he is within near_onside_m 1.5 of being onside, as with the side-step rule.
 - readAndPlay: `noStep`, and `optionsBy` (receivers per committed defender, now a filter). When their other middle shuts, the runner passes only to the wrapper or the dumper, never long to the wing.
+
+## 2026-12-15 — Catch-pass (C-ATT-CATCHPASS-01)
+- New skill: within 0.6 s of a catch, an outside defender (away from the pass) rushing the catcher (closing ≥3 m/s from within 9 m) is a trigger. He moves the ball on as he catches it: no draw, no better-off margin; the man outside only needs room.
+- Transfer cost by distance: ≤5 m no extra time; ≤10 m +0.05 s; longer +0.25 s and the ball at 85% speed. Passes are logged with `catch: true`.
+- A catch-pass receiver still behind the ball checks his run onto it so it isn't forward.
+- World records `mem.caughtAt` and `mem.catchFromX` on every catch.
+- Effect: 32 Short vs Corner–shut, the dumper now catch-passes to the winger, but at about 11 m it's the slow long kind and their wing often recovers. Old-grade matches over the full set: 35/100 (37 overnight).

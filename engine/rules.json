@@ -11,6 +11,25 @@
    "open_m": 2.5
   }
  },
+ "C-ATT-CATCHPASS-01": {
+  "tier": "coaching",
+  "title": "Catch-pass (fast transfer) when the outside defender rushes",
+  "status": "proposed",
+  "settings": {
+   "window_s": 0.6,
+   "rush_ms": 3,
+   "rush_m": 9,
+   "check_behind_m": 0.5,
+   "short_m": 5,
+   "medium_m": 10,
+   "extra_s": [
+    0,
+    0.05,
+    0.25
+   ],
+   "long_speed_factor": 0.85
+  }
+ },
  "C-ATT-FIX-01": {
   "tier": "coaching",
   "title": "Fix defenders by accelerating into the gaps",

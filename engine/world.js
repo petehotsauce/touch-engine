@@ -33,31 +33,31 @@ export function createWorld({ players, ball, onY, seed = 1, dt = 1 / 60, endOnTo
     W.P[pl.id] = pl; (pl.team === 'A' ? W.A : W.D).push(pl.id);
   }
   W.carrier = () => (W.ball.state === 'hold' ? W.P[W.ball.who] : null);
-  W.pass = (fromId, toId, ahead) => {
+  W.pass = (fromId, toId, ahead, opts = {}) => {
     // E-PASS-04 (Pete, 14 Dec 2026): the pass is placed into the receiver's running line, so he catches it
     // without breaking stride: he keeps running that line, at full pace, while it is in the air.
     // His line is the way he is running, but always up the pitch: a receiver still coming round (a wrap) runs
     // forward and across, never back, onto the ball.
     const rc = W.P[toId], sp = len(rc.v[0], rc.v[1]);
     const dir = lineDir(rc);
-    const f = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t);
+    const f = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t, true, opts);
     f.dir = dir;
     // Where his line would have taken him; if the ball can't go there (it would be forward), he checks his run
     // and arrives where it lands instead.
-    const free = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t, false);
+    const free = leadPass(W.P[fromId], rc, ahead || (T => runLine(rc, dir, T)), W.t, false, opts);
     if (free.p1[1] < f.p1[1] - 0.05) f.check = true;
     W.ball = { state: 'air', who: null, flight: f, pos: null };
     if (W.half === fromId) W.half = null;
     const rel = (f.p1[1] - f.p0[1]) / f.T - f.vp[1];
-    W.log('pass', { from: fromId, to: toId, type: f.type, ...(rel < -0.05 ? { fwd: +rel.toFixed(2) } : {}) });
+    W.log('pass', { from: fromId, to: toId, type: f.type, ...(f.catchPass ? { catch: true } : {}), ...(rel < -0.05 ? { fwd: +rel.toFixed(2) } : {}) });
     return f;
   };
   /** Where a pass to toId would land if the passer threw it now, ignoring the forward rule: the read uses it to
    *  pass only to a man the ball can reach without going forward (L-FORWARD-01). */
-  W.planPass = (fromId, toId) => {
+  W.planPass = (fromId, toId, opts = {}) => {
     const rc = W.P[toId], sp = len(rc.v[0], rc.v[1]);
     const dir = lineDir(rc);
-    return leadPass(W.P[fromId], rc, T => runLine(rc, dir, T), W.t, false);
+    return leadPass(W.P[fromId], rc, T => runLine(rc, dir, T), W.t, false, opts);
   };
   return W;
 }
@@ -120,7 +120,7 @@ export function step(W) {
     steer(pl, wants[id], dt);
     pl.p[0] = clamp(pl.p[0], -1, 51);
     if (pl.team === 'A' && W.ball.who !== id) { const x = clamp(pl.p[0], 0.3, 49.7); if (x !== pl.p[0]) { pl.p[0] = x; pl.v[0] = 0; } } // a support player stays on the pitch
-    if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) W.pass(id, wants[id].pass);
+    if (wants[id].pass && W.ball.state === 'hold' && W.ball.who === id) W.pass(id, wants[id].pass, null, { catchPass: !!wants[id].catchPass });
   }
   W.t += dt;
   // 2. Onside (L-ONSIDE-01): a defender is onside once he is back behind the line.
@@ -136,7 +136,7 @@ export function step(W) {
       if (dd <= INTERCEPT.catchDist) { W.outcome = { k: 'intercept', by: id, t: W.t }; W.log('intercept', { by: id, to: f.to }); return; }
       if (dd <= INTERCEPT.riskDist && !f.risk) { f.risk = id; W.log('risk', { by: id, to: f.to, d: +dd.toFixed(2) }); }
     }
-    if (W.t - f.t0 >= f.T) { W.ball = { state: 'hold', who: f.to, flight: null, pos: null }; W.log('catch', { who: f.to }); }
+    if (W.t - f.t0 >= f.T) { W.ball = { state: 'hold', who: f.to, flight: null, pos: null }; const rc = W.P[f.to]; rc.mem.caughtAt = W.t; rc.mem.catchFromX = f.p0[0]; W.log('catch', { who: f.to }); }
   }
   // 4. The ball on the ground: the half picks it up (L-ROLLBALL-01).
   if (W.ball.state === 'ground' && W.ruck && W.t >= W.ruck.rollAt) {
