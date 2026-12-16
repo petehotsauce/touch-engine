@@ -52,6 +52,14 @@ h1{margin:0;font:900 italic clamp(28px,4.5vw,40px)/1.05 "Barlow Condensed",sans-
 .viewopts[hidden]{display:none}.bsw[hidden]{display:none}.cnplay[hidden],.bigplay[hidden]{display:none}
 button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 .plats button{position:relative}.plats button[aria-expanded]{padding-right:30px}.plats button .infoi{position:absolute;top:6px;right:8px;width:19px;height:19px;margin:0;opacity:.9}.plats button[aria-expanded=true] .infoi{opacity:1}
+.condrow{display:flex;align-items:center;gap:10px;margin:10px 0 4px;flex-wrap:wrap}.condl{font:600 14px Barlow,sans-serif;color:var(--ink)}
+.sw{position:relative;width:46px;height:26px;border-radius:13px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;padding:0;flex:none;transition:background .15s}
+.sw .knob{position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:var(--ink);transition:left .15s}
+.sw[aria-checked=true]{background:var(--def);border-color:var(--def)}.sw[aria-checked=true] .knob{left:22px;background:var(--defInk,#fff)}
+.sw:focus-visible,.infob:focus-visible{outline:2px solid var(--def);outline-offset:2px}
+.infob{width:28px;height:28px;border:0;background:none;color:var(--ink);cursor:pointer;padding:2px;opacity:.85}.infob .infoi{width:22px;height:22px}.infob[aria-expanded=true]{opacity:1}
+#antWhy{flex-basis:100%;margin:0}
+@media (prefers-reduced-motion:reduce){.sw,.sw .knob{transition:none}}
 </style>
 
 <header class="top"><h1>Touch engine lab</h1><p>The Dutch Lions app's tactics board on the new engine: one set of physics for everybody and the rules from the repository. Nothing here is scripted beyond where players start.</p></header>
@@ -59,7 +67,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
   <div class="oppbox topbox"><div class="ohead"><h3 id="topTitle">Our attack</h3></div>
     <div class="picker">
       <div id="pAttBox"><p class="osub" id="attLbl">Attacking platform</p><div class="plats" id="pPlat" role="tablist" aria-label="Platform"></div><ul class="parts" id="platParts" hidden></ul><p class="osub" id="playLbl">Play</p><div class="plays" id="pPlay" role="group" aria-label="Play"></div><ul class="parts" id="pParts" hidden></ul><p class="osub" id="varLbl">Option</p><div class="plays" id="pVar" role="group" aria-label="Option"></div><ul class="parts" id="varParts" hidden></ul></div>
-      <div id="pDefBox"><p class="osub" id="defLbl">Defensive policy</p><div class="plays" id="pPol" role="group" aria-label="Defence policy"></div><ul class="parts" id="dParts" hidden></ul><p class="osub" id="dvarLbl">Variant</p><div class="plays" id="pDvar" role="group" aria-label="Defence variant"></div><ul class="parts" id="dvParts" hidden></ul><p class="osub" id="lineLbl">Inside 12 m, the line defence</p><div class="plays" id="pLine" role="group" aria-label="Line defence inside 12 m"></div><ul class="parts" id="ldParts" hidden></ul></div>
+      <div id="pDefBox"><p class="osub" id="defLbl">Defensive policy</p><div class="plays" id="pPol" role="group" aria-label="Defence policy"></div><ul class="parts" id="dParts" hidden></ul><p class="osub" id="dvarLbl">Variant</p><div class="plays" id="pDvar" role="group" aria-label="Defence variant"></div><ul class="parts" id="dvParts" hidden></ul><p class="osub" id="lineLbl">Inside 12 m, the line defence</p><div class="plays" id="pLine" role="group" aria-label="Line defence inside 12 m"></div><ul class="parts" id="ldParts" hidden></ul><div class="condrow" id="antRow"><button type="button" role="switch" id="antC" class="sw" aria-checked="false" aria-labelledby="antL"><span class="knob"></span></button><span class="condl" id="antL">Conditioned defence</span><button type="button" class="infob" id="antI" aria-expanded="false" aria-controls="condParts" aria-label="How they are conditioned"></button><span class="lockn" id="antWhy"></span></div><ul class="parts" id="condParts" hidden></ul></div>
     </div>
   </div>
   <div class="main">
@@ -88,7 +96,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
         <label title="Show which way each player is facing"><input type="checkbox" id="oFov" checked> Field of view</label><label title="Pause for a moment on every touch during playback"><input type="checkbox" id="oFreeze" checked> Freeze on touch</label><label title="Yellow arrows for the runs that matter in this phase"><input type="checkbox" id="oTele" checked> Telestrator</label>
         <label><input type="checkbox" id="oTrail" checked> Trails</label><label title="Show the coaching notes on the pitch and pause at every touch"><input type="checkbox" id="oCap"> Coaching notes</label>
         <label class="seedl">Run <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
-      <div class="gear" id="gpBox" role="region" aria-label="Game model settings" hidden><p class="lockn">The engine's physics and rules are fixed for everyone, so every result is comparable.</p><div class="viewopts" id="antRow"><label><input type="checkbox" id="antC"> Conditioned defence <span class="lockn" id="antWhy"></span></label></div></div>
+      <div class="gear" id="gpBox" role="region" aria-label="Game model settings" hidden><p class="lockn">The engine's physics and rules are fixed for everyone, so every result is comparable.</p></div>
       <div class="opts"><div class="oppbox" id="moreBox"><div class="ohead"><h3 id="oppTitle">Their defence</h3></div><div id="moreSlot"></div><p class="mmtxt" id="mmTxt" hidden></p></div></div>
     </div>
     <aside class="side">
@@ -310,6 +318,8 @@ const POL_INFO = {
   'mid/hold': 'Line hold: the whole line holds and comes up together on every touch.',
   'mid/press': 'Press: the line comes up hard together to make the touch beyond the ruck.',
 };
+// How the conditioning sets each play up (to be written with Pete; one line per play or option id).
+const COND_PLAY = {};
 const condFor = (Q, V) => (V && V.cond) || (Q && Q.cond) || 'punish';
 const ANTW = { punish: 'they expect the short side: a 32 Short or a punish, and squeeze to cover it', open: 'they expect the open side and slide to cover it' };
 const dlabel = x => dname(x) + (ANTX[x.ant] || '');
@@ -391,7 +401,9 @@ function pick() {
   const canLine = !!Dv && MIDSYS.includes(Dv.id); if (canLine) { if (!LINEDEF.some(x => x.id === sel.ld)) sel.ld = 'shut'; row('pLine', LINEDEF.map(x => ({ ...x, name: x.name.slice(6) })), sel.ld, 'ld'); $('pLine').hidden = $('lineLbl').hidden = false; } else $('pLine').hidden = $('lineLbl').hidden = true;
   const canAnt = dk === 'line'; if (!canAnt) sel.ant = 'none';
   if (canAnt && sel.ant !== 'none' && !(sel.mmAnt)) sel.ant = condFor(Q, V); sel.mmAnt = false; // the conditioning that makes their defence vulnerable to this play
-  $('antRow').hidden = !canAnt; $('antC').checked = sel.ant !== 'none'; $('antWhy').textContent = canAnt ? '(' + ANTW[sel.ant !== 'none' ? sel.ant : condFor(Q, V)] + ')' : '';
+  $('antRow').hidden = !canAnt; $('antC').setAttribute('aria-checked', String(sel.ant !== 'none')); $('antWhy').textContent = canAnt && sel.ant !== 'none' ? (sel.ant === 'punish' ? 'Expecting short side' : 'Expecting open side') : '';
+  { const ck = sel.ant !== 'none' ? sel.ant : condFor(Q, V), h = canAnt ? `<li><b>${ck === 'punish' ? 'Expecting short side' : 'Expecting open side'}.</b> ${esc(cap(ANTW[ck]))}.</li><li>${esc(COND_PLAY[V.id] || COND_PLAY[Q.id] || (ck === 'punish' ? 'This play goes away from the short side, into the space their squeeze leaves.' : 'This play attacks the short side, which their slide to the open side leaves light.'))}</li>` : '';
+    $('condParts').innerHTML = h; $('condParts').hidden = !(h && notesOpen === 'cond'); $('antI').setAttribute('aria-expanded', String(notesOpen === 'cond')); }
   { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
     const ph = N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
     const LD = canLine && DEF_NOTES && DEF_NOTES[sel.ld], one = t => t ? `<li>${esc(t)}</li>` : '';
@@ -417,7 +429,8 @@ document.addEventListener('click', e => { const b = e.target.closest('button[dat
   const ours = DEFV ? ['pol', 'dv', 'ld', 'ant'].includes(k) : ['plat', 'play', 'vr'].includes(k);
   if (ours && mm) { pick(); strongWeak(mm); return; }
   mm = null; pick(); load(); });
-$('antC').onchange = () => { const AT = shown(), P = AT.find(x => x.id === sel.plat) || AT[0], Q = P.plays.find(x => x.id === sel.play) || P.plays[0], V = Q.variants.find(x => x.id === sel.vr) || Q.variants[0]; sel.ant = $('antC').checked ? condFor(Q, V) : 'none'; mm = null; pick(); load(); };
+$('antI').innerHTML = INFO; $('antI').onclick = () => { notesOpen = notesOpen === 'cond' ? null : 'cond'; pick(); };
+$('antC').onclick = () => { $('antC').setAttribute('aria-checked', String($('antC').getAttribute('aria-checked') !== 'true')); const AT = shown(), P = AT.find(x => x.id === sel.plat) || AT[0], Q = P.plays.find(x => x.id === sel.play) || P.plays[0], V = Q.variants.find(x => x.id === sel.vr) || Q.variants[0]; sel.ant = $('antC').getAttribute('aria-checked') === 'true' ? condFor(Q, V) : 'none'; mm = null; pick(); load(); };
 window.engSection = (ids, o = {}) => { SHOW = ids && ids.length ? ids : null; DEFV = !!o.def; viewOrder(); if (W) setPlay(false); pick(); strongWeak('s'); }; // Strong against by default (Pete, 15 Dec 2026)
 window.engStop = () => { if (W) setPlay(false); };
 window.engShow = id => { // an old playbook id such as '32-short', '33-backdoor-step', 'tap-taxi'
