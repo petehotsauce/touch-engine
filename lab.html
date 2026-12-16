@@ -174,7 +174,7 @@ const ATTACK = [
       { id: 'fubar', name: 'FUBAR', make: d => s => tapOff(s, { system: d, play: 'fubar' }), what: "From a tap at halfway, the defence 10 m back (Pete). Jon: a 32 Long, then a 33 Backdoor off the second touch (it must start on the fourth touch at the latest). Our right middle taps and dumps on their middle; the half throws the long ball to LM. If they shut, LM plays the 3 on 2 outside; if they chase him, the inside ball to RL between the middles, who scores if the hole is there or takes the touch on their middle. LL watches LM and turns for the backdoor as soon as the inside ball goes; LM follows his pass to be half and feeds LL round the toucher (or fakes it and goes back inside if they all chase) (B-FUBAR-01)." }] }] },
   { id: '32', name: '32', view: 'line', def: 'line', plays: [
     { id: 'short', name: 'Short', variants: [
-      { id: 'short', name: 'Short', cond: 'open', what: T32 + 'The opposite middle runs the short line at the heels of their link; the half wraps round him; the dumper splits outside their link (B-32-SHORT-01).' },
+      { id: 'short', name: 'Standard', cond: 'open', what: T32 + 'The opposite middle runs the short line at the heels of their link; the half wraps round him; the dumper splits outside their link (B-32-SHORT-01).' },
       { id: 'screen', name: 'Screen', what: T32 + 'LM runs the short line as a decoy; RW takes off from deep, collects behind LM at pace, gets outside their other middle and plays the 3 on 2 with LL and LW (B-32-SCREEN-01).' },
       { id: '2nd', name: '2nd phase', what: T32 + 'LM takes the touch on the short line; RL, on his heels, plays it straight away long to LL, who attacks the 21 with LW outside (B-32-2ND-01).' }] },
     { id: 'long', name: 'Long', variants: [
@@ -343,6 +343,16 @@ const PLAY_INFO = {
     'The dumper splits straight back out to the open side and gets the ball straight back from the half, before their toucher is back onside.',
     'He attacks the space their offside toucher has left: a 4 on 3 to the open side, with nobody else changing position.'],
 };
+// The option-level info in Pete's words (16 Dec 2026), keyed 'plat/play/option'; shown first when the option's (i) is opened.
+const VAR_INFO = {
+  '32/short/short': ['The standard 32 play: the receiving mid runs a hard unders line at the heels of their link.',
+    'If their link bites in, this makes a 3 on 2 that a pass unlocks.',
+    "If their link stays out and their middle(s) can't cover, it's a run in for a try.",
+    'There are also inside options: step, or pop infield to the half, to use gaps in the covering defence.'],
+  '32/short/screen': ['The mid running the short unders line is a decoy, running the same line as a screen.',
+    'The wing runs behind the screen on an overs line; their runs cross at the point of the pass.',
+    'A firm pass pushes the wing out into midfield, into the space their middles leave as they run the other way to cover the short.'],
+};
 // Links out to the source videos (Pete, 16 Dec 2026): Touch Screen on YouTube, the videos read for the engine
 // (research/defence-sources.md). Keyed by defence id (variant, policy or line defence) and by play 'plat/play'.
 const VIDEOS = {
@@ -441,7 +451,7 @@ function pick() {
   { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
     const PI = PLAY_INFO[P.id + '/' + Q.id], ph = PI ? li(PI) + (N ? li(N.reads) : '') : N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
     const LD = canLine && DEF_NOTES && DEF_NOTES[sel.ld], one = t => t ? `<li>${esc(t)}</li>` : '';
-    const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li><b>${esc(pi.t)}.</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', (ph || one(V.what)) + vlink(VIDEOS[P.id + '/' + Q.id])], varParts: ['vr', one(V.what)],
+    const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li><b>${esc(pi.t)}.</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', (ph || one(V.what)) + vlink(VIDEOS[P.id + '/' + Q.id])], varParts: ['vr', (VAR_INFO[P.id + '/' + Q.id + '/' + V.id] ? li(VAR_INFO[P.id + '/' + Q.id + '/' + V.id]) : '') + one(V.what)],
       dParts: ['pol', one(POL_INFO[dk + '/' + (Dp && Dp.id)]) + (Dp && Dp.variants.length < 2 ? dh + vlink(Dv && (VIDEOS[dk + '/' + Dv.id] || VIDEOS[Dv.id])) : '')], dvParts: ['dv', dh ? dh + vlink(Dv && (VIDEOS[dk + '/' + Dv.id] || VIDEOS[Dv.id])) : ''],
       ldParts: ['ld', LD ? `<li><b>The idea.</b> ${esc(LD.idea)}</li>` + li(LD.reads) + vlink(VIDEOS['line/' + sel.ld] || VIDEOS[sel.ld]) : ''] };
     for (const [el, [k, h]] of Object.entries(panes)) { $(el).innerHTML = h; $(el).hidden = !(h && notesOpen === k); } }

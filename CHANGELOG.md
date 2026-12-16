@@ -2,6 +2,7 @@
 
 Newest first. One line per change: date · what changed · rule or play IDs.
 
+| 16 Dec 2026 | lab.html | 32 Short: option "Short" renamed "Standard"; option-level info (VAR_INFO) in Pete's words for Standard and Screen. |
 | Date | Change | IDs |
 | --- | --- | --- |
 | 2026-12-16 | Conditioned defence (Pete): one toggle, "Conditioned defence"; each play says how a defence is conditioned to be vulnerable to it. Expecting short side (they anticipate a 32 Short or a punish and squeeze to cover the short side; was "expecting the punish") for most plays; expecting open side (new, the mirror: the line slides to the open side, the toucher gets back normally) for the 32 Short and the 23 Punish. The results table now has both conditioned columns for the line defences. | lab.html, anticipate.js, D-ANTICIPATE-01, matrix |
