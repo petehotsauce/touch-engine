@@ -60,6 +60,13 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
 .infob{width:28px;height:28px;border:0;background:none;color:var(--ink);cursor:pointer;padding:2px;opacity:.85}.infob .infoi{width:22px;height:22px}.infob[aria-expanded=true]{opacity:1}
 #antWhy{flex-basis:100%;margin:0}
 @media (prefers-reduced-motion:reduce){.sw,.sw .knob{transition:none}}
+.parts li.vli{list-style:none;margin-left:-1.1em;margin-top:6px}.parts li.vli::before{content:none}
+.vlink{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px 4px 8px;border-radius:18px;border:1.5px solid #1a5fb4;color:#1a5fb4;background:#e8f0fb;font:600 14px Barlow,sans-serif;text-decoration:none}
+.vlink:hover{background:#d6e4f7;text-decoration:underline}.vlink:focus-visible{outline:2px solid #1a5fb4;outline-offset:2px}
+.vlink .yti{width:20px;height:14px;color:#d93025;flex:none}.vlink .exti{width:12px;height:12px;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .vlink{color:#8ab4f8;border-color:#8ab4f8;background:#1b2a3f}}
+:root[data-theme=dark] .vlink{color:#8ab4f8;border-color:#8ab4f8;background:#1b2a3f}
 </style>
 
 <header class="top"><h1>Touch engine lab</h1><p>The Dutch Lions app's tactics board on the new engine: one set of physics for everybody and the rules from the repository. Nothing here is scripted beyond where players start.</p></header>
@@ -336,6 +343,15 @@ const PLAY_INFO = {
     'The dumper splits straight back out to the open side and gets the ball straight back from the half, before their toucher is back onside.',
     'He attacks the space their offside toucher has left: a 4 on 3 to the open side, with nobody else changing position.'],
 };
+// Links out to the source videos (Pete, 16 Dec 2026): Touch Screen on YouTube, the videos read for the engine
+// (research/defence-sources.md). Keyed by defence id (variant, policy or line defence) and by play 'plat/play'.
+const VIDEOS = {
+  hold: ['Pulling a Corner', 'pWDZ3oOm84Y'], channel: ['Channel Defensive Policy', 'OgR6MNCR0iQ'], shut: ['Pre & Post Touch', 'tTpujWY4uqs'],
+  'line/press': ['Press Defence', 'ChFfpt7llXs'], manon: ['How effective is Man On defence?', 'GhSX74_6q5Y'], 'mid/press': ['Midfield Defence', 'X6FHR1d9vI0'],
+};
+const YTI = '<svg class="yti" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" rx="4" fill="currentColor"/><path d="M8 4l5 3-5 3z" fill="#fff"/></svg>';
+const EXTI = '<svg class="exti" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 2h3v3M10 2 5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const vlink = v => v ? `<li class="vli"><a class="vlink" href="https://www.youtube.com/watch?v=${encodeURIComponent(v[1])}" target="_blank" rel="noopener noreferrer">${YTI}<span>Watch on Touch Screen: ${esc(v[0])}</span>${EXTI}<span class="sr">(opens YouTube)</span></a></li>` : '';
 // How the conditioning sets each play up (to be written with Pete; one line per play or option id).
 const COND_PLAY = {};
 const condFor = (Q, V) => (V && V.cond) || (Q && Q.cond) || 'punish';
@@ -425,8 +441,9 @@ function pick() {
   { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
     const PI = PLAY_INFO[P.id + '/' + Q.id], ph = PI ? li(PI) + (N ? li(N.reads) : '') : N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
     const LD = canLine && DEF_NOTES && DEF_NOTES[sel.ld], one = t => t ? `<li>${esc(t)}</li>` : '';
-    const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li><b>${esc(pi.t)}.</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', ph || one(V.what)], varParts: ['vr', one(V.what)],
-      dParts: ['pol', one(POL_INFO[dk + '/' + (Dp && Dp.id)]) + (Dp && Dp.variants.length < 2 ? dh : '')], dvParts: ['dv', dh], ldParts: ['ld', LD ? `<li><b>The idea.</b> ${esc(LD.idea)}</li>` + li(LD.reads) : ''] };
+    const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li><b>${esc(pi.t)}.</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', (ph || one(V.what)) + vlink(VIDEOS[P.id + '/' + Q.id])], varParts: ['vr', one(V.what)],
+      dParts: ['pol', one(POL_INFO[dk + '/' + (Dp && Dp.id)]) + (Dp && Dp.variants.length < 2 ? dh + vlink(Dv && (VIDEOS[dk + '/' + Dv.id] || VIDEOS[Dv.id])) : '')], dvParts: ['dv', dh ? dh + vlink(Dv && (VIDEOS[dk + '/' + Dv.id] || VIDEOS[Dv.id])) : ''],
+      ldParts: ['ld', LD ? `<li><b>The idea.</b> ${esc(LD.idea)}</li>` + li(LD.reads) + vlink(VIDEOS['line/' + sel.ld] || VIDEOS[sel.ld]) : ''] };
     for (const [el, [k, h]] of Object.entries(panes)) { $(el).innerHTML = h; $(el).hidden = !(h && notesOpen === k); } }
   try { localStorage.setItem('labsel', JSON.stringify(sel)); } catch (e) {}
   mmText(P, Q, V, Dp, Dv, dk); renderNotes(P, Q, V, Dp, Dv, dk);
@@ -718,5 +735,14 @@ cv.addEventListener('click', () => { if (playing) setPlay(false); });
 $('seed').onchange = load;
 const ro = new ResizeObserver(size); ro.observe(cv);
 load();
+// Deep links (Pete, 16 Dec 2026): #la--32--counties--counties opens that tab, platform, play and option with the play's
+// notes open. Tabs: la line attack, ld line defence, ma midfield attack, md midfield defence.
+function fromHash() {
+  const m = /^#(la|ld|ma|md)--([a-z0-9]+)--([a-z0-9-]+)--([a-z0-9-]+)$/i.exec(location.hash || ''); if (!m) return;
+  sel.plat = m[2]; sel.play = m[3]; sel.vr = m[4]; notesOpen = 'play';
+  const tab = document.querySelector(`button[data-s="${m[1]}"]`); if (tab) tab.click(); else { pick(); load(); }
+  setTimeout(() => { const q = $('pPlay'); if (q) q.scrollIntoView({ block: 'start' }); }, 300);
+}
+setTimeout(fromHash, 200); window.addEventListener('hashchange', fromHash);
 }
 </script>
