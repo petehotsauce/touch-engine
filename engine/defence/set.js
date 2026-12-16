@@ -121,7 +121,7 @@ function outsideHold(W, me, x, live) {
   const atk = W.A.map(id => W.P[id]).filter(a => !a.off && inPlay(W, a) && out * (a.p[0] - me.p[0]) > (OS.outside_m ?? 0.5) && Math.abs(a.p[0] - me.p[0]) < rng && a.p[1] > me.p[1] - (OS.past_m ?? 2)).length;
   const def = live.filter(d => d !== me && d.onside && d.down == null && out * (d.p[0] - me.p[0]) > 0).length;
   if (atk <= def) return x;
-  if (out * (x - me.p[0]) < 0 && !me.mem.outHold) { me.mem.outHold = W.t; W.log('read', { who: me.id, why: `${atk} attackers outside him, ${def} team-mates: he holds, no step infield` }); }
+  if (out * (x - me.p[0]) < 0 && !me.mem.outHold) { me.mem.outHold = W.t; W.log('read', { who: me.id, why: `${atk} attacker${atk === 1 ? '' : 's'} outside him, ${def ? def + ' team-mate' + (def === 1 ? '' : 's') : 'no team-mates'}: he holds, no step infield` }); }
   return out < 0 ? Math.min(x, me.p[0]) : Math.max(x, me.p[0]);
 }
 
