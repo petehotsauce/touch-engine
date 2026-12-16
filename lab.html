@@ -57,8 +57,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
 <main class="wrap">
   <div class="oppbox topbox"><div class="ohead"><h3 id="topTitle">Our attack</h3></div>
     <div class="picker">
-      <div id="pAttBox"><p class="osub" id="attLbl">Attacking platform</p><div class="plats" id="pPlat" role="tablist" aria-label="Platform"></div><p class="osub" id="playLbl">Play</p><div class="plays" id="pPlay" role="group" aria-label="Play"></div><ul class="parts" id="pParts" hidden></ul><p class="osub" id="varLbl">Option</p><div class="plays" id="pVar" role="group" aria-label="Option"></div></div>
-      <div id="pDefBox"><p class="osub" id="defLbl">Defensive policy</p><div class="plays" id="pPol" role="group" aria-label="Defence policy"></div><ul class="parts" id="dParts" hidden></ul><p class="osub" id="dvarLbl">Variant</p><div class="plays" id="pDvar" role="group" aria-label="Defence variant"></div><p class="osub" id="lineLbl">Inside 12 m, the line defence</p><div class="plays" id="pLine" role="group" aria-label="Line defence inside 12 m"></div></div>
+      <div id="pAttBox"><p class="osub" id="attLbl">Attacking platform</p><div class="plats" id="pPlat" role="tablist" aria-label="Platform"></div><ul class="parts" id="platParts" hidden></ul><p class="osub" id="playLbl">Play</p><div class="plays" id="pPlay" role="group" aria-label="Play"></div><ul class="parts" id="pParts" hidden></ul><p class="osub" id="varLbl">Option</p><div class="plays" id="pVar" role="group" aria-label="Option"></div><ul class="parts" id="varParts" hidden></ul></div>
+      <div id="pDefBox"><p class="osub" id="defLbl">Defensive policy</p><div class="plays" id="pPol" role="group" aria-label="Defence policy"></div><ul class="parts" id="dParts" hidden></ul><p class="osub" id="dvarLbl">Variant</p><div class="plays" id="pDvar" role="group" aria-label="Defence variant"></div><ul class="parts" id="dvParts" hidden></ul><p class="osub" id="lineLbl">Inside 12 m, the line defence</p><div class="plays" id="pLine" role="group" aria-label="Line defence inside 12 m"></div><ul class="parts" id="ldParts" hidden></ul></div>
     </div>
   </div>
   <div class="main">
@@ -251,12 +251,12 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // sideways, a WIP tag on anything not yet reviewed, and the info icon on the selected one (tap it again for its notes).
 const INFO = '<svg class="infoi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.3v4M8 4.7v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 const WIPT = '<span class="tstag wip" title="Work in progress: not yet reviewed by a coach">WIP</span>';
-let notesOpen = null; // 'play' or 'pol' while the selected button's notes are open
+let notesOpen = null; // the level ('plat', 'play', 'vr', 'pol', 'dv', 'ld') whose selected button's notes are open
 const LBL = { pPlay: 'playLbl', pVar: 'varLbl', pDvar: 'dvarLbl', pLine: 'lineLbl' };
 const row = (el, items, cur, key) => {
   const R = $(el), hide = items.length < 2 && key !== 'plat' && key !== 'play' && key !== 'pol'; R.hidden = hide; if (LBL[el]) $(LBL[el]).hidden = hide;
-  const info = key === 'play' || key === 'pol';
-  if (key === 'plat') { R.classList.toggle('three', items.length === 3); R.innerHTML = items.map(x => `<button type="button" role="tab" data-k="plat" data-id="${esc(x.id)}" aria-selected="${x.id === cur}">${esc(x.name)}</button>`).join(''); return; }
+  const info = true; // every level has its notes (Pete, 16 Dec 2026)
+  if (key === 'plat') { R.classList.toggle('three', items.length === 3); R.innerHTML = items.map(x => { const on = x.id === cur; return `<button type="button" role="tab" data-k="plat" data-id="${esc(x.id)}" aria-selected="${on}"${on ? ` aria-expanded="${notesOpen === 'plat'}" title="Tap again for the notes"` : ''}>${esc(x.name)}${on ? INFO : ''}</button>`; }).join(''); return; }
   R.innerHTML = items.map(x => { const wip = /\(WIP\)/.test(x.name), nm = x.name.replace(/\s*\(WIP\)/, ''), on = x.id === cur;
     return `<button type="button" data-k="${key}" data-id="${esc(x.id)}" aria-pressed="${on}"${on && info ? ` aria-expanded="${notesOpen === key}" title="Tap again for the notes"` : ''}>${esc(nm)}${wip ? WIPT : ''}${on && info ? INFO : ''}</button>`; }).join('');
   requestAnimationFrame(() => { const b = R.querySelector('[aria-pressed=true]'); if (!b) return; const x = b.getBoundingClientRect().left - R.getBoundingClientRect().left + R.scrollLeft; if (x < R.scrollLeft || x + b.offsetWidth > R.scrollLeft + R.clientWidth) R.scrollLeft = Math.max(0, x - 8); });
@@ -288,6 +288,27 @@ const ANTX = { punish: ', conditioned: expecting short side', open: ', condition
 // Conditioned defence (Pete, 16 Dec 2026): one toggle; each play says how a defence is conditioned to be vulnerable to
 // it. Expecting short side: they anticipate a 32 Short or a punish and squeeze to cover the short side (most plays
 // go the other way). Expecting open side: the mirror, for the short-side plays themselves.
+// What each platform and each defence policy is (Pete, 16 Dec 2026: info at every level of the menu).
+const PLAT_INFO = {
+  basics: 'Drills that isolate one part of the game (the 3 on 2, the fix before a 32, the dive), so you can see a single rule at work.',
+  drive: 'Midfield attack from our 7 m line: quick rucks to make ground until the line attack. Pick the drive pattern here and their midfield defence below; inside 12 m they hand over to a line defence.',
+  sub: 'Box moves: a set play from our 7 m that gets our middles and links off efficiently (Sub off) and brings fresh players on at pace (Sub on), all on the engine. Eight subs a side; men going on or off are out of position.',
+  tap: 'From a tap at halfway with the defence 10 m back: scripted starts that lead into a 32 or a backdoor.',
+  '32': 'Line attack off a 32: our middle takes the touch in the channel between their middle and link. ' + T32 + 'The plays go short (back at the toucher\'s hole) or long (the far 32).',
+  '33': 'Line attack off a 33: ' + T33 + 'Backdoors and the plays that punish their middles.',
+  '23': 'Line attack off a 23: ' + T23 + 'The punish on the short side and the plays off it.',
+};
+const POL_INFO = {
+  'line/hold': 'Corner–hold: the toucher pulls a corner and everyone else holds their man; nobody shuts across.',
+  'line/shut': 'Corner–shut, the standard: the toucher and the short side corner; the open side shuts in towards the ball.',
+  'line/brave': 'Brave mid–brave link: the middle and link shoot up on their men to stop the ball at source.',
+  'line/manon': 'Man on: every defender stays with his man, keeping the cover.',
+  'line/squeeze': 'Squeeze: everyone shuts in, no corner; the line squeezes the ball.',
+  'mid/wave': 'The wave (point defence): one point on each carrier, the rest flat behind him and sliding, nobody shooting past the line.',
+  'mid/piston': 'The piston: shooters go up in turn on the first receivers to stress the attack, the rest hold the next line; 3-, 2- or 1-player versions.',
+  'mid/hold': 'Line hold: the whole line holds and comes up together on every touch.',
+  'mid/press': 'Press: the line comes up hard together to make the touch beyond the ruck.',
+};
 const condFor = (Q, V) => (V && V.cond) || (Q && Q.cond) || 'punish';
 const ANTW = { punish: 'they expect the short side: a 32 Short or a punish, and squeeze to cover it', open: 'they expect the open side and slide to cover it' };
 const dlabel = x => dname(x) + (ANTX[x.ant] || '');
@@ -372,7 +393,10 @@ function pick() {
   $('antRow').hidden = !canAnt; $('antC').checked = sel.ant !== 'none'; $('antWhy').textContent = canAnt ? '(' + ANTW[sel.ant !== 'none' ? sel.ant : condFor(Q, V)] + ')' : '';
   { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
     const ph = N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
-    $('pParts').innerHTML = ph; $('pParts').hidden = !(ph && notesOpen === 'play'); $('dParts').innerHTML = dh; $('dParts').hidden = !(dh && notesOpen === 'pol'); }
+    const LD = canLine && DEF_NOTES && DEF_NOTES[sel.ld], one = t => t ? `<li>${esc(t)}</li>` : '';
+    const panes = { platParts: ['plat', one(PLAT_INFO[P.id])], pParts: ['play', ph || one(V.what)], varParts: ['vr', one(V.what)],
+      dParts: ['pol', one(POL_INFO[dk + '/' + (Dp && Dp.id)]) + (Dp && Dp.variants.length < 2 ? dh : '')], dvParts: ['dv', dh], ldParts: ['ld', LD ? `<li><b>The idea.</b> ${esc(LD.idea)}</li>` + li(LD.reads) : ''] };
+    for (const [el, [k, h]] of Object.entries(panes)) { $(el).innerHTML = h; $(el).hidden = !(h && notesOpen === k); } }
   try { localStorage.setItem('labsel', JSON.stringify(sel)); } catch (e) {}
   mmText(P, Q, V, Dp, Dv, dk); renderNotes(P, Q, V, Dp, Dv, dk);
   const dname = Dv ? (Dp.variants.length > 1 ? Dp.name + ' (' + Dv.name.toLowerCase() + ')' : Dp.name) + (ANTX[sel.ant] || '') + (canLine ? ', then ' + LINEDEF.find(x => x.id === sel.ld).name.slice(6) + ' inside 12 m' : '') : '';
@@ -383,8 +407,9 @@ function pick() {
 }
 // Clicks on both sides' options (ours on top, theirs below the pitch).
 document.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || !($('pAttBox').contains(b) || $('pDefBox').contains(b))) return; const k = b.dataset.k, id = b.dataset.id;
-  if ((k === 'play' && id === sel.play) || (k === 'pol' && id === sel.pol)) { notesOpen = notesOpen === k ? null : k; pick(); return; } // the selected one again: its notes
-  if (k === 'play' || k === 'pol' || k === 'plat') notesOpen = null;
+  const curOf = { plat: sel.plat, play: sel.play, vr: sel.vr, pol: sel.pol, dv: sel.dv, ld: sel.ld };
+  if (curOf[k] === id) { notesOpen = notesOpen === k ? null : k; pick(); return; } // the selected one again: its notes
+  notesOpen = null;
   if (k === 'plat') { sel.plat = id; sel.play = sel.vr = null; } else if (k === 'play') { sel.play = id; sel.vr = null; } else if (k === 'vr') sel.vr = id; else if (k === 'pol') { sel.pol = id; sel.dv = null; } else if (k === 'ant') sel.ant = id; else if (k === 'ld') sel.ld = id; else sel.dv = id;
   // Strong against stays on (Pete, 15 Dec 2026: the default in every tab) while we change our own side: the other side
   // follows. Picking the other side by hand turns it off.
