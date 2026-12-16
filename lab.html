@@ -34,6 +34,7 @@ h1{margin:0;font:900 italic clamp(28px,4.5vw,40px)/1.05 "Barlow Condensed",sans-
 .plays[hidden],.plats[hidden],.osub[hidden]{display:none}
 .steps li button .rule{font-size:12px;color:var(--mute);margin-left:4px}
 .steps li.on button{color:var(--ink)}
+.stepsd{display:none!important} /* Pete, 16 Dec 2026: the Steps list is gone from every tab; the touch-by-touch story stays */
 .side .what{color:var(--mute);margin:0 0 12px;font-size:15px}
 .foot{font-size:13px;color:var(--mute);margin-top:14px}
 .seedl select{font:600 15px Barlow,sans-serif;min-height:36px;padding:0 8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -60,7 +61,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
 .infob{width:28px;height:28px;border:0;background:none;color:var(--ink);cursor:pointer;padding:2px;opacity:.85}.infob .infoi{width:22px;height:22px}.infob[aria-expanded=true]{opacity:1}
 #antWhy{flex-basis:100%;margin:0}
 @media (prefers-reduced-motion:reduce){.sw,.sw .knob{transition:none}}
-.parts li.vli{list-style:none;margin-left:-1.1em;margin-top:6px}.parts li.vli::before{content:none}
+.parts li.lead{list-style:none;margin-left:-1.1em;margin-bottom:2px}.parts li.lead::before{content:none}.parts li.vli{list-style:none;margin-left:-1.1em;margin-top:6px}.parts li.vli::before{content:none}
 .vlink{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px 4px 8px;border-radius:18px;border:1.5px solid #1a5fb4;color:#1a5fb4;background:#e8f0fb;font:600 14px Barlow,sans-serif;text-decoration:none}
 .vlink:hover{background:#d6e4f7;text-decoration:underline}.vlink:focus-visible{outline:2px solid #1a5fb4;outline-offset:2px}
 .vlink .yti{width:20px;height:14px;color:#d93025;flex:none}.vlink .exti{width:12px;height:12px;flex:none}
@@ -187,11 +188,10 @@ const ATTACK = [
       { id: 'rip', name: 'Step in and rip', what: T32 + 'RL steps in two strides at the gap between their middles, then rips it to LM on an out line: 3 on 2 with LL and LW (B-32-RIP-01).' }] }] },
   { id: '33', name: '33', view: 'line', def: 'line', plays: [
     { id: 'backdoor', name: 'Backdoor', variants: [
-      { id: 'backdoor', name: 'Backdoor', what: T33 + 'RL sweeps behind the half, takes off, collects at pace and bends round their toucher on the outside (C-ATT-SWEEP-01).' },
-      { id: 'backdoor-step', name: 'Step back', what: T33 + 'The same sweep; the toucher covers the outside, so RL steps back inside into the gap between their middles.' },
-      { id: 'backdoor-qb', name: 'Quarterback', what: T33 + 'The half pops to the sweeper, bounces out against the grain and gets it straight back: a 3 on 2 the other side.' },
-      { id: 'backdoor-fake', name: 'Fake (WIP)', what: T33 + 'Jon: the half shows the pass to the backdoor runner, then turns and attacks the open side at their link, with the dumper and LW outside him.' },
-      { id: 'backdoor-x', name: 'X (WIP)', what: T33 + 'Jon: as the fake, but the runner knows: he sweeps more slowly and curves in behind the half as his inside option.' }] },
+      { id: 'backdoor', name: 'Standard', what: T33 + 'RL sweeps behind the half, takes off, collects at pace and bends round their toucher on the outside (C-ATT-SWEEP-01).' },
+      { id: 'backdoor-step', name: 'Step back', what: T33 + 'The same sweep; when the defence overcommits to his outside (drifting out with him, or a man in his way) he arcs, or with less room steps back hard, to the other side of the ruck (B-33-STEP-01).' },
+      { id: 'backdoor-fake', name: 'Fake', what: T33 + 'The half shows the pass to the backdoor runner, then scoops and takes them on himself at the inside shoulder of their toucher, who has gone with the runner; the runner and the dumper are his options.' },
+      { id: 'backdoor-x', name: 'X', what: T33 + 'The half shows the pass to the backdoor runner, then fires it straight away to the dumper bouncing out hard the other way, who attacks the gap between their link and wing; the runner carries on as the decoy.' }] },
     { id: 'scoop', name: 'Scoop (WIP)', variants: [
       { id: 'scoop', name: 'Scoop', what: T33 + 'Jon: the same set-up as the backdoor, but the half picks the ball up and runs: outside the toucher first, back inside if the toucher pulls his corner.' }] },
     { id: 'ml', name: 'ML', variants: [
@@ -316,10 +316,11 @@ const PLAT_INFO = {
     'The attacking link stays out at first, keeping their defending link honest and wide and giving the chance of a 3 on 2.',
     'When the touch is imminent, the link steps infield to become dummy half.',
     'The other mid is then the primary receiver; his first movement is always a short line towards the ruck.'] },
-  '33': { t: 'Mid–mid dump', pts: [
+  '33': { t: 'Mid dumping for the other mid', pts: [
     'The mid attacks the inside shoulder of his opposite player in the 33 channel.',
     'This gives both front door (e.g. ML) and back door options to play from, so either side of the ruck can be attacked.'] },
-  '23': { t: 'Link dumping on the inside shoulder of his opposite man', pts: [
+  '23': { t: 'Link dumping for their mid', pts: [
+    'The link dumps on the inside shoulder of his opposite man.',
     'The mid comes in at half to feed either the link bouncing out on a quickie (the punish), or the other mid coming round to attack the short side on a back door.'] },
 };
 const POL_INFO = {
@@ -352,6 +353,14 @@ const VAR_INFO = {
   '32/short/screen': ['The mid running the short unders line is a decoy, running the same line as a screen.',
     'The wing runs behind the screen on an overs line; their runs cross at the point of the pass.',
     'A firm pass pushes the wing out into midfield, into the space their middles leave as they run the other way to cover the short.'],
+  '33/backdoor/backdoor': ['The outside middle steps infield to square up his opposite middle.',
+    'The middle inside him acts as half for our link, who sweeps round the back.',
+    'The runner will often come tight to the ruck to hold the defence, before kicking out to take them on on the outside.'],
+  '33/backdoor/backdoor-step': ['The same set-up as the Standard, played in anticipation of, or in response to, the defence overcommitting.',
+    'The backdoor runner either arcs or steps back hard to the other side of the ruck.'],
+  '33/backdoor/backdoor-fake': ['The same set-up as the Standard, but instead of finding the runner, the half dummies the backdoor runner.',
+    'The dummy half scoops and takes on the defence.'],
+  '33/backdoor/backdoor-x': ['The same set-up as the Standard, but instead of finding the runner, the half dummies and immediately fires a ball to the dumping middle, who is attacking hard the other way.'],
   '32/short/2nd': ['Used to turn a successful touch on the short line against the defence.',
     'The mid running the short line takes the touch (often inside the 7 m) and the half gets there quickly to feed the ball outside.'],
 };
@@ -453,7 +462,7 @@ function pick() {
   { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
     const PI = PLAY_INFO[P.id + '/' + Q.id], ph = PI ? li(PI) + (N ? li(N.reads) : '') : N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
     const LD = canLine && DEF_NOTES && DEF_NOTES[sel.ld], one = t => t ? `<li>${esc(t)}</li>` : '';
-    const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li><b>${esc(pi.t)}.</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', (ph || one(V.what)) + vlink(VIDEOS[P.id + '/' + Q.id])], varParts: ['vr', (VAR_INFO[P.id + '/' + Q.id + '/' + V.id] ? li(VAR_INFO[P.id + '/' + Q.id + '/' + V.id]) : '') + one(V.what)],
+    const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li class="lead"><b>${esc(pi.t)}:</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', (ph || one(V.what)) + vlink(VIDEOS[P.id + '/' + Q.id])], varParts: ['vr', (VAR_INFO[P.id + '/' + Q.id + '/' + V.id] ? li(VAR_INFO[P.id + '/' + Q.id + '/' + V.id]) : '') + one(V.what)],
       dParts: ['pol', one(POL_INFO[dk + '/' + (Dp && Dp.id)]) + (Dp && Dp.variants.length < 2 ? dh + vlink(Dv && (VIDEOS[dk + '/' + Dv.id] || VIDEOS[Dv.id])) : '')], dvParts: ['dv', dh ? dh + vlink(Dv && (VIDEOS[dk + '/' + Dv.id] || VIDEOS[Dv.id])) : ''],
       ldParts: ['ld', LD ? `<li><b>The idea.</b> ${esc(LD.idea)}</li>` + li(LD.reads) + vlink(VIDEOS['line/' + sel.ld] || VIDEOS[sel.ld]) : ''] };
     for (const [el, [k, h]] of Object.entries(panes)) { $(el).innerHTML = h; $(el).hidden = !(h && notesOpen === k); } }

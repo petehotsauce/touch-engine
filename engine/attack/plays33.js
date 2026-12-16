@@ -48,7 +48,10 @@ const otherMid = (W) => { const t = W.ruck && W.ruck.toucher; return W.P[t === '
  * an outside arc round their toucher.
  */
 function backdoor(W, me, play = 'backdoor') {
-  const fake = play === 'backdoor-fake' || play === 'backdoor-x', xline = play === 'backdoor-x', scoop = play === 'scoop';
+  const fake = play === 'backdoor-fake' || play === 'backdoor-x', scoop = play === 'scoop', step = play === 'backdoor-step';
+  // Pete (16 Dec 2026): the X is the dummy and an immediate ball to the dumper attacking hard the other way (what the fake
+  // did before); the fake is the dummy, then the half scoops and takes the defence on himself (B-33-FAKE-01, B-33-X-01).
+  const feedRM = play === 'backdoor-x', selfRun = play === 'backdoor-fake', xline = false;
   const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM, side = 1, c = W.carrier() || (W.ball.state === 'air' && W.P[W.ball.flight.to]) || null, car = c && !W.D.includes(c.id) ? c : null; // support reacts the moment the ball is thrown (Pete: the man skipped tracks at once)
   const inAir = to2 => W.ball.state === 'air' && W.ball.flight.to === to2;
   if (W.touches === 0) {
@@ -85,10 +88,10 @@ function backdoor(W, me, play = 'backdoor') {
   // Jon: the dumper takes the touch and steps infield, towards their other middle (not out to the backdoor side).
   // In the fake and the X he bounces out hard to that side (Pete, 15 Dec 2026): he is the open-side option against a
   // cornering defence when the half turns back.
-  if (id === 'RM' && !scoop && W.ball.who !== 'RM' && !(car && car.id === 'LL') && !(fake && car && car.id !== 'LM')) {
+  if (id === 'RM' && !scoop && W.ball.who !== 'RM' && !(car && car.id === 'LL') && !(feedRM && car && car.id !== 'LM')) {
     const inDir = -side; // infield: away from the backdoor side, towards their other middle's side
-    if (ground && W.t < W.ruck.rollAt && !fake) return to(me, m[0], m[1] + 0.3, PHY.vmax, 4); // in the fake and X he is away at once
-    if (fake) {
+    if (ground && W.t < W.ruck.rollAt && !feedRM) return to(me, m[0], m[1] + 0.3, PHY.vmax, 4); // in the fake and X he is away at once
+    if (feedRM) {
       const lm = P.LM, tx = Math.min(m[0] + inDir * (S.fake_bounce_m ?? 7), (car ? car.p[0] : lm.p[0]) + inDir * (S.fake_out_m ?? 3));
       // Pete (15 Dec 2026): RM should score. He sits a little deeper and is moving onto the feed as the half shows the
       // dummy, so he takes it at pace (he was taking it standing, level with the half, and was run down).
@@ -112,6 +115,9 @@ function backdoor(W, me, play = 'backdoor') {
     }
     if (me.mem.fakeT == null) me.mem.fakeT = W.t;
     if (W.t - me.mem.fakeT < (S.fake_show_s ?? 0.35)) return { vx: 1, vy: -1.5, face: 0 }; // shows the pass to the runner
+    // The fake (Pete, 16 Dec 2026): after the dummy the half scoops and takes them on himself, at the inside shoulder of
+    // their toucher, who has gone with the runner; the runner and the dumper are his options.
+    if (selfRun) return readAndPlay(W, me, { options: ['LL', 'RM', 'RL'], prefer: () => [(tch.p[0] + otherMid(W).p[0]) / 2, Math.min(tch.p[1], otherMid(W).p[1]) - 1], attackFirst: true });
     // Pete (15 Dec 2026): after the dummy, the ball goes to the dumper bouncing out, who attacks the 21 channel; the
     // runner carries on with his sweep as the decoy. A designed feed: as soon as it is a legal ball.
     const rm = P.RM, f = W.planPass(id, 'RM'), legal = !f || (f.p1[1] - f.p0[1]) / f.T - me.v[1] >= -0.05;
@@ -144,6 +150,25 @@ function backdoor(W, me, play = 'backdoor') {
   }
   if (W.half === id && W.ball.who === id) { const ll = P.LL, on = ll.mem.tookOff && ll.p[1] >= me.p[1] + 0.3 && len(ll.p[0] - me.p[0], ll.p[1] - me.p[1]) < 5 && ll.v[0] > 2; if (me.mem.pickT == null) me.mem.pickT = W.t; if (!on && W.t - me.mem.pickT < (S.bd_half_wait_s ?? 1.0)) return { vx: 0, vy: -0.5, face: -Math.PI / 2 }; if (ll.p[1] >= me.p[1] + 0.3) return { vx: 0, vy: -0.5, pass: 'LL' }; return readAndPlay(W, me, { options: ['LL', 'RM', 'RL', 'LW'] }); } // waits for the sweeper; never a forward ball
   if (car && car.id === 'LL') {
+    // The step back (Pete, 16 Dec 2026): the same sweep, but when the defence overcommits to his outside (their toucher
+    // or the man outside him drifting out with him, or a man there in his way) he arcs, or with less room steps back
+    // hard, to the other side of the ruck (B-33-STEP-01).
+    if (id === 'LL' && step) {
+      const SB = (R['B-33-STEP-01'] || {}).settings || {};
+      return readAndPlay(W, me, { options: ['RM', 'LM', 'RL', 'RW'], attackFirst: true, arc: (W2, m2) => {
+        if (m2.mem.backT != null) { const g = m2.mem.backTo; if (W2.t - m2.mem.backT > (SB.back_s ?? 0.6) || len(g[0] - m2.p[0], g[1] - m2.p[1]) < 1.5) return null; return { ...runAt(m2, g[0], g[1], PHY.vmax), ...(m2.mem.cut && W2.t - m2.mem.backT < 0.3 ? { cut: true } : {}) }; }
+        const outs = W2.D.map(d => W2.P[d]).filter(d => d.onside && side * (d.p[0] - m2.p[0]) > -1 && side * (d.p[0] - m2.p[0]) < (SB.look_wide_m ?? 6) && d.p[1] < m2.p[1] + 1);
+        const near = outs.reduce((a, d) => Math.min(a, len(d.p[0] - m2.p[0], d.p[1] - m2.p[1])), 99);
+        const drift = outs.some(d => side * d.v[0] > (SB.drift_ms ?? 1.5));
+        if (side * (m2.p[0] - m[0]) > 0.5 && (drift || near < (SB.step_m ?? 3.5))) {
+          m2.mem.backT = W2.t; m2.mem.cut = near < (SB.arc_room_m ?? 5);
+          const om = otherMid(W2); m2.mem.backTo = [Math.min(m[0] - side * (SB.back_m ?? 2), om.p[0] + side * 1.2), Math.min(tch.p[1], om.p[1]) - 2];
+          W2.log('read', { who: 'LL', why: `${drift ? 'they drift out with him' : 'a man in his way outside'}: ${m2.mem.cut ? 'steps back hard' : 'arcs back'} to the other side of the ruck`, rule: 'B-33-STEP-01' });
+          const g = m2.mem.backTo; return { ...runAt(m2, g[0], g[1], PHY.vmax), ...(m2.mem.cut ? { cut: true } : {}) };
+        }
+        return sweepArc(tch, side)(W2, m2);
+      } });
+    }
     if (id === 'LL') return readAndPlay(W, me, { options: ['RL', 'RW', 'RM', 'LM'], arc: sweepArc(tch, side), attackFirst: true }); // the sweeper attacks the line first
     // Pete and Jon (15 Dec 2026): the half chases on the inside of the sweeper; the dumper has stepped infield (towards
     // their other middle) and is the deeper inside option. Neither goes wider than the backdoor runner.
@@ -159,7 +184,7 @@ function backdoor(W, me, play = 'backdoor') {
 export function make33(play) {
   const fam = FAMILY[play] || 'b', { dumper, half } = roles(fam);
   return function play33(W, me) {
-    if (play === 'backdoor' || play === 'backdoor-fake' || play === 'backdoor-x' || play === 'scoop') return backdoor(W, me, play);
+    if (play === 'backdoor' || play === 'backdoor-step' || play === 'backdoor-fake' || play === 'backdoor-x' || play === 'scoop') return backdoor(W, me, play);
     const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM;
     // Phase 0: the carrier walks up square at their middle, then kicks out into the 33 channel (between their middles)
     // and takes the touch there (C-ATT-KICK-01, C-ATT-FIX-01). The half follows on his heels; the rest hold their lanes.

@@ -1469,5 +1469,18 @@
    "q_behind_m": 2.2,
    "q_drop_ms": 5
   }
+ },
+ "B-33-STEP-01": {
+  "tier": "block",
+  "title": "33 Backdoor: step back",
+  "status": "in-new-engine",
+  "settings": {
+   "look_wide_m": 6,
+   "drift_ms": 1.5,
+   "step_m": 3.5,
+   "arc_room_m": 5,
+   "back_m": 2,
+   "back_s": 0.6
+  }
  }
 }
