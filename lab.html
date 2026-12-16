@@ -326,6 +326,16 @@ const POL_INFO = {
   'mid/hold': 'Line hold: the whole line holds and comes up together on every touch.',
   'mid/press': 'Press: the line comes up hard together to make the touch beyond the ruck.',
 };
+// The play-level info in Pete's words (16 Dec 2026), shown first when the play's (i) is opened; the engine's reads follow.
+const PLAY_INFO = {
+  '32/short': ['The half pops to the non-dumping mid on a short line.',
+    'A well-timed short takes the touching player out of the game; the first port of call is to attack the open space, aiming for the heels of the short-side link.'],
+  '32/long': ['The same initial setup as the Short, but the runner bounces back out as the ball is passed.',
+    'A firm pass pushes the runner outwards, giving the chance to run against the grain of a defence expecting to cover the short side.'],
+  '32/counties': ['The same setup: the mid dumps with the link close behind him at half.',
+    'The dumper splits straight back out to the open side and gets the ball straight back from the half, before their toucher is back onside.',
+    'He attacks the space their offside toucher has left: a 4 on 3 to the open side, with nobody else changing position.'],
+};
 // How the conditioning sets each play up (to be written with Pete; one line per play or option id).
 const COND_PLAY = {};
 const condFor = (Q, V) => (V && V.cond) || (Q && Q.cond) || 'punish';
@@ -413,7 +423,7 @@ function pick() {
   { const ck = sel.ant !== 'none' ? sel.ant : condFor(Q, V), h = canAnt ? `<li><b>${ck === 'punish' ? 'Expecting short side' : 'Expecting open side'}.</b> ${esc(cap(ANTW[ck]))}.</li><li>${esc(COND_PLAY[V.id] || COND_PLAY[Q.id] || (ck === 'punish' ? 'This play goes away from the short side, into the space their squeeze leaves.' : 'This play attacks the short side, which their slide to the open side leaves light.'))}</li>` : '';
     $('condParts').innerHTML = h; $('condParts').hidden = !(h && notesOpen === 'cond'); $('antI').setAttribute('aria-expanded', String(notesOpen === 'cond')); }
   { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
-    const ph = N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
+    const PI = PLAY_INFO[P.id + '/' + Q.id], ph = PI ? li(PI) + (N ? li(N.reads) : '') : N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
     const LD = canLine && DEF_NOTES && DEF_NOTES[sel.ld], one = t => t ? `<li>${esc(t)}</li>` : '';
     const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li><b>${esc(pi.t)}.</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', ph || one(V.what)], varParts: ['vr', one(V.what)],
       dParts: ['pol', one(POL_INFO[dk + '/' + (Dp && Dp.id)]) + (Dp && Dp.variants.length < 2 ? dh : '')], dvParts: ['dv', dh], ldParts: ['ld', LD ? `<li><b>The idea.</b> ${esc(LD.idea)}</li>` + li(LD.reads) : ''] };
