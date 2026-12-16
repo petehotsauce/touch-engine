@@ -303,9 +303,17 @@ const PLAT_INFO = {
   drive: 'Midfield attack from our 7 m line: quick rucks to make ground until the line attack. Pick the drive pattern here and their midfield defence below; inside 12 m they hand over to a line defence.',
   sub: 'Box moves: a set play from our 7 m that gets our middles and links off efficiently (Sub off) and brings fresh players on at pace (Sub on), all on the engine. Eight subs a side; men going on or off are out of position.',
   tap: 'From a tap at halfway with the defence 10 m back: scripted starts that lead into a 32 or a backdoor.',
-  '32': 'Line attack off a 32: our middle takes the touch in the channel between their middle and link. ' + T32 + 'The plays go short (back at the toucher\'s hole) or long (the far 32).',
-  '33': 'Line attack off a 33: ' + T33 + 'Backdoors and the plays that punish their middles.',
-  '23': 'Line attack off a 23: ' + T23 + 'The punish on the short side and the plays off it.',
+  // Pete, 16 Dec 2026 (his words)
+  '32': { t: 'Mid dumping for their link', pts: [
+    'The 32 sees a mid dragging their opposite player out by attacking the 32 channel.',
+    'The attacking link stays out at first, keeping their defending link honest and wide and giving the chance of a 3 on 2.',
+    'When the touch is imminent, the link steps infield to become dummy half.',
+    'The other mid is then the primary receiver; his first movement is always a short line towards the ruck.'] },
+  '33': { t: 'Mid–mid dump', pts: [
+    'The mid attacks the inside shoulder of his opposite player in the 33 channel.',
+    'This gives both front door (e.g. ML) and back door options to play from, so either side of the ruck can be attacked.'] },
+  '23': { t: 'Link dumping on the inside shoulder of his opposite man', pts: [
+    'The mid comes in at half to feed either the link bouncing out on a quickie (the punish), or the other mid coming round to attack the short side on a back door.'] },
 };
 const POL_INFO = {
   'line/hold': 'Corner–hold: the toucher pulls a corner and everyone else holds their man; nobody shuts across.',
@@ -407,7 +415,7 @@ function pick() {
   { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
     const ph = N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
     const LD = canLine && DEF_NOTES && DEF_NOTES[sel.ld], one = t => t ? `<li>${esc(t)}</li>` : '';
-    const panes = { platParts: ['plat', one(PLAT_INFO[P.id])], pParts: ['play', ph || one(V.what)], varParts: ['vr', one(V.what)],
+    const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li><b>${esc(pi.t)}.</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', ph || one(V.what)], varParts: ['vr', one(V.what)],
       dParts: ['pol', one(POL_INFO[dk + '/' + (Dp && Dp.id)]) + (Dp && Dp.variants.length < 2 ? dh : '')], dvParts: ['dv', dh], ldParts: ['ld', LD ? `<li><b>The idea.</b> ${esc(LD.idea)}</li>` + li(LD.reads) : ''] };
     for (const [el, [k, h]] of Object.entries(panes)) { $(el).innerHTML = h; $(el).hidden = !(h && notesOpen === k); } }
   try { localStorage.setItem('labsel', JSON.stringify(sel)); } catch (e) {}
