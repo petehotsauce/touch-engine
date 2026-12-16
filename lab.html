@@ -171,7 +171,7 @@ const ATTACK = [
       { id: 'taxi', name: 'Finish: 32 Short', what: 'From a tap at halfway, on our 32 Short (Pete). RM taps, fixes their middle and dumps; RL pops to LM on the short line and wraps inside; LM takes the touch himself while RM comes forward to be half. The second ruck is a 3-man drive: RM half, RL arcs in off his wrap to run, LM splits out. RL holds it and draws their LL, then feeds the wrap; RM drags their left middle towards LL, who holds his width (C-ATT-LINKWIDTH-01) and comes in to half for the left 32 at the touch (B-TAXI-01). The finish: the 32 Short, RL behind the toucher to the heels of the next man out.', make: d => s => tapOff(s, { system: d }) },
       { id: 'taxi-long', name: 'Finish: 32 Long', what: 'From a tap at halfway, on our 32 Short (Pete). RM taps, fixes their middle and dumps; RL pops to LM on the short line and wraps inside; LM takes the touch himself while RM comes forward to be half. The second ruck is a 3-man drive: RM half, RL arcs in off his wrap to run, LM splits out. RL holds it and draws their LL, then feeds the wrap; RM drags their left middle towards LL, who holds his width (C-ATT-LINKWIDTH-01) and comes in to half for the left 32 at the touch (B-TAXI-01). The finish: the 32 Long back across, RL bounces out into the channel between their right middle and link, LM and RW wide outside him.', make: d => s => tapOff(s, { system: d, finish: 'long' }) },
       { id: 'taxi-auto', name: 'Finish: their pick', what: 'From a tap at halfway, on our 32 Short (Pete). RM taps, fixes their middle and dumps; RL pops to LM on the short line and wraps inside; LM takes the touch himself while RM comes forward to be half. The second ruck is a 3-man drive: RM half, RL arcs in off his wrap to run, LM splits out. RL holds it and draws their LL, then feeds the wrap; RM drags their left middle towards LL, who holds his width (C-ATT-LINKWIDTH-01) and comes in to half for the left 32 at the touch (B-TAXI-01). The finish: the attack reads both 32 channels at the third touch and calls the one with more room (shown in the log).', make: d => s => tapOff(s, { system: d, finish: 'auto' }) }] },
-    { id: 'fubar', name: 'FUBAR (WIP)', variants: [
+    { id: 'fubar', name: 'FUBAR', variants: [
       { id: 'fubar', name: 'FUBAR', make: d => s => tapOff(s, { system: d, play: 'fubar' }), what: "From a tap at halfway, the defence 10 m back (Pete). Jon: a 32 Long, then a 33 Backdoor off the second touch (it must start on the fourth touch at the latest). Our right middle taps and dumps on their middle; the half throws the long ball to LM. If they shut, LM plays the 3 on 2 outside; if they chase him, the inside ball to RL between the middles, who scores if the hole is there or takes the touch on their middle. LL watches LM and turns for the backdoor as soon as the inside ball goes; LM follows his pass to be half and feeds LL round the toucher (or fakes it and goes back inside if they all chase) (B-FUBAR-01)." }] }] },
   { id: '32', name: '32', view: 'line', def: 'line', plays: [
     { id: 'short', name: 'Short', variants: [
@@ -179,12 +179,10 @@ const ATTACK = [
       { id: 'screen', name: 'Screen', what: T32 + 'LM runs the short line as a decoy; RW takes off from deep, collects behind LM at pace, gets outside their other middle and plays the 3 on 2 with LL and LW (B-32-SCREEN-01).' },
       { id: '2nd', name: '2nd phase', what: T32 + 'LM takes the touch on the short line; RL, on his heels, plays it straight away long to LL, who attacks the 21 with LW outside (B-32-2ND-01).' }] },
     { id: 'long', name: 'Long', variants: [
-      { id: 'long', name: 'Long', what: T32 + 'LM engages their middle on the short line, then kicks out and swerves for the far 32 channel; the half throws the long ball; LL and LW wide outside (B-32-LONG-01).' },
+      { id: 'long', name: 'Standard', what: T32 + 'LM engages their middle on the short line, then kicks out and swerves for the far 32 channel; the half throws the long ball; LL and LW wide outside (B-32-LONG-01).' },
       { id: 'switch', name: 'Fade and late switch', what: T32 + 'Off the long ball LM fades at 45 degrees at their link; LL comes from behind and outside and switches back under into the hole their link leaves (B-32-SWITCH-01).' }] },
-    { id: 'fubar', name: 'FUBAR (WIP)', variants: [
-      { id: 'fubar', name: 'FUBAR', what: T32 + "Jon: a 32 Long, then a 33 Backdoor off the second touch. The 32 Long as built: if they shut, LM plays the 3 on 2 outside; if they chase him, the inside ball to RL between the middles, who scores if the hole is there or takes the touch on their middle. LL watches LM and turns for the backdoor as soon as the inside ball goes; LM follows his pass to be half and feeds LL round the toucher (or fakes it and goes back inside if they all chase) (B-FUBAR-01)." }] },
     { id: 'counties', name: 'Counties', variants: [
-      { id: 'counties', name: 'Counties', what: T32 + 'RM dumps with RL close, splits open and gets it straight back; he attacks the space of their offside toucher, 4 on 3 to the open side (B-32-COUNTIES-01).' },
+      { id: 'counties', name: 'Standard', what: T32 + 'RM dumps with RL close, splits open and gets it straight back; he attacks the space of their offside toucher, 4 on 3 to the open side (B-32-COUNTIES-01).' },
       { id: 'rip', name: 'Step in and rip', what: T32 + 'RL steps in two strides at the gap between their middles, then rips it to LM on an out line: 3 on 2 with LL and LW (B-32-RIP-01).' }] }] },
   { id: '33', name: '33', view: 'line', def: 'line', plays: [
     { id: 'backdoor', name: 'Backdoor', variants: [
@@ -195,19 +193,19 @@ const ATTACK = [
     { id: 'scoop', name: 'Scoop (WIP)', variants: [
       { id: 'scoop', name: 'Scoop', what: T33 + 'Jon: the same set-up as the backdoor, but the half picks the ball up and runs: outside the toucher first, back inside if the toucher pulls his corner.' }] },
     { id: 'ml', name: 'ML', variants: [
-      { id: 'ml', name: 'ML', what: T33 + 'LL comes in from the short side onto the pop from the half and attacks the toucher; the dumper splits into the middle–link hole; RL runs the link–wing hole.' },
+      { id: 'ml', name: 'Standard', what: T33 + 'LL comes in from the short side onto the pop from the half and attacks the toucher; the dumper splits into the middle–link hole; RL runs the link–wing hole.' },
       { id: 'ml-passive', name: 'Passive', what: T33 + 'LL runs into the line; RL is the block runner in the middle–link hole; the dumper loops deep round the back as the passive.' }] },
     { id: 'quickie', name: 'Quickie', variants: [
       { id: 'quickie', name: 'Short side', what: T33 + 'RM dumps and splits forward along the line the toucher retreats on; LM puts him back onside; he attacks the toucher and changes angle before he is onside.' },
       { id: 'quickie-open', name: 'Open side', what: T33 + 'RM dumps and splits hard to the open side; LM takes two steps and passes; RM steps the chasing middle or gives it to LL.' }] },
     { id: 'splitter', name: 'Splitter', variants: [
-      { id: 'splitter', name: 'Splitter', what: T33 + 'RM splits hard right so the toucher pulls a hard corner; RL splits the ruck and takes it in front of the offside toucher: 4 on 3 to the open side.' },
+      { id: 'splitter', name: 'Standard', what: T33 + 'RM splits hard right so the toucher pulls a hard corner; RL splits the ruck and takes it in front of the offside toucher: 4 on 3 to the open side.' },
       { id: 'splitter-cut', name: 'Cut', what: T33 + 'RM splits right; LM carries right across the face of the ruck; RL cuts back behind him, takes the inside ball and attacks the other side.' }] }] },
   { id: '23', name: '23', view: 'line', def: 'line', plays: [
     { id: 'punish', name: 'Punish', variants: [
-      { id: 'punish', name: 'Punish', cond: 'open', what: T23 + 'RL splits short; RM gives it back as soon as he steps in front; RL attacks the feet of the offside short side.' },
+      { id: 'punish', name: 'Standard', cond: 'open', what: T23 + 'RL splits short; RM gives it back as soon as he steps in front; RL attacks the feet of the offside short side.' },
       { id: 'ninja', name: 'Ninja', what: T23 + 'RL splits short so their link pulls a hard corner; RM drags their middle infield; RL cuts back inside behind him for the inside ball.' },
-      { id: 'fake-punish', name: 'Fake punish', what: T23 + 'Set up for the punish; RM shapes towards RL, then throws the out ball to LM running out at pace from behind the 7, through the hands to LL.' }] },
+      { id: 'fake-punish', name: 'Fake', what: T23 + 'Set up for the punish; RM shapes towards RL, then throws the out ball to LM running out at pace from behind the 7, through the hands to LL.' }] },
     { id: 'cindy', name: 'Backdoor', variants: [
       { id: 'cindy', name: 'Girl', what: T23 + 'LM sweeps round behind RM, takes the pass and bounces out round their toucher for pace; RL splits infield; RM takes off infield to hold their middle.' },
       { id: 'cindy-boy', name: 'Boy', what: T23 + 'LM sweeps round behind RM, takes the pass and curls back inside, at the gap between their toucher and their middle; RL splits infield; RM takes off infield.' }] }] },
@@ -307,9 +305,16 @@ const ANTX = { punish: ', conditioned: expecting short side', open: ', condition
 // What each platform and each defence policy is (Pete, 16 Dec 2026: info at every level of the menu).
 const PLAT_INFO = {
   basics: 'Drills that isolate one part of the game (the 3 on 2, the fix before a 32, the dive), so you can see a single rule at work.',
-  drive: 'Midfield attack from our 7 m line: quick rucks to make ground until the line attack. Pick the drive pattern here and their midfield defence below; inside 12 m they hand over to a line defence.',
-  sub: 'Box moves: a set play from our 7 m that gets our middles and links off efficiently (Sub off) and brings fresh players on at pace (Sub on), all on the engine. Eight subs a side; men going on or off are out of position.',
-  tap: 'From a tap at halfway with the defence 10 m back: scripted starts that lead into a 32 or a backdoor.',
+  drive: { t: 'Quick rucks from our 7 m line to make ground', pts: [
+    'Pick the drive pattern here and their midfield defence below.',
+    'Inside 12 m they hand over to a line defence.'] },
+  sub: { t: 'Box moves', pts: [
+    'Advancing from our half to their line while getting our mids and links off efficiently as part of the play.',
+    'Sub off: how we get our mids and links off while working up the pitch.',
+    'Sub on: how we get fresh players on and try to score.',
+    'Players going on or off are out of position: no passes to them, except to the latch.'] },
+  tap: { t: 'Scripted starts from a tap at halfway, with the defence 10 m back', pts: [
+    'The tapper fixes their mid and dumps; the move then plays into a 32 or a back door.'] },
   // Pete, 16 Dec 2026 (his words)
   '32': { t: 'Mid dumping for their link', pts: [
     'The 32 sees a mid dragging their opposite player out by attacking the 32 channel.',
@@ -343,6 +348,32 @@ const PLAY_INFO = {
   '32/counties': ['The same setup: the mid dumps with the link close behind him at half.',
     'The dumper splits straight back out to the open side and gets the ball straight back from the half, before their toucher is back onside.',
     'He attacks the space their offside toucher has left: a 4 on 3 to the open side, with nobody else changing position.'],
+  '33/backdoor': ['The link sweeps round the back of the ruck and takes them on outside the toucher.'],
+  '33/scoop': ['A mid–mid dump to set up a scoop.',
+    'Typically the scooper takes off outside the toucher first, and comes back inside if the toucher pulls his corner.',
+    'The scooper aims to get into the try zone and pass to an open player to score.'],
+  '33/ml': ['The front door: our link comes in from the short side onto the pop from the half and attacks their toucher.'],
+  '33/quickie': ['The dumper splits off the ruck and gets the ball straight back, before the defence is set.'],
+  '33/splitter': ['The dumper splits hard to make the toucher pull a hard corner.'],
+  '23/punish': ['The dumping link bounces out on a quickie and attacks the feet of their offside short side.'],
+  '23/cindy': ['The other mid sweeps round behind the half and attacks the short side.'],
+  'drive/three': ['The dumper comes forward behind the runner to be the next half.',
+    'The half passes and wraps round the runner to strike outside him next.'],
+  'drive/four': ['The mids and links rotate, so nobody runs twice in a row.'],
+  'drive/weave': ['The Lions warm-up as a drive: the carrying mid drags out to his link before the dump.',
+    'The link comes in to half and hits the other mid on the out ball.',
+    'Side to side up the pitch, phase after phase.'],
+  'tap/taxi': ['The tapper fixes their mid and dumps; the short line takes the touch himself, and the second ruck is a three-man drive.',
+    'The options pick the finish.'],
+  'tap/fubar': ['Basically a 32 weave into a 33 back door.',
+    'The tapper drives into their mid and dumps; our link comes in to half and throws the long ball to the other mid.',
+    'If they shut, the runner plays the 3 on 2 outside; if they chase him, the inside ball goes to the link between their mids.',
+    'Off the second touch (the fourth at the latest), the 33 back door: our far link sweeps round the back of the ruck.'],
+  'sub/out-standard': ['A 33 back door into a 21, then a drive up the wing from the middle.'],
+  'sub/out-long': ['A 32 Long into a 23 back door; the far mid takes touch one in the 32 channel and subs.'],
+  'sub/out-cascade-hands': ['Through the hands to the wing, then the runners hit their offside wing on the box side, each subbing straight after.'],
+  'sub/out-doyalson': ['The near link sprints off at once; the far link is half and feeds the far wing on a back door towards the middle.'],
+  'sub/out-cascade': ['For a turnover on our box side: the near wing steps over and the near link is half; the runners go at the box.'],
 };
 // The option-level info in Pete's words (16 Dec 2026), keyed 'plat/play/option'; shown first when the option's (i) is opened.
 const VAR_INFO = {
@@ -361,6 +392,32 @@ const VAR_INFO = {
   '33/backdoor/backdoor-fake': ['The same set-up as the Standard, but instead of finding the runner, the half dummies the backdoor runner.',
     'The dummy half scoops and takes on the defence.'],
   '33/backdoor/backdoor-x': ['The same set-up as the Standard, but instead of finding the runner, the half dummies and immediately fires a ball to the dumping middle, who is attacking hard the other way.'],
+  '32/long/long': ['The runner shows the short line, then bounces back out as the ball goes.',
+    'A firm long ball takes him against the grain into the far 32 channel, with the link and wing wide outside him.'],
+  '32/long/switch': ['Off the long ball the runner fades at 45 degrees at their link.',
+    'Our link comes from behind and outside and switches back under, into the hole their link leaves.'],
+  '32/counties/counties': ['The dumper splits open and gets it straight back from the half before their toucher is onside.',
+    'He attacks the space their toucher has left: a 4 on 3 to the open side.'],
+  '32/counties/rip': ['The link at half steps in two strides at the gap between their mids, then rips it to the other mid on an out line: a 3 on 2 with the link and wing.'],
+  '33/ml/ml': ['The dumper splits into the hole between their mid and link; the far link runs the hole between their link and wing.'],
+  '33/ml/ml-passive': ['The far link is the block runner in the hole between their mid and link; the dumper loops deep round the back as the passive option.'],
+  '33/quickie/quickie': ['He splits along the line the toucher retreats on and attacks the toucher, changing angle before he is onside.'],
+  '33/quickie/quickie-open': ['He splits hard to the open side; the half takes two steps and passes, and the dumper steps the chasing mid or gives it to our link.'],
+  '33/splitter/splitter': ['The link splits the ruck and takes it in front of their offside toucher: a 4 on 3 to the open side.'],
+  '33/splitter/splitter-cut': ['The half carries across the face of the ruck; the link cuts back behind him, takes the inside ball and attacks the other side.'],
+  '23/punish/punish': ['The half gives it straight back as soon as the link steps in front.'],
+  '23/punish/ninja': ['The link splits short so their link pulls a hard corner.', 'The half drags their mid infield and the link cuts back inside behind him for the inside ball.'],
+  '23/punish/fake-punish': ['Set up for the punish, but the half shapes towards the link, then throws the out ball to the other mid running out at pace from behind the 7 m, through the hands to our link.'],
+  '23/cindy/cindy': ['He takes the pass and bounces out round their toucher for pace.'],
+  '23/cindy/cindy-boy': ['He takes the pass and curls back inside, at the gap between their toucher and their mid.'],
+  'drive/four/four': ['The man who dumped is the next half, with a runner either side of him, almost level, at pace.', 'Each runner attacks the hole the last toucher left.'],
+  'drive/four/tram': ['The links hold their width either side of the ruck.', 'The closer mid goes to half, feeds the link on the side where the defender is furthest up, and wraps; the other mid runs through the middle.'],
+  'tap/taxi/taxi': ['Our link holds his width, then comes in to half for a 32 Short at the touch.'],
+  'tap/taxi/taxi-long': ['The same, with the long ball back across.'],
+  'tap/taxi/taxi-auto': ['Our link reads the room either side and calls the Short or the Long.'],
+  'sub/*/in-std': ['The latch takes the slip and the next man sweeps round the back.'],
+  'sub/*/in-step': ['The latch steps back inside off the slip.'],
+  'sub/*/open': ['No set move: the fresh players play what is in front of them.'],
   '32/short/2nd': ['Used to turn a successful touch on the short line against the defence.',
     'The mid running the short line takes the touch (often inside the 7 m) and the half gets there quickly to feed the ball outside.'],
 };
@@ -462,7 +519,7 @@ function pick() {
   { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
     const PI = PLAY_INFO[P.id + '/' + Q.id], ph = PI ? li(PI) + (N ? li(N.reads) : '') : N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
     const LD = canLine && DEF_NOTES && DEF_NOTES[sel.ld], one = t => t ? `<li>${esc(t)}</li>` : '';
-    const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li class="lead"><b>${esc(pi.t)}:</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', (ph || one(V.what)) + vlink(VIDEOS[P.id + '/' + Q.id])], varParts: ['vr', (VAR_INFO[P.id + '/' + Q.id + '/' + V.id] ? li(VAR_INFO[P.id + '/' + Q.id + '/' + V.id]) : '') + one(V.what)],
+    const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li class="lead"><b>${esc(pi.t)}:</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', (ph || one(V.what)) + vlink(VIDEOS[P.id + '/' + Q.id])], varParts: ['vr', ((vi => vi ? li(vi) : '')(VAR_INFO[P.id + '/' + Q.id + '/' + V.id] || VAR_INFO[P.id + '/*/' + V.id])) + one(V.what)],
       dParts: ['pol', one(POL_INFO[dk + '/' + (Dp && Dp.id)]) + (Dp && Dp.variants.length < 2 ? dh + vlink(Dv && (VIDEOS[dk + '/' + Dv.id] || VIDEOS[Dv.id])) : '')], dvParts: ['dv', dh ? dh + vlink(Dv && (VIDEOS[dk + '/' + Dv.id] || VIDEOS[Dv.id])) : ''],
       ldParts: ['ld', LD ? `<li><b>The idea.</b> ${esc(LD.idea)}</li>` + li(LD.reads) + vlink(VIDEOS['line/' + sel.ld] || VIDEOS[sel.ld]) : ''] };
     for (const [el, [k, h]] of Object.entries(panes)) { $(el).innerHTML = h; $(el).hidden = !(h && notesOpen === k); } }
