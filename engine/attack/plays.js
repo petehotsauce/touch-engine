@@ -48,7 +48,7 @@ export function play32Short(W, me) {
     // within kick distance bursts hard to his outside, into the 32 channel, and takes the touch on his outside.
     if (id === 'RM') {
       const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
-      if (!me.mem.kicked && len(dRM.p[0] - me.p[0], dRM.p[1] - me.p[1]) > (KK.kick_dist_m ?? 5)) return jogLine(me, dRM, Math.sign(dRL.p[0] - dRM.p[0]) || 1);
+      if (!me.mem.kicked && len(dRM.p[0] - me.p[0], dRM.p[1] - me.p[1]) > (KK.kick_dist_m ?? 5)) return jogLine(me, dRM, Math.sign(dRL.p[0] - dRM.p[0]) || 1, S.drag_out_m); // Pete, 16 Dec 2026: he drags wider, pulling their middle out with him
       const gx = dRM.p[0] + ((dRL.p[0] - dRM.p[0]) * (S.fix_gap_share ?? 0.5)), tx = Math.max(gx, dRM.p[0] + (S.fix_outside_m ?? 1.5));
       return kickOutWide(W, me, dRM, Math.sign(dRL.p[0] - dRM.p[0]) || 1, [tx, dRM.p[1] - 1]);
     }
@@ -256,7 +256,7 @@ export function play32Screen(W, me) {
       const bx = W.ball.pos ? W.ball.pos[0] : m[0], by = W.ball.pos ? W.ball.pos[1] : m[1];
       if (W.ball.state === 'ground') me.mem.tPick = Math.max(W.ruck.rollAt, W.t) + (SS.pick_s ?? 0.3);
       const tCatch = (me.mem.tPick ?? W.t) + (S.half_step_s ?? 0.3) + (SS.flight_s ?? 0.3);
-      return takeOff(W, me, [m[0] + (SS.wait_out_m ?? 2), m[1] + (SS.wait_depth_m ?? 5)], [bx - (SS.catch_inside_m ?? 2.5), by + (SS.catch_behind_m ?? 1.5)], tCatch, [dLM.p[0] + away * (SS.outside_m ?? 2.5), dLM.p[1]]);
+      return takeOff(W, me, [m[0] + (SS.wait_out_m ?? 2), m[1] + (SS.wait_depth_m ?? 5)], [bx - (SS.catch_inside_m ?? 2.5), by + (SS.catch_behind_m ?? 1.5)], tCatch, [dLM.p[0] + away * (SS.outside_m ?? 2.5), dLM.p[1]], SS.early_s ?? 0); // Pete, 16 Dec 2026: the winger comes a bit earlier and faster
     }
     // The 3 on 2 men (Pete, 14 Dec 2026): set deep before the play, they hold their width and run up the field at the
     // sweeper's forward pace, so he comes across to them and they take the ball moving, behind him (a legal pass).

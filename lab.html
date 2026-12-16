@@ -87,7 +87,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
         <label title="Show which way each player is facing"><input type="checkbox" id="oFov" checked> Field of view</label><label title="Pause for a moment on every touch during playback"><input type="checkbox" id="oFreeze" checked> Freeze on touch</label><label title="Yellow arrows for the runs that matter in this phase"><input type="checkbox" id="oTele" checked> Telestrator</label>
         <label><input type="checkbox" id="oTrail" checked> Trails</label><label title="Show the coaching notes on the pitch and pause at every touch"><input type="checkbox" id="oCap"> Coaching notes</label>
         <label class="seedl">Run <select id="seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
-      <div class="gear" id="gpBox" role="region" aria-label="Game model settings" hidden><p class="lockn">The engine's physics and rules are fixed for everyone, so every result is comparable.</p><div class="viewopts" id="antRow"><label><input type="checkbox" id="antC"> Their defence expects the punish (conditioned)</label></div></div>
+      <div class="gear" id="gpBox" role="region" aria-label="Game model settings" hidden><p class="lockn">The engine's physics and rules are fixed for everyone, so every result is comparable.</p><div class="viewopts" id="antRow"><label><input type="checkbox" id="antC"> Conditioned defence <span class="lockn" id="antWhy"></span></label></div></div>
       <div class="opts"><div class="oppbox" id="moreBox"><div class="ohead"><h3 id="oppTitle">Their defence</h3></div><div id="moreSlot"></div><p class="mmtxt" id="mmTxt" hidden></p></div></div>
     </div>
     <aside class="side">
@@ -158,7 +158,7 @@ const ATTACK = [
       { id: 'fubar', name: 'FUBAR', make: d => s => tapOff(s, { system: d, play: 'fubar' }), what: "From a tap at halfway, the defence 10 m back (Pete). Jon: a 32 Long, then a 33 Backdoor off the second touch (it must start on the fourth touch at the latest). Our right middle taps and dumps on their middle; the half throws the long ball to LM. If they shut, LM plays the 3 on 2 outside; if they chase him, the inside ball to RL between the middles, who scores if the hole is there or takes the touch on their middle. LL watches LM and turns for the backdoor as soon as the inside ball goes; LM follows his pass to be half and feeds LL round the toucher (or fakes it and goes back inside if they all chase) (B-FUBAR-01)." }] }] },
   { id: '32', name: '32', view: 'line', def: 'line', plays: [
     { id: 'short', name: 'Short', variants: [
-      { id: 'short', name: 'Short', what: T32 + 'The opposite middle runs the short line at the heels of their link; the half wraps round him; the dumper splits outside their link (B-32-SHORT-01).' },
+      { id: 'short', name: 'Short', cond: 'open', what: T32 + 'The opposite middle runs the short line at the heels of their link; the half wraps round him; the dumper splits outside their link (B-32-SHORT-01).' },
       { id: 'screen', name: 'Screen', what: T32 + 'LM runs the short line as a decoy; RW takes off from deep, collects behind LM at pace, gets outside their other middle and plays the 3 on 2 with LL and LW (B-32-SCREEN-01).' },
       { id: '2nd', name: '2nd phase', what: T32 + 'LM takes the touch on the short line; RL, on his heels, plays it straight away long to LL, who attacks the 21 with LW outside (B-32-2ND-01).' }] },
     { id: 'long', name: 'Long', variants: [
@@ -189,7 +189,7 @@ const ATTACK = [
       { id: 'splitter-cut', name: 'Cut', what: T33 + 'RM splits right; LM carries right across the face of the ruck; RL cuts back behind him, takes the inside ball and attacks the other side.' }] }] },
   { id: '23', name: '23', view: 'line', def: 'line', plays: [
     { id: 'punish', name: 'Punish', variants: [
-      { id: 'punish', name: 'Punish', what: T23 + 'RL splits short; RM gives it back as soon as he steps in front; RL attacks the feet of the offside short side.' },
+      { id: 'punish', name: 'Punish', cond: 'open', what: T23 + 'RL splits short; RM gives it back as soon as he steps in front; RL attacks the feet of the offside short side.' },
       { id: 'ninja', name: 'Ninja', what: T23 + 'RL splits short so their link pulls a hard corner; RM drags their middle infield; RL cuts back inside behind him for the inside ball.' },
       { id: 'fake-punish', name: 'Fake punish', what: T23 + 'Set up for the punish; RM shapes towards RL, then throws the out ball to LM running out at pace from behind the 7, through the hands to LL.' }] },
     { id: 'cindy', name: 'Backdoor', variants: [
@@ -244,7 +244,7 @@ let sel = { plat: '32', play: 'short', vr: 'short', pol: 'hold', dv: 'hold', ant
 // Inside 12 m a midfield policy hands over to the line policy chosen here (Pete, 15 Dec 2026).
 const MIDSYS = ['wave', 'piston', 'piston2', 'piston1'];
 const LINEDEF = [{ id: 'hold', name: 'Line: corner–hold' }, { id: 'shut', name: 'Line: corner–shut' }, { id: 'press', name: 'Line: press' }, { id: 'manon', name: 'Line: man on' }, { id: 'squeeze', name: 'Line: squeeze' }];
-const ANTS = [{ id: 'none', name: 'Not conditioned' }, { id: 'punish', name: 'Expecting the punish' }]; // D-ANTICIPATE-01
+const ANTS = [{ id: 'none', name: 'Not conditioned' }, { id: 'punish', name: 'Expecting short side' }, { id: 'open', name: 'Expecting open side' }]; // D-ANTICIPATE-01
 try { const v = JSON.parse(localStorage.getItem('labsel') || 'null'); if (v && v.plat) sel = { ...sel, ...v }; } catch (e) {}
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // The app's own buttons (Pete, 15 Dec 2026): platforms as tabs; plays and options as the larger skewed buttons that scroll
@@ -275,16 +275,22 @@ function viewOrder() {
 const ESCN = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const NRUNS = (MATRIX && MATRIX.n) || 8;
 // Every defence variant of a kind, and every attack variant on the shown platforms that meets that kind of defence.
-const defVariants = dk => (DEFENCE[dk] || []).flatMap(Dp => Dp.variants.map(Dv => ({ Dp, Dv }))).filter(x => MATRIX && Object.values(MATRIX.r).some(r => x.Dv.id in r || (x.Dv.id + '+punish') in r));
+const defVariants = dk => (DEFENCE[dk] || []).flatMap(Dp => Dp.variants.map(Dv => ({ Dp, Dv }))).filter(x => MATRIX && Object.values(MATRIX.r).some(r => x.Dv.id in r || (x.Dv.id + '+punish') in r || (x.Dv.id + '+open') in r));
 const attVariants = dk => shown().filter(P => (P.def || null) && P.plays.some(Q => (Q.def || P.def) === dk)).flatMap(P => P.plays.filter(Q => (Q.def || P.def) === dk).flatMap(Q => Q.variants.map(V => ({ P, Q, V, key: `${P.id}/${Q.id}/${V.id}` }))));
 const pname = x => (x.P.view === 'line' ? x.P.name + ' ' : '') + x.Q.name + (x.Q.variants.length > 1 && x.V.name !== x.Q.name ? ': ' + x.V.name : '');
 const dname = x => x.Dp.variants.length > 1 ? x.Dp.name + ' (' + x.Dv.name.toLowerCase() + ')' : x.Dp.name;
 const ruleT = id => RULES && RULES[id] ? RULES[id].title : null;
 // Strong against / weak against (Pete, 15 Dec 2026), from the engine's results (tools/matrix.mjs: every play against every defence, NRUNS runs).
-// Columns of the results: each defence, and for line defences the same defence expecting the punish ('<id>+punish').
-const colOf = (Dv, ant) => Dv.id + (ant === 'punish' ? '+punish' : '');
-const defCols = (dk, r) => defVariants(dk).flatMap(x => [{ ...x, ant: 'none' }, { ...x, ant: 'punish' }]).filter(x => r && colOf(x.Dv, x.ant) in r);
-const dlabel = x => dname(x) + (x.ant === 'punish' ? ', expecting the punish' : '');
+// Columns of the results: each defence, and for line defences the same defence expecting short side ('<id>+punish') or open side ('<id>+open').
+const colOf = (Dv, ant) => Dv.id + (ant === 'none' ? '' : '+' + ant);
+const defCols = (dk, r) => defVariants(dk).flatMap(x => [{ ...x, ant: 'none' }, { ...x, ant: 'punish' }, { ...x, ant: 'open' }]).filter(x => r && colOf(x.Dv, x.ant) in r);
+const ANTX = { punish: ', conditioned: expecting short side', open: ', conditioned: expecting open side' };
+// Conditioned defence (Pete, 16 Dec 2026): one toggle; each play says how a defence is conditioned to be vulnerable to
+// it. Expecting short side: they anticipate a 32 Short or a punish and squeeze to cover the short side (most plays
+// go the other way). Expecting open side: the mirror, for the short-side plays themselves.
+const condFor = (Q, V) => (V && V.cond) || (Q && Q.cond) || 'punish';
+const ANTW = { punish: 'they expect the short side: a 32 Short or a punish, and squeeze to cover it', open: 'they expect the open side and slide to cover it' };
+const dlabel = x => dname(x) + (ANTX[x.ant] || '');
 function strongWeak(which) {
   const key = `${sel.plat}/${sel.play}/${sel.vr}`, cur = drill && drill.dk;
   if (!DEFV) {
@@ -292,7 +298,7 @@ function strongWeak(which) {
     // Strong against: the defence it scores most against; weak against: the one that stops it, conditioned where that is
     // what stops it (a defence expecting the punish).
     const opts = defCols(cur, r).sort((a, b) => which === 's' ? r[colOf(b.Dv, b.ant)] - r[colOf(a.Dv, a.ant)] : r[colOf(a.Dv, a.ant)] - r[colOf(b.Dv, b.ant)]);
-    if (!opts.length) { mm = null; pick(); load(); return; } sel.pol = opts[0].Dp.id; sel.dv = opts[0].Dv.id; sel.ant = opts[0].ant;
+    if (!opts.length) { mm = null; pick(); load(); return; } sel.pol = opts[0].Dp.id; sel.dv = opts[0].Dv.id; sel.ant = opts[0].ant; sel.mmAnt = true;
   } else {
     const col = colOf({ id: sel.dv }, sel.ant);
     const opts = attVariants(cur).filter(x => MATRIX && MATRIX.r[x.key] && col in MATRIX.r[x.key]).sort((a, b) => which === 's' ? MATRIX.r[a.key][col] - MATRIX.r[b.key][col] : MATRIX.r[b.key][col] - MATRIX.r[a.key][col]);
@@ -362,17 +368,18 @@ function pick() {
   $('pDefBox').hidden = !Dp; if (Dp) { row('pPol', D, Dp.id, 'pol'); row('pDvar', Dp.variants, Dv.id, 'dv'); }
   const canLine = !!Dv && MIDSYS.includes(Dv.id); if (canLine) { if (!LINEDEF.some(x => x.id === sel.ld)) sel.ld = 'shut'; row('pLine', LINEDEF.map(x => ({ ...x, name: x.name.slice(6) })), sel.ld, 'ld'); $('pLine').hidden = $('lineLbl').hidden = false; } else $('pLine').hidden = $('lineLbl').hidden = true;
   const canAnt = dk === 'line'; if (!canAnt) sel.ant = 'none';
-  $('antRow').hidden = !canAnt; $('antC').checked = sel.ant === 'punish';
+  if (canAnt && sel.ant !== 'none' && !(sel.mmAnt)) sel.ant = condFor(Q, V); sel.mmAnt = false; // the conditioning that makes their defence vulnerable to this play
+  $('antRow').hidden = !canAnt; $('antC').checked = sel.ant !== 'none'; $('antWhy').textContent = canAnt ? '(' + ANTW[sel.ant !== 'none' ? sel.ant : condFor(Q, V)] + ')' : '';
   { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
     const ph = N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
     $('pParts').innerHTML = ph; $('pParts').hidden = !(ph && notesOpen === 'play'); $('dParts').innerHTML = dh; $('dParts').hidden = !(dh && notesOpen === 'pol'); }
   try { localStorage.setItem('labsel', JSON.stringify(sel)); } catch (e) {}
   mmText(P, Q, V, Dp, Dv, dk); renderNotes(P, Q, V, Dp, Dv, dk);
-  const dname = Dv ? (Dp.variants.length > 1 ? Dp.name + ' (' + Dv.name.toLowerCase() + ')' : Dp.name) + (sel.ant === 'punish' ? ', expecting the punish' : '') + (canLine ? ', then ' + LINEDEF.find(x => x.id === sel.ld).name.slice(6) + ' inside 12 m' : '') : '';
+  const dname = Dv ? (Dp.variants.length > 1 ? Dp.name + ' (' + Dv.name.toLowerCase() + ')' : Dp.name) + (ANTX[sel.ant] || '') + (canLine ? ', then ' + LINEDEF.find(x => x.id === sel.ld).name.slice(6) + ' inside 12 m' : '') : '';
   const pname = (view === 'line' && P.view === 'line' ? P.name + ' ' : '') + Q.name + (Q.variants.length > 1 && V.name !== Q.name ? ': ' + V.name : '');
   const noW = t => t.replace(/\s*\(WIP\)/g, ''); // the WIP tag is on the buttons, not in the names
   drill = { view, dk, plabel: noW(pname), dlabel: noW(dname), name: noW(DEFV ? (dname ? dname + ' v their ' + pname : pname) : pname + (dname ? ' v ' + dname : '')), what: V.what + (view === 'line' ? ' About ' + LINE_Y + ' m out.' : ''),
-    make: V.make ? V.make(Dv && Dv.id + (canLine ? '>' + sel.ld : '') + (sel.ant === 'punish' ? '+punish' : '')) : (s => makePlay(s, { system: Dv.id + (sel.ant === 'punish' ? '+punish' : ''), y: LINE_Y, play: V.id })) };
+    make: V.make ? V.make(Dv && Dv.id + (canLine ? '>' + sel.ld : '') + (sel.ant !== 'none' ? '+' + sel.ant : '')) : (s => makePlay(s, { system: Dv.id + (sel.ant !== 'none' ? '+' + sel.ant : ''), y: LINE_Y, play: V.id })) };
 }
 // Clicks on both sides' options (ours on top, theirs below the pitch).
 document.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || !($('pAttBox').contains(b) || $('pDefBox').contains(b))) return; const k = b.dataset.k, id = b.dataset.id;
@@ -384,7 +391,7 @@ document.addEventListener('click', e => { const b = e.target.closest('button[dat
   const ours = DEFV ? ['pol', 'dv', 'ld', 'ant'].includes(k) : ['plat', 'play', 'vr'].includes(k);
   if (ours && mm) { pick(); strongWeak(mm); return; }
   mm = null; pick(); load(); });
-$('antC').onchange = () => { sel.ant = $('antC').checked ? 'punish' : 'none'; mm = null; pick(); load(); };
+$('antC').onchange = () => { const AT = shown(), P = AT.find(x => x.id === sel.plat) || AT[0], Q = P.plays.find(x => x.id === sel.play) || P.plays[0], V = Q.variants.find(x => x.id === sel.vr) || Q.variants[0]; sel.ant = $('antC').checked ? condFor(Q, V) : 'none'; mm = null; pick(); load(); };
 window.engSection = (ids, o = {}) => { SHOW = ids && ids.length ? ids : null; DEFV = !!o.def; viewOrder(); if (W) setPlay(false); pick(); strongWeak('s'); }; // Strong against by default (Pete, 15 Dec 2026)
 window.engStop = () => { if (W) setPlay(false); };
 window.engShow = id => { // an old playbook id such as '32-short', '33-backdoor-step', 'tap-taxi'
@@ -517,9 +524,9 @@ function draw() {
   for (const [a, b, t] of [[-6, -1, 'Our box'], [51, 56, 'Their box']]) { ctx.lineWidth = 1; ctx.strokeRect(Math.min(sx(a), sx(b)), sy(25), Math.abs(sx(b) - sx(a)), sy(45) - sy(25)); if (35 > Y0 && 35 < Y1) { ctx.save(); ctx.translate((sx(a) + sx(b)) / 2, sy(35)); ctx.rotate(-Math.PI / 2); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `700 ${Math.max(10, m * 0.8)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); } }
   ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `600 ${Math.max(10, m * 0.9)}px Barlow, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
   for (const [y, t] of [[0, 'Try line'], [7, '7 m'], [25, '10 m'], [35, 'Halfway'], [45, '10 m'], [63, '7 m'], [70, 'Our try line']]) if (y > Y0 && y < Y1) ctx.fillText(t, Math.min(sx(0), sx(50)) + 4, sy(y) - 2);
-  // D-ANTICIPATE-01: a defence expecting the punish slides to protect their link.
-  if (sel.ant === 'punish' && drill.view === 'line') { const t1 = W.events.find(e => e.k === 'touch' && e.n === 1); if (t1 && T >= t1.t) {
-    const sd = Math.sign(t1.x - 25) || 1, xa = sd > 0 ? t1.x - 3 : 0, xb = sd > 0 ? 50 : t1.x + 3, ya = Math.max(-1, t1.y - 9), yb = t1.y + 1, L = Math.min(sx(xa), sx(xb)), R = Math.max(sx(xa), sx(xb));
+  // D-ANTICIPATE-01: a conditioned defence: the side they expect (short side: the punish; or the open side) is shaded.
+  if (sel.ant !== 'none' && drill.view === 'line') { const t1 = W.events.find(e => e.k === 'touch' && e.n === 1); if (t1 && T >= t1.t) {
+    const sd = (Math.sign(t1.x - 25) || 1) * (sel.ant === 'open' ? -1 : 1), xa = sd > 0 ? t1.x - 3 : 0, xb = sd > 0 ? 50 : t1.x + 3, ya = Math.max(-1, t1.y - 9), yb = t1.y + 1, L = Math.min(sx(xa), sx(xb)), R = Math.max(sx(xa), sx(xb));
     ctx.fillStyle = 'rgba(247,129,46,.16)'; ctx.fillRect(L, sy(ya), R - L, sy(yb) - sy(ya)); ctx.strokeStyle = 'rgba(247,129,46,.9)'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeRect(L, sy(ya), R - L, sy(yb) - sy(ya)); ctx.setLineDash([]); } }
   // Channels: the gaps between their defenders in the line, named 21, 32, 33 from the touchline in.
   if (OPT.chan && drill.view !== 'drill') {

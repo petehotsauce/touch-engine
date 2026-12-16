@@ -1039,7 +1039,7 @@
   }
  },
  "D-ANTICIPATE-01": {
-  "title": "Conditioned defence, expecting the punish",
+  "title": "Conditioned defence: expecting short side or open side",
   "settings": {
    "corner_past_m": 1,
    "corner_ms": 8,
@@ -1404,13 +1404,14 @@
   "status": "in-new-engine",
   "settings": {
    "wait_out_m": 2,
-   "wait_depth_m": 5,
+   "wait_depth_m": 4,
    "catch_inside_m": 2.5,
-   "catch_behind_m": 1.5,
+   "catch_behind_m": 0.8,
    "pick_s": 0.3,
    "flight_s": 0.3,
    "outside_m": 2.5,
-   "reach_m": 7
+   "reach_m": 7,
+   "early_s": 0.4
   }
  },
  "B-32-SHORT-01": {
@@ -1450,6 +1451,7 @@
    "far_link_depth_m": 4.5,
    "far_wing_depth_m": 6,
    "fix_gap_share": 0.5,
+   "drag_out_m": 3.5,
    "fix_lateral_ms": 6
   }
  },

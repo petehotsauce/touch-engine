@@ -700,10 +700,10 @@ export function sweepArc(d, side) {
   };
 }
 /** Take-off: hold at `wait` until he must go to reach `catchPt` at full speed by `tCatch`, then go flat out. */
-export function takeOff(W, me, wait, catchPt, tCatch, aimPast) {
+export function takeOff(W, me, wait, catchPt, tCatch, aimPast, early = 0) {
   let v = len(me.v[0], me.v[1]), x = 0, t = 0; const d = len(catchPt[0] - me.p[0], catchPt[1] - me.p[1]);
   while (x < d && t < 4) { v += PHY.a0 * (1 - v / PHY.vmax) * 0.02; x += v * 0.02; t += 0.02; }
-  const going = me.mem.tookOff || tCatch - W.t <= t;
+  const going = me.mem.tookOff || tCatch - W.t <= t + early; // early: he goes that much sooner and arrives at the catch ahead of the ball, at full pace
   if (!going) return { vx: clamp((wait[0] - me.p[0]) * 2, -4, 4), vy: clamp((wait[1] - me.p[1]) * 2, -4, 4) };
   if (!me.mem.tookOff) { me.mem.tookOff = true; W.log('takeoff', { who: me.id }); }
   // Through the catch point and on along the arc towards aimPast, flat out.
@@ -765,9 +765,9 @@ function engageBounce(W, me, prefer) {
 
 /** C-ATT-KICK-01 (Pete, 15 Dec 2026): the carrier's jogging line, already aimed at the outside shoulder of the
  *  defender he faces (jog_out_m outside him), at approach_ms, hips to the front. */
-export function jogLine(me, d, side) {
+export function jogLine(me, d, side, out = null) {
   const KK = (R['C-ATT-KICK-01'] && R['C-ATT-KICK-01'].settings) || {};
-  const tx = d.p[0] + side * (KK.jog_out_m ?? 1.5), dx = tx - me.p[0], dy = d.p[1] - me.p[1], L = len(dx, dy) || 1, v = KK.approach_ms ?? 3;
+  const tx = d.p[0] + side * (out ?? KK.jog_out_m ?? 1.5), dx = tx - me.p[0], dy = d.p[1] - me.p[1], L = len(dx, dy) || 1, v = KK.approach_ms ?? 3;
   return { vx: dx / L * v, vy: dy / L * v, face: -Math.PI / 2 };
 }
 
