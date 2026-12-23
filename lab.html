@@ -68,6 +68,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .vlink{color:#8ab4f8;border-color:#8ab4f8;background:#1b2a3f}}
 :root[data-theme=dark] .vlink{color:#8ab4f8;border-color:#8ab4f8;background:#1b2a3f}
+a.gearbtn.fbk{text-decoration:none;color:inherit}
 </style>
 
 <header class="top"><h1>Touch engine lab</h1><p>The Dutch Lions app's tactics board on the new engine: one set of physics for everybody and the rules from the repository. Nothing here is scripted beyond where players start.</p></header>
@@ -98,7 +99,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
         <button type="button" id="spdb" title="Playback speed">1×</button>
         <button type="button" id="cnb" class="cnbtn" aria-pressed="false" title="Coaching notes" aria-label="Coaching notes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1" fill="currentColor"/><path d="M8.5 10.5h7M8.5 14h7M8.5 17.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
-      <div class="setrow"><button type="button" class="gearbtn" id="pbBtn" aria-expanded="false" aria-controls="pbBox"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.7 7.7 0 0 0-2.6-1.5L14 2.4h-4l-.4 2.5a7.7 7.7 0 0 0-2.6 1.5l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4.9 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Playback settings</button><button type="button" class="gearbtn" id="gmBtn" aria-expanded="false" aria-controls="gpBox"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Game model settings</span></button></div>
+      <div class="setrow"><button type="button" class="gearbtn" id="pbBtn" aria-expanded="false" aria-controls="pbBox"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.7 7.7 0 0 0-2.6-1.5L14 2.4h-4l-.4 2.5a7.7 7.7 0 0 0-2.6 1.5l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4.9 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Playback settings</button><button type="button" class="gearbtn" id="gmBtn" aria-expanded="false" aria-controls="gpBox"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Game model settings</span></button><a class="gearbtn fbk" id="fbB" href="https://docs.google.com/forms/d/e/1FAIpQLSdlxY-58KjiyoDdBpeZqWNoL7sPyWriWf6rxaAj_ZZ_xRzeqw/viewform" target="_blank" rel="noopener" title="Opens a short form with this play and defence filled in"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5"/></svg><span>Give feedback</span></a></div>
       <div class="gear" id="pbBox" role="region" aria-label="Playback settings" hidden><div class="viewopts" role="group" aria-label="View">
         <label><input type="checkbox" id="oZoom"> Close-up</label><label><input type="checkbox" id="oChan" checked> Channels</label><label><input type="checkbox" id="oMirror"> Mirror side</label>
         <label title="Show which way each player is facing"><input type="checkbox" id="oFov" checked> Field of view</label><label title="Pause for a moment on every touch during playback"><input type="checkbox" id="oFreeze" checked> Freeze on touch</label><label title="Yellow arrows for the runs that matter in this phase"><input type="checkbox" id="oTele" checked> Telestrator</label>
@@ -120,6 +121,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--orange);outlin
 <script type="module">
 import { runScenario, threeOnTwo, fix32, diveDrill, driveSet, subSet, play32, makePlay, tapOff, PLAY_NOTES, DEF_NOTES, MATRIX, RULES } from './engine/scenarios.js';
 {
+const FEEDBACK = 'https://docs.google.com/forms/d/e/1FAIpQLSdlxY-58KjiyoDdBpeZqWNoL7sPyWriWf6rxaAj_ZZ_xRzeqw/viewform';
 const LINE_Y = 14;
 const T32 = 'Our right middle walks up square at their middle and kicks out into the 32 channel; our right link is dummy half (C-ATT-KICK-01). ';
 const T33 = 'Off a 33: our carrier kicks out into the gap between their middles and takes the touch there. ';
@@ -592,6 +594,8 @@ function load() {
   $('bugAl').textContent = DEFV ? 'Def' : 'Att'; $('bugDl').textContent = DEFV ? 'Att' : 'Def';
   $('bugA').textContent = DEFV ? (drill.dlabel || '') : (drill.plabel || ''); $('bugDt').textContent = DEFV ? (drill.plabel || '') : (drill.dlabel || '');
   $('bugD').hidden = !drill.dlabel; $('kUs').textContent = 'Dutch Lions' + (DEFV ? ' (defending)' : ''); $('kThem').textContent = 'Opposition';
+  // Feedback (Pete, 23 Dec 2026): a Google Form with this play, run and defence filled in, open to anyone with the link.
+  $('fbB').href = FEEDBACK + '?usp=pp_url&entry.151474843=' + encodeURIComponent((drill.plabel || drill.name) + ', run ' + $('seed').value) + '&entry.914825870=' + encodeURIComponent(drill.dlabel || '');
   const o = W.outcome, nT = touches().length, other = DEFV ? drill.plabel : drill.dlabel; $('res').hidden = false;
   const oc = o.k === 'try' ? (DEFV ? 'they score' : 'try') + ` at ${o.t.toFixed(1)} s` : o.k === 'touch' ? `held up: touch at ${o.t.toFixed(1)} s` : o.k === 'intercept' ? 'intercepted' : o.k === 'turnover' ? 'turned over: the half was touched' : o.k;
   $('res').innerHTML = (other ? `<b>Against ${ESCN(other)}:</b> ` : '') + ESCN(oc) + `, after ${nT} touch${nT === 1 ? '' : 'es'}.`;
