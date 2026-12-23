@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, preDepth, threat, dumperClear, unpressured, beatRetiring } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, preDepth, threat, dumperClear, unpressured, beatRetiring, contact } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -269,7 +269,10 @@ export function play32Screen(W, me) {
       return { vx: clamp((lx - me.p[0]) * 1.5, -3, 3), vy: me.p[1] < minY ? Math.min(1.5, (minY - me.p[1]) * 2) : -fwd };
     }
     // The half passes to RW when he has taken off and is coming across behind him at pace; otherwise to LM.
-    if (W.half === id && W.ball.who === id) { const on = rw.mem.tookOff && rw.p[1] >= me.p[1] + 0.3 && len(rw.p[0] - me.p[0], rw.p[1] - me.p[1]) < (SS.reach_m ?? 7) && rw.v[0] < -2; return halfPass(W, me, on ? 'RW' : 'LM'); }
+    if (W.half === id && W.ball.who === id) {
+      const on = rw.mem.tookOff && rw.p[1] >= me.p[1] + 0.3 && len(rw.p[0] - me.p[0], rw.p[1] - me.p[1]) < (SS.reach_m ?? 7) && rw.v[0] < -2;
+      return halfPass(W, me, on ? 'RW' : 'LM');
+    }
     const c = W.carrier(), carrier = c && !W.D.includes(c.id) ? c : null;
     // The 3 on 2 off the screen: our link attacks the gap inside their winger, our winger his pass.
     if (carrier && carrier.id === 'LL') {
@@ -280,7 +283,9 @@ export function play32Screen(W, me) {
     }
     if (carrier && carrier.id === 'RW') {
       // He keeps his arc to the outside of their non-touching middle, then the 3 on 2 with LL and LW.
-      if (id === 'RW') return readAndPlay(W, me, { options: ['LL', 'LM'], prefer: () => gapHeels(dLM, dLL), arc: sweepArc(dLM, away) });
+      // He runs on into the 32 channel and engages it (Pete, 23 Dec 2026): he holds the ball until their link commits to
+      // him, then our link and wing have the overlap; their middle alone on him is not a reason to pass.
+      if (id === 'RW') return readAndPlay(W, me, { attackFirst: true, options: ['LL', 'LW', 'LM'], optionsBy: { dLM: [], dLL: ['LL', 'LW'], dLW: ['LW', 'LL'] }, prefer: () => gapHeels(dLM, dLL), arc: sweepArc(dLM, away) });
       // LM keeps running his short line at the hole: the screen that holds their middles.
       if (id === 'LM') { const [ax, ay] = [dRL.p[0] - (S.heels_inside_m ?? 0.8), dRL.p[1] - (S.heels_behind_m ?? 2.5)], dx = ax - me.p[0], dy = ay - me.p[1], d = len(dx, dy) || 1; return me.p[1] <= dRL.p[1] - 0.5 ? { vx: 0, vy: -PHY.vmax } : { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax }; }
       return outsideSupport(W, me, carrier, away);
@@ -350,35 +355,57 @@ function ruck1(W, me, half = 'RL') {
 const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * sp, vy: dy / d * sp }; };
 
 /**
- * B-32-2ND-01 (Lions sheet): if the 32 Short doesn't score, LM takes the touch himself on the short line and plays
- * the ball fast. RL, who wrapped round him, is dummy half and passes straight away, long to LL, before the defence
- * that has just shut in can get back onside. LL attacks the 21 channel (between their link and wing) to score, or
- * draws their winger for a 2 on 1 with LW.
+ * B-32-2ND-01 (Pete, 23 Dec 2026, from a squad member's feedback; was the Lions sheet version, a touch on the short line
+ * and a long ball). The runner (LM) attacks the 33 channel to engage their shutting middle, then feeds the wrapper (RL).
+ * RL goes forward at their shutting link and dumps on him. LM follows as dummy half and passes at once to our far link
+ * (LL), who has a 2 on 1 with our far wing (LW) against their winger.
  */
 export function play32Second(W, me) {
   const S2 = (R['B-32-2ND-01'] && R['B-32-2ND-01'].settings) || {};
-  const id = me.id, P = W.P, dRL = P.dRL;
+  const id = me.id, P = W.P, dLM = P.dLM, dLL = P.dLL, dLW = P.dLW;
+  const deep = (ref, y) => to(me, me.lane ?? me.p[0], y + (id === 'LL' ? (S2.link_depth_m ?? 3.5) : (S2.wing_depth_m ?? 5.5)), PHY.vmax, 1.5);
   if (W.touches === 1 && W.ruck) {
-    const c = W.carrier();
-    // LM takes the touch on the short line: no reads, he runs at the heels of their link.
-    if (c && c.id === 'LM' && id === 'LM') return runAt(me, dRL.p[0] - (S.heels_inside_m ?? 0.8), dRL.p[1] - 1);
-    // RL, who wrapped round him, stays right on his heels to be dummy half at once.
-    if (c && c.id === 'LM' && id === 'RL') return to(me, c.p[0] - (S2.half_side_m ?? 0.8), c.p[1] + (S2.half_behind_m ?? 1.2), PHY.vmax, 4);
-    // Our far link and wing get deep and wide for the long ball on the next touch.
-    if ((id === 'LL' || id === 'LW') && W.ball.state !== 'ground') { const m = W.ruck.mark; return to(me, me.lane ?? me.p[0], m[1] + (id === 'LL' ? (S2.link_depth_m ?? 3) : (S2.wing_depth_m ?? 5)), PHY.vmax, 1.5); }
+    const c = W.carrier(), m = W.ruck.mark, air = W.ball.state === 'air' ? W.ball.flight.to : null;
+    if (c && c.id === 'LM') {
+      if (id === 'LM') {
+        if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
+        // At the 33 channel: the ruck side of their other middle, who has to shut on him.
+        const rl = P.RL, d = len(dLM.p[0] - me.p[0], dLM.p[1] - me.p[1]);
+        const engaged = d < (S2.engage_m ?? 4) || contact(dLM, me) < (S2.engage_s ?? 0.7);
+        const f = engaged && rl.p[1] >= me.p[1] + 0.3 && rl.p[0] < me.p[0] - 1 && W.planPass ? W.planPass('LM', 'RL', {}) : null;
+        if (f && f.p1[1] >= f.p0[1] - 0.5) { if (!me.mem.fed) { me.mem.fed = true; W.log('read', { who: 'LM', why: 'their other middle shuts on him: to RL', to: 'RL' }); } rl.mem.from = 'LM'; rl.mem.fromT = W.t; return { vx: me.v[0], vy: me.v[1], pass: 'RL' }; }
+        return runAt(me, dLM.p[0] + (S2.mid_outside_m ?? 1.5), Math.min(me.p[1] - 1, dLM.p[1]));
+      }
+      if (id === 'LL' || id === 'LW') return deep(c, c.p[1]);
+    }
+    if (P.LM.mem.fed && ((c && c.id === 'RL') || air === 'RL')) {
+      const rl = P.RL;
+      if (id === 'RL') {
+        if (air === 'RL') return { vx: -(S.away_ms ?? 3.5), vy: -PHY.vmax };
+        if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
+        // Forward at their shutting link's inside shoulder, to take the touch on him.
+        return runAt(me, dLL.p[0] + (S2.link_inside_m ?? 1.5), Math.min(me.p[1] - 1, dLL.p[1] - 0.5));
+      }
+      // The runner follows on the wrapper's heels, to be dummy half at once.
+      if (id === 'LM') return to(me, rl.p[0] + (S2.half_side_m ?? 0.8), rl.p[1] + (S2.half_behind_m ?? 1.2), PHY.vmax, 4);
+      if (id === 'LL' || id === 'LW') return deep(rl, rl.p[1]);
+      return support(W, me, rl);
+    }
   }
   if (W.touches === 2 && W.ruck) {
-    const m = W.ruck.mark, ll = P.LL, dLL = P.dLL, dLW = P.dLW;
+    const m = W.ruck.mark, half = W.ruck.dumper === 'LM' ? 'RL' : 'LM';
+    // The 2 on 1 is against their winger when their link made the touch.
+    const gx = W.ruck.toucher === 'dLL' ? dLW.p[0] + (S2.wing_inside_m ?? 3) : (dLL.p[0] + dLW.p[0]) / 2;
     if (W.ball.state === 'ground') {
-      const r = ruck1(W, me, 'RL'); if (r) return r;
-      // LL and LW hold deep and wide, ready to run onto the long ball.
-      if (id === 'LL' || id === 'LW') return to(me, me.lane ?? me.p[0], m[1] + (id === 'LL' ? (S2.link_depth_m ?? 3) : (S2.wing_depth_m ?? 5)), PHY.vmax, 1.5);
+      if (!W.ruck.half) W.ruck.half = half;
+      if (id === half) return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
+      // The dumper goes forward in the dump and clears on, out of the half's passing lane.
+      if (id === W.ruck.dumper) return dumperClear(W, me, [m[0] + (S2.clear_side_m ?? 1.5), Math.max(0.5, m[1] - (S2.clear_fwd_m ?? 2))]);
+      if (id === 'LL' || id === 'LW') return deep(null, m[1]);
       return to(me, me.p[0], m[1] + 2, 4, 1);
     }
-    // The half passes straight away, long to LL (no step: the defence is still offside).
+    // The half passes straight away to our far link (no step: their link is still offside).
     if (W.half === id && W.ball.who === id) return { vx: 0, vy: -3, pass: 'LL' };
-    // LL runs onto it at the 21 channel.
-    const gx = (dLL.p[0] + dLW.p[0]) / 2;
     if (id === 'LL' && W.ball.who !== 'LL') return runAt(me, gx, Math.min(me.p[1] - 2, m[1]));
     const c = W.carrier();
     if (c && c.id === 'LL') { if (id === 'LL') return readAndPlay(W, me, { options: ['LW'], prefer: () => [gx, -1] }); return outsideSupport(W, me, c, -1); }
@@ -442,11 +469,14 @@ export function play32Counties(W, me) {
       if (!W.ruck.half) W.ruck.half = 'RL';
       if (id === 'RL') return to(me, W.ball.pos[0], W.ball.pos[1] + 0.3, PHY.vmax, 4);
       // The dumper splits open as soon as the ball is played, ready to take it straight back.
-      if (id === 'RM') return W.t < W.ruck.rollAt ? to(me, m[0], m[1] + 0.3, 3, 4) : runAt(me, m[0] - (SC.split_open_m ?? 2.5), m[1] + (SC.split_depth_m ?? 1.5), 5);
+      if (id === 'RM') return W.t < W.ruck.rollAt ? to(me, m[0], m[1] + 0.3, 3, 4) : runAt(me, m[0] - (SC.split_open_m ?? 2.5), m[1] + (SC.split_depth_m ?? 1.5), SC.split_ms ?? 5);
       return to(me, me.lane ?? me.p[0], m[1] + Math.max(2, passDepth({ v: [0, -PHY.vmax] }, (me.lane ?? me.p[0]) - m[0])), 6, 1);
     }
     if (W.half === id && W.ball.who === id) return { vx: 0, vy: -2, pass: 'RM' }; // straight back, inside a second
     const c = W.carrier();
+    // The half doesn't wrap the middle (Pete, 23 Dec 2026): he stays in the 32 channel on the short side, just behind the ball.
+    if (id === 'RL' && c && !W.D.includes(c.id)) return to(me, m[0] + (SC.half_stay_m ?? 3.5), c.p[1] + (SC.half_behind_m ?? 1.5), PHY.vmax, 2);
+    if (id === 'RL' && W.ball.state === 'air') return { vx: 0, vy: -3 };
     if (c && c.id === 'RM') {
       // He attacks their offside toucher's space: the gap between their middles, towards the open side.
       if (id === 'RM') return readAndPlay(W, me, { options: ['LM', 'LL', 'LW'], prefer: () => gapHeels(dLM, dRM) });

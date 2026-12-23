@@ -1396,13 +1396,28 @@
   "tier": "block",
   "title": "32 2nd phase",
   "status": "in-new-engine",
-  "settings": {}
+  "settings": {
+   "engage_m": 4,
+   "engage_s": 0.7,
+   "mid_outside_m": 1.5,
+   "link_inside_m": 1.5,
+   "link_depth_m": 3.5,
+   "wing_depth_m": 5.5,
+   "half_side_m": 0.8,
+   "half_behind_m": 1.2,
+   "wing_inside_m": 3,
+   "clear_side_m": 1.5,
+   "clear_fwd_m": 2
+  }
  },
  "B-32-COUNTIES-01": {
   "tier": "block",
   "title": "32 Counties",
   "status": "in-new-engine",
-  "settings": {}
+  "settings": {
+   "half_stay_m": 3.5,
+   "half_behind_m": 1.5
+  }
  },
  "B-32-LONG-01": {
   "tier": "block",
