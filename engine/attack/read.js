@@ -299,6 +299,65 @@ export function behindFor(W, a) {
   return split ? (SPL().level_m ?? -0.2) : (RD.behind_m ?? 0.3);
 }
 
+/**
+ * C-ATT-RETIRING-01 (Pete, 23 Dec 2026): the short runner against the retiring toucher. He holds the ball and tries to
+ * beat him on the outside first, seeing what opens up:
+ *  - their link bites in: pass outside (the core read, out options only);
+ *  - the toucher goes too hard at the corner: step inside him; then score, or if their other middle covers hard, the wrapper;
+ *  - both middles are on him: inside to the wrapper;
+ *  - nobody gets to him: he scores himself.
+ * A toucher who isn't onside can't touch him, so he never triggers a pass. Returns a want, or null once the race is over.
+ */
+export function beatRetiring(W, me, { link, mid, out = [], wrapper }) {
+  const Q = (R['C-ATT-RETIRING-01'] && R['C-ATT-RETIRING-01'].settings) || {}, m = me.mem;
+  if (Q.on === false || !W.ruck || W.touches !== W.ruck.n) return null;
+  const t = W.P[W.ruck.toucher], L = W.P[link], M = W.P[mid], w = W.P[wrapper];
+  if (!t || !L || !M) return null;
+  if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
+  m.cornerCall = m.cornerCall || 'race'; // this read replaces the corner call (C-ATT-CORNER-01)
+  const side = m.rrSide || (m.rrSide = Math.sign(L.p[0] - W.ruck.mark[0]) || 1), dist = d => len(d.p[0] - me.p[0], d.p[1] - me.p[1]);
+  const say = (k, o) => { if (m.rr !== k) { m.rr = k; W.log('retiring', { who: me.id, call: k, on: o }); } };
+  const ahead = d => threat(W, d) && d.down == null && d.p[1] < me.p[1] + 0.5;
+  // A legal ball to a: behind him, not forward, lane clear, room where it lands.
+  const canPass = a => {
+    if (!a || a.p[1] < me.p[1] + behindFor(W, a)) return false;
+    const f = W.planPass ? W.planPass(me.id, a.id, {}) : null; if (!f) return false;
+    if (f.p1[1] < f.p0[1] - (RF.fwd_tol_m ?? 0.5)) return false;
+    return W.D.map(id => W.P[id]).filter(d => threat(W, d) && d.down == null).every(d => {
+      const r = Math.min(PHY.react, f.T), qx = d.p[0] + d.v[0] * r, qy = d.p[1] + d.v[1] * r;
+      if (len(qx - f.p1[0], qy - f.p1[1]) - PHY.reach - (RD.recover_ms ?? 4) * Math.max(0, f.T - PHY.react) < (Q.catch_room_m ?? 0.5)) return false;
+      const ax = f.p1[0] - me.p[0], ay = f.p1[1] - me.p[1], u = Math.max(0, Math.min(1, ((d.p[0] - me.p[0]) * ax + (d.p[1] - me.p[1]) * ay) / (ax * ax + ay * ay || 1)));
+      return u < 0.3 || len(me.p[0] + ax * u - d.p[0], me.p[1] + ay * u - d.p[1]) > (Q.lane_m ?? 1.2);
+    });
+  };
+  const give = (a, why) => { a.mem.from = me.id; a.mem.fromT = W.t; W._readUsed = { t: W.t, ids: new Set(W.D.filter(id => ahead(W.P[id]) && dist(W.P[id]) < 5)) }; W.log('read', { who: me.id, why: `${why}: to ${a.id}`, to: a.id }); return { vx: me.v[0], vy: me.v[1], pass: a.id }; };
+  const on = (d, s) => ahead(d) && (contact(d, me) < s || (dist(d) < (Q.cover_m ?? 5) && closing(d, me) > (Q.cover_ms ?? 2)));
+  const tClose = dist(t) < (Q.engaged_m ?? 4) && t.p[1] < me.p[1] + 1;
+  // Both middles on him (the other middle covering hard, the toucher in front or just stepped): the wrapper.
+  if (on(M, Q.mid_s ?? 0.8) && (tClose || m.rr === 'inside') && canPass(w)) return give(w, m.rr === 'inside' ? 'stepped inside, their other middle covers hard' : 'both middles are on him');
+  if (m.rr === 'inside') {
+    if (me.cutUntil) return { vx: me.v[0], vy: me.v[1] };
+    return null; // through the gap: the core read and scan take over
+  }
+  // Their link bites in: draw him, then the pass outside.
+  const bites = ahead(L) && side * (L.p[0] - me.p[0]) > -0.5 && (contact(L, me) < (Q.link_s ?? 0.7) || (dist(L) < (Q.link_m ?? 5) && closing(L, me) > (Q.link_ms ?? 2)));
+  if (bites) { say('link bites', L.id); for (const id of out) if (canPass(W.P[id])) return give(W.P[id], 'their link bites in'); }
+  // Is he past the toucher, or clear of him? Then the race is won: the core read takes over.
+  const lead = side * (me.p[0] - t.p[0]);
+  if (lead > PHY.reach + 0.3 && (me.p[1] < t.p[1] + 1)) { say('beaten outside', t.id); return null; }
+  // The toucher sells out to the corner: he will still be outside the runner when they meet, going across: step inside him.
+  const going = side * t.v[0], tMeet = Math.max(0, Math.min(1.5, (me.p[1] - t.p[1] - 0.5) / Math.max(0.5, -me.v[1] + t.v[1])));
+  const ahead2 = side * (t.p[0] + t.v[0] * tMeet - (me.p[0] + me.v[0] * tMeet));
+  if (t.p[1] < me.p[1] && dist(t) < (Q.step_m ?? 3.5) && going > (Q.commit_ms ?? 1.5) && ahead2 > (Q.commit_m ?? 0)) {
+    say('inside', t.id); m.stepped = true; t.mem.hes = W.t + (RD.step_wrongfoot_s ?? 0.3); const a = (RD.step_angle_deg ?? 60) * Math.PI / 180;
+    return { vx: -side * PHY.vmax * Math.sin(a), vy: -PHY.vmax * Math.cos(a), cut: true };
+  }
+  // The race: flat out for the point just outside him, level with where he will be.
+  say('outside', t.id);
+  const T = Q.look_s ?? 0.4, tx = t.p[0] + t.v[0] * T + side * (PHY.reach + (Q.outside_m ?? 0.8)), ty = Math.min(me.p[1] - 1.5, t.p[1] + t.v[1] * T), dx = tx - me.p[0], dy = ty - me.p[1], d = len(dx, dy) || 1;
+  return { vx: dx / d * PHY.vmax, vy: dy / d * PHY.vmax };
+}
+
 export function readAndPlay(W, me, { line, prefer, options, platform = false, arc = null, noStep = false, optionsBy = null, attackFirst = false, punish = false, grain = false, feed = [] } = {}) {
   if (shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true };
   if (!punish) { const cc = cornerCall(W, me, options); if (cc) return cc; } // the punisher attacks the offside men, no corner call (C-ATT-PUNISH-01)

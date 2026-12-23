@@ -235,6 +235,28 @@
    "shoot_ms": 4
   }
  },
+ "C-ATT-RETIRING-01": {
+  "tier": "coaching",
+  "title": "The short runner takes on the retiring toucher",
+  "status": "in-new-engine",
+  "settings": {
+   "on": true,
+   "outside_m": 0.8,
+   "look_s": 0.4,
+   "link_m": 5,
+   "link_ms": 2,
+   "link_s": 0.5,
+   "cover_m": 5,
+   "cover_ms": 2,
+   "mid_s": 0.8,
+   "engaged_m": 4,
+   "step_m": 4,
+   "commit_ms": 1,
+   "commit_m": -0.8,
+   "lane_m": 1.2,
+   "catch_room_m": 0.5
+  }
+ },
  "C-ATT-SCAN-01": {
   "tier": "coaching",
   "title": "Scan for the gap (core running line)",

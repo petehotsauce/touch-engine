@@ -13,9 +13,9 @@ const RESET = 'Touched within 5.5 m of the line at full stretch: no rush, both s
 export const PLAY_NOTES = {
   '32/short/short': { old: '32-short',
     idea: 'The rooster. RM fixes their middle and dumps in the 32 channel; LM runs onto the pop on the short line at the heels of their link while the toucher is still getting back; RL pops and wraps round him.',
-    reads: ['LM\'s first port of call: behind the toucher, at the heels of their link, diving in to score if it is open.', 'Their link steps in on LM: the wrap (RL) is free outside.', 'Their middle shuts across hard: the dumper splitting outside their link.', 'Nothing commits and the space closes: take the touch on their link for a 32 platform on the other side.', 'Against an automatic shut, the quick release: LM pops it early and becomes the platform.'],
+    reads: ['LM holds the ball and first tries to beat the retiring toucher on the outside, at the heels of their link.', 'Both their middles are on him: inside to the wrapper (RL).', 'Their link bites in: outside to the dumper, then the winger.', 'The toucher goes too hard to the corner: step inside, then score, or the wrapper if their other middle covers hard.', 'Nobody gets to him: he scores himself.'],
     cues: [DUMP, 'The half pops off the ground and wraps; the dumper splits outside their link at once (C-DUMP-03).', SUPPORT],
-    rules: ['B-32-SHORT-01', 'C-ATT-KICK-01', 'C-ATT-READ-01', 'C-HALF-03', 'C-DUMP-03', 'C-ATT-WING-01'] },
+    rules: ['B-32-SHORT-01', 'C-ATT-RETIRING-01', 'C-ATT-KICK-01', 'C-ATT-READ-01', 'C-HALF-03', 'C-DUMP-03', 'C-ATT-WING-01'] },
   '32/short/screen': { old: '32-short-screen',
     idea: 'The short line as a screen: LM runs the short line, RW comes round behind it, and the ball goes to the screen runner on the outside.',
     reads: ['Their middles shut on the short line: the screen runner behind it has the space.', 'Their winger holds: RW carries a little, then LL outside him.', 'Man on with a snipe is its weakness: every runner is picked up; take the touch and reset.'],

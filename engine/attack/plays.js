@@ -5,7 +5,7 @@
 import R from '../rules.json' with { type: 'json' };
 import { PHY, len, clamp } from '../physics.js';
 import { shouldDive } from './basic.js';
-import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, preDepth, threat, dumperClear, unpressured } from './read.js';
+import { readAndPlay, support, passDepth, sweepArc, takeOff, kickOut, kickOutWide, jogLine, preDepth, threat, dumperClear, unpressured, beatRetiring } from './read.js';
 
 const S = (R['B-32-SHORT-01'] && R['B-32-SHORT-01'].settings) || {};
 const DUMP = (R['C-DUMP-02'] && R['C-DUMP-02'].settings) || {};
@@ -112,6 +112,7 @@ export function play32Short(W, me) {
     // Whoever has the ball reads the defenders' actions (C-ATT-READ-01); the play gives each his line and options.
     if (carrier && carrier.id === id) {
       if (S.hand_coded) return handReads(W, me, P, dRL, dLM);
+      if (id === 'LM') { const br = beatRetiring(W, me, { link: 'dRL', mid: 'dLM', out: ['RM', 'RW'], wrapper: 'RL' }); if (br) return br; } // C-ATT-RETIRING-01
       const straight = () => ({ vx: 0, vy: -PHY.vmax });
       // He keeps his diagonal at the heels of their link (Pete, 15 Dec 2026) until he is level with him; then he scans.
       // Default target all the way up to their link is his heels, never out towards the winger (Pete, 15 Dec 2026).
