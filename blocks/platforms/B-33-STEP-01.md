@@ -1,7 +1,7 @@
 ---
 id: B-33-STEP-01
 tier: block
-title: "33 Backdoor: step back"
+title: "33 Backdoor: bounce (step back)"
 fit_ref: null
 scope: { phases: [line], roles: [attack], defences: [all] }
 settings: { look_wide_m: 6, drift_ms: 1.5, step_m: 3.5, arc_room_m: 5, back_m: 2, back_s: 0.6 }

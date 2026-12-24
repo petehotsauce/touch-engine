@@ -188,8 +188,8 @@ const ATTACK = [
       { id: 'rip', name: 'Step in and rip', what: T32 + 'RL steps in two strides at the gap between their middles, then rips it to LM on an out line: 3 on 2 with LL and LW (B-32-RIP-01).' }] }] },
   { id: '33', name: '33', view: 'line', def: 'line', plays: [
     { id: 'backdoor', name: 'Backdoor', variants: [
-      { id: 'backdoor', name: 'Standard', what: T33 + 'RL sweeps behind the half, takes off, collects at pace and bends round their toucher on the outside (C-ATT-SWEEP-01).' },
-      { id: 'backdoor-step', name: 'Step back', what: T33 + 'The same sweep; when the defence overcommits to his outside (drifting out with him, or a man in his way) he arcs, or with less room steps back hard, to the other side of the ruck (B-33-STEP-01).' },
+      { id: 'backdoor', name: 'Standard', what: T33 + 'Unders and overs first: LM runs an out line with the ball, RM follows on an unders line into the 33 channel, takes an early switch and dumps on the inside shoulder of his opposite middle. RL sweeps behind the half, takes off, collects at pace and bends round their toucher on the outside (C-ATT-SWEEP-01).' },
+      { id: 'backdoor-step', name: 'Bounce', what: T33 + 'The Backdoor Bounce (also called the step back). The same sweep; when the defence overcommits to his outside (drifting out with him, or a man in his way) he arcs, or with less room steps back hard, to the other side of the ruck (B-33-STEP-01).' },
       { id: 'backdoor-fake', name: 'Fake', what: T33 + 'The half shows the pass to the backdoor runner, then scoops and takes them on himself at the inside shoulder of their toucher, who has gone with the runner; the runner and the dumper are his options.' },
       { id: 'backdoor-x', name: 'X', what: T33 + 'The half shows the pass to the backdoor runner, then fires it straight away to the dumper bouncing out hard the other way, who attacks the gap between their link and wing; the runner carries on as the decoy.' }] },
     { id: 'scoop', name: 'Scoop (WIP)', variants: [
@@ -215,10 +215,13 @@ const ATTACK = [
 // Defence: policy > variant, by kind (line or midfield).
 const DEFENCE = {
   line: [
-    { id: 'hold', name: 'Corner–hold', variants: [{ id: 'hold', name: 'Hold' }, { id: 'channel', name: 'Channel' }] },
-    { id: 'shut', name: 'Corner–shut', variants: [{ id: 'shut', name: 'Shut' }, { id: 'press', name: 'Press' }, { id: 'hilink', name: 'High link (WIP)' }, { id: 'scoopd', name: 'Scoop defence (WIP)' }] },
+    // Brad's five first (Pete, 24 Dec 2026), named by which side shuts; the other options are kept below them.
+    // 'shut+punish' is corner–shut set for the short side (D-ANTICIPATE-01), a named option instead of only a switch.
+    { id: 'shut', name: 'Corner & shut', variants: [{ id: 'shut', name: 'Open side, standard' }, { id: 'shut+punish', name: 'Short side' }, { id: 'press', name: 'Press' }, { id: 'scoopd', name: 'Scoop defence (WIP)' }] },
+    { id: 'manon', name: 'Recovery (one on one)', variants: [{ id: 'manon', name: 'Recovery' }] },
     { id: 'brave', name: 'Brave mid–link (WIP)', variants: [{ id: 'brave', name: 'Brave mid–brave link' }] },
-    { id: 'manon', name: 'Man on', variants: [{ id: 'manon', name: 'Man on' }] },
+    { id: 'hilink', name: 'High link (WIP)', variants: [{ id: 'hilink', name: 'High link' }] },
+    { id: 'hold', name: 'Corner–hold', variants: [{ id: 'hold', name: 'Hold' }, { id: 'channel', name: 'Channel' }] },
     { id: 'squeeze', name: 'Squeeze', variants: [{ id: 'squeeze', name: 'Squeeze' }] }],
   mid: [
     { id: 'wave', name: 'Wave (point defence)', variants: [{ id: 'wave', name: 'Wave' }] },
@@ -300,7 +303,7 @@ const ruleT = id => RULES && RULES[id] ? RULES[id].title : null;
 // Strong against / weak against (Pete, 15 Dec 2026), from the engine's results (tools/matrix.mjs: every play against every defence, NRUNS runs).
 // Columns of the results: each defence, and for line defences the same defence expecting short side ('<id>+punish') or open side ('<id>+open').
 const colOf = (Dv, ant) => Dv.id + (ant === 'none' ? '' : '+' + ant);
-const defCols = (dk, r) => defVariants(dk).flatMap(x => [{ ...x, ant: 'none' }, { ...x, ant: 'punish' }, { ...x, ant: 'open' }]).filter(x => r && colOf(x.Dv, x.ant) in r);
+const defCols = (dk, r) => { const V = defVariants(dk), named = new Set(V.map(x => x.Dv.id)); return V.flatMap(x => x.Dv.id.includes('+') ? [{ ...x, ant: 'none' }] : [{ ...x, ant: 'none' }, { ...x, ant: 'punish' }, { ...x, ant: 'open' }]).filter(x => r && colOf(x.Dv, x.ant) in r && (x.ant === 'none' || !named.has(colOf(x.Dv, x.ant)))); };
 const ANTX = { punish: ', conditioned: expecting short side', open: ', conditioned: expecting open side' };
 // Conditioned defence (Pete, 16 Dec 2026): one toggle; each play says how a defence is conditioned to be vulnerable to
 // it. Expecting short side: they anticipate a 32 Short or a punish and squeeze to cover the short side (most plays
@@ -333,9 +336,10 @@ const PLAT_INFO = {
 };
 const POL_INFO = {
   'line/hold': 'Corner–hold: the toucher pulls a corner and everyone else holds their man; nobody shuts across.',
-  'line/shut': 'Corner–shut, the standard: the toucher and the short side corner; the open side shuts in towards the ball.',
+  'line/shut': 'Corner & shut: the toucher pulls a corner and one side shuts in towards the ball. Open side is the standard: the short side corners, the open side shuts. Short side: the defence is set for the short side instead.',
+  'line/hilink': 'High link: the open-side link sits high to snipe the out ball.',
   'line/brave': 'Brave mid–brave link: the middle and link shoot up on their men to stop the ball at source.',
-  'line/manon': 'Man on: every defender stays with his man, keeping the cover.',
+  'line/manon': 'Recovery, one on one (man on): every defender stays with his man and recovers to him, keeping the cover.',
   'line/squeeze': 'Squeeze: everyone shuts in, no corner; the line squeezes the ball.',
   'mid/wave': 'The wave (point defence): one point on each carrier, the rest flat behind him and sliding, nobody shooting past the line.',
   'mid/piston': 'The piston: shooters go up in turn on the first receivers to stress the attack, the rest hold the next line; 3-, 2- or 1-player versions.',
@@ -479,7 +483,7 @@ const lis = (a, tag = 'ul') => a && a.length ? `<${tag}>${a.map(x => `<li>${ESCN
 const ruleList = ids => '<ul>' + (ids || []).filter(ruleT).map(id => `<li>${ESCN(ruleT(id))} <span class="rid">${ESCN(id)}</span></li>`).join('') + '</ul>';
 let noteKeyNow = null, noteUnsub = null;
 function renderNotes(P, Q, V, Dp, Dv, dk) {
-  const key = `${P.id}/${Q.id}/${V.id}`, N = PLAY_NOTES && PLAY_NOTES[key], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id];
+  const key = `${P.id}/${Q.id}/${V.id}`, N = PLAY_NOTES && PLAY_NOTES[key], DN = Dv && DEF_NOTES && (DEF_NOTES[Dv.id] || DEF_NOTES[Dv.id.split('+')[0]]);
   const RS = typeof RESEARCH !== 'undefined' ? RESEARCH : null, src = r => (r && r.src && typeof srcLine === 'function') ? srcLine(r.src) : '';
   const r = MATRIX && MATRIX.r[key]; let h = '';
   if (!N && !DN) { $('notes').innerHTML = ''; return; }
@@ -517,12 +521,12 @@ function pick() {
   row('pPlat', AT, P.id, 'plat'); row('pPlay', P.plays, Q.id, 'play'); row('pVar', Q.variants, V.id, 'vr'); $('playLbl').textContent = P.id === 'sub' ? 'Sub off' : 'Play'; $('varLbl').textContent = P.id === 'sub' ? 'Sub on' : 'Option';
   $('pDefBox').hidden = !Dp; if (Dp) { row('pPol', D, Dp.id, 'pol'); row('pDvar', Dp.variants, Dv.id, 'dv'); }
   const canLine = !!Dv && MIDSYS.includes(Dv.id); if (canLine) { if (!LINEDEF.some(x => x.id === sel.ld)) sel.ld = 'shut'; row('pLine', LINEDEF.map(x => ({ ...x, name: x.name.slice(6) })), sel.ld, 'ld'); $('pLine').hidden = $('lineLbl').hidden = false; } else $('pLine').hidden = $('lineLbl').hidden = true;
-  const canAnt = dk === 'line'; if (!canAnt) sel.ant = 'none';
+  const canAnt = dk === 'line' && !(Dv && Dv.id.includes('+')); if (!canAnt) sel.ant = 'none'; // a defence already set for one side has no switch
   if (canAnt && sel.ant !== 'none' && !(sel.mmAnt)) sel.ant = condFor(Q, V); sel.mmAnt = false; // the conditioning that makes their defence vulnerable to this play
   $('antRow').hidden = !canAnt; $('antC').setAttribute('aria-checked', String(sel.ant !== 'none')); $('antWhy').textContent = canAnt && sel.ant !== 'none' ? (sel.ant === 'punish' ? 'Expecting short side' : 'Expecting open side') : '';
   { const ck = sel.ant !== 'none' ? sel.ant : condFor(Q, V), h = canAnt ? `<li><b>${ck === 'punish' ? 'Expecting short side' : 'Expecting open side'}.</b> ${esc(cap(ANTW[ck]))}.</li><li>${esc(COND_PLAY[V.id] || COND_PLAY[Q.id] || (ck === 'punish' ? 'This play goes away from the short side, into the space their squeeze leaves.' : 'This play attacks the short side, which their slide to the open side leaves light.'))}</li>` : '';
     $('condParts').innerHTML = h; $('condParts').hidden = !(h && notesOpen === 'cond'); $('antI').setAttribute('aria-expanded', String(notesOpen === 'cond')); }
-  { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && DEF_NOTES[Dv.id], li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
+  { const N = PLAY_NOTES && PLAY_NOTES[`${P.id}/${Q.id}/${V.id}`], DN = Dv && DEF_NOTES && (DEF_NOTES[Dv.id] || DEF_NOTES[Dv.id.split('+')[0]]), li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
     const PI = PLAY_INFO[P.id + '/' + Q.id], ph = PI ? li(PI) + (N ? li(N.reads) : '') : N ? `<li><b>The idea.</b> ${esc(N.idea)}</li>` + li(N.reads) : '', dh = DN ? `<li><b>The idea.</b> ${esc(DN.idea)}</li>` + li(DN.reads) : '';
     const LD = canLine && DEF_NOTES && DEF_NOTES[sel.ld], one = t => t ? `<li>${esc(t)}</li>` : '';
     const panes = { platParts: ['plat', (pi => !pi ? '' : typeof pi === 'string' ? one(pi) : `<li class="lead"><b>${esc(pi.t)}:</b></li>` + pi.pts.map(one).join(''))(PLAT_INFO[P.id])], pParts: ['play', (ph || one(V.what)) + vlink(VIDEOS[P.id + '/' + Q.id])], varParts: ['vr', ((vi => vi ? li(vi) : '')(VAR_INFO[P.id + '/' + Q.id + '/' + V.id] || VAR_INFO[P.id + '/*/' + V.id])) + one(V.what)],

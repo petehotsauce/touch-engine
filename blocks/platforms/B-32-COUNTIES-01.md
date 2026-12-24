@@ -7,7 +7,7 @@ scope: { phases: [line], roles: [attack], defences: [all] }
 settings: { half_stay_m: 3.5, half_behind_m: 1.5 }
 exceptions: []
 tests: []
-source: "Legacy playbook (Lions sheet, Touch Screen); built in the new engine overnight 14-15 Dec 2026 at Pete's request; reworked 23 Dec 2026 from a squad member's feedback, passed on by Pete"
+source: "Legacy playbook (Lions sheet, Touch Screen); built in the new engine overnight 14-15 Dec 2026 at Pete's request; reworked 23 Dec 2026 from Brad's feedback, passed on by Pete"
 since: null
 status: in-new-engine
 ---

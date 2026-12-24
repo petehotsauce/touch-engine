@@ -181,6 +181,7 @@ export const DEF_NOTES = {
   channel: { old: 'ch', idea: 'Channel (corner–hold variant): the links sit off the line, so the channels between middle and link stay covered from behind.',
     reads: ['Links 4 m off: the ball into the 32 channel runs into them.', GAP],
     roles: ['As corner–hold, links deeper.'], rules: ['D-CHANNEL-01', 'D-HOLD-01'] },
+  'shut+punish': { old: 'cs', idea: 'Corner & shut, short side: the same corner and shut, but the defence is set for the short side, so the punish and the short runner are covered early. The open side is lighter.', reads: ['Strong against plays into the short side.', 'The ball moved quickly to the open side finds the space it leaves.'], roles: [], rules: ['D-SHUT-01', 'D-ANTICIPATE-01'] },
   shut: { old: 'cs', idea: 'Corner–shut, the standard: the toucher and the short side pull a corner; the open side shuts in towards the ball, never giving the outside, forcing the long ball.',
     reads: ['Toucher pulls his corner; the back middle covers inside him.', 'Open side shuts in on the inside man as the ball comes; the winger comes in last.', 'A link on the open side can snipe the out ball if the attack bends out.', RETIRE],
     roles: ['Toucher: corner.', 'Back middle: the gap inside the toucher.', 'Open side: shut in.', 'Wingers: hold the width until the ball leaves the passer.'],

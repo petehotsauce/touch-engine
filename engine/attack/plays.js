@@ -355,7 +355,7 @@ function ruck1(W, me, half = 'RL') {
 const runAt = (me, x, y, sp = PHY.vmax) => { const dx = x - me.p[0], dy = y - me.p[1], d = len(dx, dy) || 1; return { vx: dx / d * sp, vy: dy / d * sp }; };
 
 /**
- * B-32-2ND-01 (Pete, 23 Dec 2026, from a squad member's feedback; was the Lions sheet version, a touch on the short line
+ * B-32-2ND-01 (Pete, 23 Dec 2026, from Brad's feedback; was the Lions sheet version, a touch on the short line
  * and a long ball). The runner (LM) attacks the 33 channel to engage their shutting middle, then feeds the wrapper (RL).
  * RL goes forward at their shutting link and dumps on him. LM follows as dummy half and passes at once to our far link
  * (LL), who has a 2 on 1 with our far wing (LW) against their winger.

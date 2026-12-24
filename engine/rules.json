@@ -1504,12 +1504,21 @@
   "status": "in-new-engine",
   "settings": {
    "q_behind_m": 2.2,
-   "q_drop_ms": 5
+   "q_drop_ms": 5,
+   "bd_outline": true,
+   "bd_outline_m": 2.5,
+   "bd_outline_kick_at_m": 7,
+   "bd_outline_kick_m": 1.5,
+   "bd_switch_m": 4.5,
+   "bd_switch_s": 0.9,
+   "bd_unders_m": 3,
+   "bd_unders_depth_m": 3,
+   "bd_shoulder_m": 1
   }
  },
  "B-33-STEP-01": {
   "tier": "block",
-  "title": "33 Backdoor: step back",
+  "title": "33 Backdoor: bounce (step back)",
   "status": "in-new-engine",
   "settings": {
    "look_wide_m": 6,

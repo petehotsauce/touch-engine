@@ -7,7 +7,7 @@ scope: { phases: [line], roles: [attack], defences: [all] }
 settings: { wait_out_m: 2, wait_depth_m: 4, catch_inside_m: 2.5, catch_behind_m: 0.8, pick_s: 0.3, flight_s: 0.3, outside_m: 2.5, reach_m: 7, early_s: 0.4 }
 exceptions: []
 tests: []
-source: "Pete's variation on the 32 Short (legacy playbook); built in the new engine 14 Dec 2026 at Pete's request; reworked 23 Dec 2026 from a squad member's feedback, passed on by Pete"
+source: "Pete's variation on the 32 Short (legacy playbook); built in the new engine 14 Dec 2026 at Pete's request; reworked 23 Dec 2026 from Brad's feedback, passed on by Pete"
 since: null
 status: in-new-engine
 ---

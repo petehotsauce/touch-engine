@@ -15,7 +15,7 @@ for (const P of ATTACK) {
     for (const Dp of DEFENCE[dk]) for (const Dv of Dp.variants) {
       if (skip.test(Dv.name) || skip.test(Dp.name)) continue;
       // Line defences also conditioned (D-ANTICIPATE-01): expecting short side '<id>+punish', open side '<id>+open'.
-      for (const sys of dk === 'line' ? [Dv.id, Dv.id + '+punish', Dv.id + '+open'] : [Dv.id]) {
+      for (const sys of dk === 'line' && !Dv.id.includes('+') ? [Dv.id, Dv.id + '+punish', Dv.id + '+open'] : [Dv.id]) {
         const mk = V.make ? V.make(sys) : (s => makePlay(s, { system: sys, y: LINE_Y, play: V.id }));
         let t = 0; for (let s = 1; s <= N; s++) { try { const W = runScenario(mk, s, P.view === 'line' && !Q.def ? 30 : 60, false); if (W.outcome.k === 'try') t++; } catch (e) {} }
         out[key][sys] = t;

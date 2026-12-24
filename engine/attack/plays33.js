@@ -54,25 +54,32 @@ function backdoor(W, me, play = 'backdoor') {
   const feedRM = play === 'backdoor-x', selfRun = play === 'backdoor-fake', xline = false;
   const id = me.id, P = W.P, dLM = P.dLM, dRM = P.dRM, side = 1, c = W.carrier() || (W.ball.state === 'air' && W.P[W.ball.flight.to]) || null, car = c && !W.D.includes(c.id) ? c : null; // support reacts the moment the ball is thrown (Pete: the man skipped tracks at once)
   const inAir = to2 => W.ball.state === 'air' && W.ball.flight.to === to2;
+  // The Backdoor set-up, unders and overs (Brad, 23 Dec 2026; Pete, 24 Dec 2026: for every Backdoor option; the Fake keeps the old set-up until it is rebuilt, it stopped scoring on this one). The middle
+  // with the ball runs an out line first (overs), taking their middle out; the other middle follows on an unders line
+  // into the 33 channel and dumps on the inside shoulder of his opposite middle, whose hips are turned in. The switch is
+  // early and deep (Touch Screen, Sweeper/Backdoor Set Up), so the dumper has time to read his man and win the ruck.
+  const outline = !scoop && !selfRun && (S.bd_outline ?? true), ks = outline ? -1 : side;
   if (W.touches === 0) {
     if (id === 'LM' && W.ball.who === 'LM') {
       const dd = len(dLM.p[0] - me.p[0], dLM.p[1] - me.p[1]), rm = P.RM;
       // The slip: once their LM is engaged on his outside (close, or coming at him), and RM is behind him.
       const cl = ((dLM.v[0] - me.v[0]) * (me.p[0] - dLM.p[0]) + (dLM.v[1] - me.v[1]) * (me.p[1] - dLM.p[1])) / (dd || 1);
-      if (me.mem.kicked && (dd < (S.bd_slip_m ?? 2.5) || (cl > 1 && (dd - PHY.reach) / cl < (S.bd_slip_s ?? 0.45))) && rm.p[1] >= me.p[1] + 0.3 && Math.abs(rm.p[0] - me.p[0]) < (S.bd_slip_max_m ?? 7)) { W._bdSlip = W.t; return { vx: me.v[0], vy: me.v[1], pass: 'RM' }; }
-      if (!me.mem.kicked && dd > (S.kick_dist_m ?? 5)) return jogLine(me, dLM, side);
-      return kickOutWide(W, me, dLM, side, [dLM.p[0] + side * 1.2, dLM.p[1] - 1]);
+      if (me.mem.kicked && (dd < (outline ? (S.bd_switch_m ?? 4.5) : (S.bd_slip_m ?? 2.5)) || (cl > 1 && (dd - PHY.reach) / cl < (outline ? (S.bd_switch_s ?? 0.9) : (S.bd_slip_s ?? 0.45)))) && rm.p[1] >= me.p[1] + 0.3 && Math.abs(rm.p[0] - me.p[0]) < (S.bd_slip_max_m ?? 7)) { W._bdSlip = W.t; return { vx: me.v[0], vy: me.v[1], pass: 'RM' }; }
+      if (!me.mem.kicked && dd > (outline ? (S.bd_outline_kick_at_m ?? 7) : (S.kick_dist_m ?? 5))) return jogLine(me, dLM, ks, outline ? (S.bd_outline_m ?? 2.5) : null);
+      return kickOutWide(W, me, dLM, ks, [dLM.p[0] + ks * (outline ? (S.bd_outline_kick_m ?? 1.5) : 1.2), dLM.p[1] - 1]);
     }
     // After the slip he keeps fixing their LM on his outside for a moment, then comes round to be half.
-    if (id === 'LM' && W._bdSlip != null && W.t - W._bdSlip < (S.bd_fix_s ?? 0.4)) return runAt(me, dLM.p[0] + side * 0.8, dLM.p[1]);
+    if (id === 'LM' && W._bdSlip != null && W.t - W._bdSlip < (S.bd_fix_s ?? 0.4)) return runAt(me, dLM.p[0] + ks * 0.8, dLM.p[1]);
     if (id === 'LM') return to(me, P.RM.p[0] - 1.2, P.RM.p[1] + 1.5, PHY.vmax, 3); // round to be half
     if (id === 'RM' && W.ball.who === 'RM' && shouldDive(W, me)) return { vx: 0, vy: -PHY.vmax, dive: true }; // nobody has touched him and the line is there: he dives for it
-    if (id === 'RM' && W.ball.who === 'RM') return runAt(me, Math.max(dRM.p[0] - (S.bd_inside_m ?? 0.5), dLM.p[0] + (S.bd_outside_dlm_m ?? 2.5)), Math.min(me.p[1] - 1, dRM.p[1])); // outside their LM, at their RM's inside: he has to make the touch // the touch on the inside of their RM
+    if (id === 'RM' && W.ball.who === 'RM') return runAt(me, Math.max(dRM.p[0] - (outline ? (S.bd_shoulder_m ?? 1) : (S.bd_inside_m ?? 0.5)), dLM.p[0] + (S.bd_outside_dlm_m ?? 2.5)), Math.min(me.p[1] - 1, dRM.p[1]), outline ? (S.bd_unders_ms ?? PHY.vmax) : PHY.vmax); // outside their LM, at their RM's inside: he has to make the touch // the touch on the inside of their RM
+    // Unders: he follows the carrier across, inside him and deep, and takes the switch running into the 33 channel.
+    if (outline && id === 'RM' && !inAir('RM')) { const lm = P.LM; return to(me, lm.p[0] + (S.bd_unders_m ?? 3), lm.p[1] + (S.bd_unders_depth_m ?? 3), PHY.vmax, 3); }
     if (id === 'RM' && !inAir('RM')) { const lm = P.LM; me.mem.pushOut = S.bd_push ?? 0.3; return to(me, Math.max(lm.p[0] + (S.bd_rm_out_m ?? 2.5), (me.lane ?? me.p[0]) - (S.bd_rm_hold_m ?? 1), dRM.p[0] - (S.bd_rm_inside_m ?? 0.5)), lm.p[1] + (S.bd_rm_depth_m ?? 1.2), PHY.vmax, 3); } // set on their RM's inside shoulder
     if (id === 'LL') {
       if (scoop) return to(me, me.lane ?? me.p[0], P.LM.p[1] + 2.5, 6, 1); // the scoop: no backdoor runner, he holds his lane
       // Waits deep on the left; LM's slip sends him: across the back towards the coming ruck, still deep.
-      if (W._bdSlip == null) return to(me, P.LM.p[0] - (S.bd_ll_side_m ?? 6), P.LM.p[1] + (S.bd_ll_depth_m ?? 3.5), PHY.vmax, 2); // tucked in behind LM's inside, ready to go
+      if (W._bdSlip == null) return to(me, outline ? Math.max(P.LM.p[0] - (S.bd_ll_side_m ?? 6), (me.lane ?? me.p[0]) - 1) : P.LM.p[0] - (S.bd_ll_side_m ?? 6), P.LM.p[1] + (S.bd_ll_depth_m ?? 3.5), PHY.vmax, 2); // tucked in behind LM's inside, ready to go
       me.mem.tookOff = true; return runAt(me, P.RM.p[0] - (S.bd_ll_round_m ?? 2), P.RM.p[1] + (S.bd_ll_deep_m ?? 3.5), PHY.vmax); // the slip is his trigger: away on the sweep
     }
     if (id === 'RM') return { vx: me.v[0], vy: me.v[1] };
